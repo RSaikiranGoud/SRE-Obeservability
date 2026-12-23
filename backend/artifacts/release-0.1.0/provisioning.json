@@ -1,0 +1,12 @@
+{
+  "status": "provisioned",
+  "cnpg_cluster": "postgresql-cluster",
+  "namespace": "postgresql",
+  "database": "sentinel",
+  "role": "sentinel_app",
+  "secret": "sentinel-secrets",
+  "litellm_model": "gemini/gemini-3.5-flash-lite",
+  "model_key": "dedicated scoped key",
+  "key_budget_usd_per_30d": 5,
+  "public_exposure": false
+}

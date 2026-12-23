@@ -1,0 +1,63 @@
+{
+  "status": "passed",
+  "health": {
+    "status": "alive",
+    "version": "0.1.1",
+    "mode": "read_only"
+  },
+  "ready_status": 200,
+  "scan": {
+    "status": "completed",
+    "detected": 0,
+    "retired_resources": 11,
+    "failures": {},
+    "unavailable": [
+      "pod_error",
+      "oom",
+      "pg_up",
+      "pg_connections",
+      "pg_max_connections",
+      "pg_deadlocks"
+    ],
+    "at": 1794986245.5160804
+  },
+  "original_active_gaps": 14,
+  "original_active_incidents_retired": 14,
+  "total_legacy_calico_incidents_retired": 18,
+  "prior_audit_entries_preserved": true,
+  "active_anomalies": 0,
+  "open_incidents": 0,
+  "collection_failures": {},
+  "interface_inventories": {
+    "192.168.0.82:9100": {
+      "instance": "192.168.0.82:9100",
+      "node": "k8s-worker03",
+      "source": "node_exporter_netclass",
+      "observed_at": 1794986245.8733373,
+      "complete": true,
+      "exporter_healthy": true,
+      "interface_count": 24,
+      "error": null,
+      "lifecycle": {
+        "available": true,
+        "scope": "node_only",
+        "since": 1794381445.8739426,
+        "until": 1794986245.8739426,
+        "counts": {
+          "terminated_containers": 7,
+          "terminating_pods": 0
+        },
+        "truncated": false,
+        "interface_to_pod_link_confirmed": false
+      }
+    }
+  },
+  "unavailable_metric_categories": [
+    "pod_error",
+    "oom",
+    "pg_up",
+    "pg_connections",
+    "pg_max_connections",
+    "pg_deadlocks"
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "image": "harbor.k8s.ad.aurowise.com/sentinel/sentinel:0.1.1",
+  "result": [
+    "0.1.1: digest: sha256:aeaa0ab14157b739742165c631f42ce3fdea630d8adf2367adf991208a364326 size: 2200"
+  ],
+  "credential": "ephemeral project push robot"
+}

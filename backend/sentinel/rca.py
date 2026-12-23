@@ -1,0 +1,137 @@
+"""Evidence-backed RCA reports. Model confidence never confirms a root cause."""
+import copy
+import hashlib
+import json
+from .workload_investigation import assess_failure, WORKLOAD_CATEGORIES
+
+
+def scenario_for(anomaly):
+    category = anomaly.category
+    if category in WORKLOAD_CATEGORIES:
+        return "crashloop"
+    if category in {"workload_unavailable", "deployment_failure"}:
+        return "deployment"
+    if category in {"oom_risk", "memory_growth"}:
+        return "memory"
+    if category in {"cpu_spike", "cpu_saturation", "throttling"}:
+        return "cpu"
+    if category in {"disk_capacity", "pvc_failure"}:
+        return "storage"
+    if category in {"dependency_failure", "pg_up", "pg_connections", "pg_deadlocks"}:
+        return "dependency"
+    if category in {"service_failure", "ingress_failure", "network_errors", "network_traffic"}:
+        return "network"
+    if category in {"node_pressure", "node_not_ready", "pod_pending"}:
+        return "node"
+    return "telemetry"
+
+
+def evidence_index(value, resource, observed_at, prefix="evidence"):
+    rows = []
+    if isinstance(value, dict):
+        resource = value.get("resource", resource)
+        observed_at = value.get("observed_at", value.get("at", observed_at))
+        for k,v in value.items():
+            rows += evidence_index(v, resource, observed_at, prefix+"."+k)
+    elif isinstance(value, list):
+        for i,v in enumerate(value):
+            rows += evidence_index(v, resource, observed_at, prefix+"."+str(i))
+    else:
+        rows.append({"reference": prefix, "observed_at": observed_at, "resource": resource, "value": value})
+    return rows
+
+
+def deterministic_finding(anomaly):
+    context = anomaly.evidence.get("context", {})
+    if anomaly.category in WORKLOAD_CATEGORIES:
+        root = assess_failure(anomaly.evidence.get("kubernetes", {}))
+        if root["confirmed"]:
+            return {"category": root["category"], "confirmed": True, "confidence": root["confidence"], "statement": root["explanation"], "evidence_refs": root["evidence_refs"], "recommendation": root["recommendation"]}
+    for finding in context.get("findings", []):
+        if finding.get("confirmed"):
+            return finding
+    return None
+
+
+def rca_report(anomaly, diagnosis, now):
+    finding = deterministic_finding(anomaly)
+    index = evidence_index(anomaly.evidence, anomaly.resource, now)
+    allowed = {e["reference"] for e in index}
+    supported = []
+    for h in diagnosis.get("hypotheses", []):
+        refs = h.get("evidence_refs", [])
+        if refs and all(ref in allowed or any(e.startswith(ref+".") for e in allowed) for ref in refs):
+            supported.append(h)
+    if finding:
+        status, confidence = "confirmed", min(finding.get("confidence", .9), 1)
+        root = finding["statement"]
+        references = finding.get("evidence_refs", [])
+        remediation = [finding["recommendation"]]
+    elif anomaly.category in {"telemetry_gap", "collection_failure"}:
+        status, confidence = "insufficient_evidence", .3
+        root, references = "Telemetry is missing or stale; no independent infrastructure failure is established by this evidence.", []
+        remediation = diagnosis.get("remediation_recommendations", [])
+    elif supported and max(h.get("confidence", 0) for h in supported) >= .5:
+        probable = max(supported, key=lambda h:h.get("confidence", 0))
+        status, confidence = "probable", min(.8, probable["confidence"])
+        root, references = probable["cause"], probable["evidence_refs"]
+        remediation = diagnosis.get("remediation_recommendations", [])
+    else:
+        status, confidence = "insufficient_evidence", .3
+        root = "The observed anomaly is established; its initiating cause is not established by the available evidence."
+        references = []
+        remediation = diagnosis.get("remediation_recommendations", [])
+    supporting = [row for row in index if row["reference"] in references or any(row["reference"].startswith(r+".") for r in references)]
+    missing = copy.deepcopy(anomaly.evidence.get("context", {}).get("unavailable", []))
+    context = anomaly.evidence.get("kubernetes", {})
+    metrics = anomaly.evidence.get("failure_metrics")
+    if metrics is not None and not metrics.get("available"):
+        missing.append({"operation": "failure_window_cpu_memory", "reason": metrics.get("reason", "no_time_aligned_samples")})
+    for name, metric in anomaly.evidence.get("context", {}).get("metrics", {}).items():
+        if metric.get("available") is False:
+            missing.append({"operation": "metric:"+name, "reason": metric.get("reason", "unavailable_or_unmapped")})
+    if context.get("previous_logs", {}).get("status") != "collected" and anomaly.category in WORKLOAD_CATEGORIES:
+        missing.append({"operation": "previous_logs", "reason": context.get("previous_logs", {}).get("status", "not_available")})
+    verification = {
+        "crashloop": ["Observe two subsequent five-minute scans with stable restart count, a Ready container and no repeat of the recorded termination cause."],
+        "deployment": ["Verify available replicas reach desired replicas and the relevant rollout condition becomes healthy."],
+        "network": ["Verify expected EndpointSlices report ready backends and route references resolve; perform a separately permitted path test before claiming end-to-end connectivity."],
+        "storage": ["Verify the claim is Bound, mount-failure events stop and filesystem capacity remains sufficient."],
+        "memory": ["Verify no new OOM termination and compare working-set trend with limits across subsequent scans."],
+        "cpu": ["Verify CPU/throttling return within the observed historical envelope and any available latency/error signals improve."],
+        "dependency": ["Verify dependency endpoint readiness, application errors and available database saturation measurements after the approved corrective action."],
+        "node": ["Verify the observed Node/Pod scheduling conditions recover; missing telemetry alone is not recovery."],
+    }.get(scenario_for(anomaly), ["Verify fresh telemetry coverage and resource lifecycle before closing the incident."])
+    related = anomaly.evidence.get("context", {}).get("graph", {}).get("nodes", [])
+    affected = [anomaly.resource]+[item["resource"] for item in anomaly.evidence.get("context", {}).get("related_failures", [])]
+    return {"schema_version": "0.2.0", "incident_summary": anomaly.summary, "affected_resources": affected, "related_resources": [node["resource"] for node in related[:20]],
+            "observed_impact": diagnosis.get("impact", anomaly.summary), "most_likely_root_cause": root,
+            "supporting_evidence": supporting[:40], "alternative_hypotheses": diagnosis.get("alternatives", []),
+            "root_cause_confidence": confidence, "diagnosis_status": status, "confirmed": status == "confirmed",
+            "missing_evidence": missing, "uncertainty": diagnosis.get("uncertainty", anomaly.uncertainty),
+            "recommended_diagnostic_actions": diagnosis.get("investigation_steps", []), "recommended_remediation": remediation,
+            "verification_steps": verification, "observed_at": now, "scenario": scenario_for(anomaly),
+            "connectivity_tests_performed": False, "executed_actions": []}
+
+
+def attach_report(anomaly, diagnosis, now):
+    output = copy.deepcopy(diagnosis)
+    output["rca"] = rca_report(anomaly, output, now)
+    output["context_version"] = "0.2.0"
+    return output
+
+
+def scenario_actions(anomaly):
+    scene = scenario_for(anomaly)
+    target = "/".join(str(anomaly.resource.get(k)) for k in ("namespace", "pod", "deployment", "service", "node", "instance") if anomaly.resource.get(k)) or "the affected resource"
+    actions = {
+        "cpu": ("Compare failure-window CPU, configured requests/limits, throttling and the cached baseline for ", "Capture a workload profile and identify the measured hot path before proposing capacity or application changes."),
+        "memory": ("Compare working-set slope, observed limit, restart boundaries and any recorded OOM reason for ", "Confirm allocation retention or a recorded OOM cause before proposing an application/cache or sizing correction; growth alone does not establish a leak."),
+        "deployment": ("Inspect desired/available replicas, owned ReplicaSets, template revisions and selected Pod readiness for ", "Correct only the blocking configuration/application issue supported by the owned Pod evidence; rollout history alone does not justify rollback."),
+        "network": ("Compare the selector, named targetPort, ready EndpointSlices and referenced routes for ", "Reconcile only a demonstrated selector/port/backend-reference defect with the workload owner; no policy/path fault is established without additional evidence."),
+        "storage": ("Inspect the specific claim/PV/class, mount events and available filesystem/volume health for ", "Have the storage owner diagnose the recorded binding/mount/capacity condition before any volume lifecycle or capacity change."),
+        "dependency": ("Compare the explicit dependency Service references, ready backends, aligned application errors and available PG saturation for ", "Confirm which dependency is failing before changing the application or dependency configuration; do not infer network-policy or DNS failure from a timeout alone."),
+        "node": ("Inspect authoritative node/scheduling conditions, requests and allocatable capacity for ", "Resolve the evidence-confirmed scheduling or node condition through the owner; collector restarts are not justified by missing telemetry."),
+    }
+    step, recommendation = actions.get(scene, ("Compare current resource identity, lifecycle and fresh telemetry coverage for ", "Collect the missing evidence before proposing an infrastructure change."))
+    return [step+target+"."], [recommendation]

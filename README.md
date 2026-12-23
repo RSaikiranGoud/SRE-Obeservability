@@ -6,6 +6,12 @@ Aurowise Sentinel is an observability frontend with dashboard workspaces, Grafan
 
 Clone this repository and open its root folder in Cursor. Start with [README.cursor.md](README.cursor.md) for a source map, commands and the boundaries between demo and live telemetry. [AGENTS.md](AGENTS.md) contains shared engineering guidance, and the [Cursor project rule](.cursor/rules/sentinel.mdc) points the agent to both files.
 
+## Python SRE agent
+
+The complete Phase 1 Python agent is in [backend/](backend/README.md), alongside the frontend. It includes detection and investigation code, automated tests, Kubernetes manifests, operator scripts, migrations, specifications and historical release evidence through v0.2.1. The frontend remains independent; adding the source here does not connect its demo incident data to the backend or deploy anything.
+
+For the agent, run commands from `backend/`. See [database recovery and v0.2.1 deployment evidence](backend/docs/DATABASE_RECOVERY.md), [deployment guidance](backend/docs/DEPLOYMENT.md) and [historical release artifacts](backend/artifacts/). Release records describe observations at their recorded dates, not current cluster health. Credentials, private keys, the local CA certificate, Python caches and generated coverage dumps are excluded.
+
 ## Run locally
 
 Node 22.12 or newer is required. The Docker build uses Node 22 automatically.

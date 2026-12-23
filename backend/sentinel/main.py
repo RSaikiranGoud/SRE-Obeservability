@@ -1,0 +1,150 @@
+import asyncio
+from asyncio import sleep
+import contextlib
+import secrets
+import time
+from contextlib import asynccontextmanager
+from fastapi import FastAPI, Depends, HTTPException, Query
+from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
+from .config import Settings
+from .prometheus import Prometheus, Collector
+from .storage import Store
+from .engine import Engine
+from . import __version__
+
+
+DATABASE_RETRY_INITIAL_SECONDS = 1
+DATABASE_RETRY_MAX_SECONDS = 30
+
+
+def create_app(settings=None, collector=None, store=None, investigator=None):
+    s = settings or Settings.from_env()
+    db = store or Store(s.database_url)
+    owned_client = None if collector else Prometheus(s)
+    collector = collector or Collector(owned_client)
+    engine = Engine(s, collector, db, investigator)
+    state = {"database": False, "startup_error": None}
+
+    async def initialize_database():
+        opening = asyncio.create_task(asyncio.to_thread(db.open))
+        try:
+            await asyncio.shield(opening)
+        except asyncio.CancelledError:
+            # to_thread cannot stop its worker. Wait before lifespan closes the
+            # store so a cancelled retry cannot open a connection after shutdown.
+            with contextlib.suppress(Exception):
+                await opening
+            raise
+        except Exception:
+            # Never expose connection strings or driver error text.
+            state["startup_error"] = "database_unavailable"
+            return
+        state["database"] = True
+        state["startup_error"] = None
+
+    async def supervise_database():
+        delay = DATABASE_RETRY_INITIAL_SECONDS
+        while not state["database"]:
+            await sleep(delay)
+            await initialize_database()
+            delay = min(delay * 2, DATABASE_RETRY_MAX_SECONDS)
+        if s.scheduler_enabled:
+            await engine.schedule()
+
+    @asynccontextmanager
+    async def lifespan(app):
+        await initialize_database()
+        task = asyncio.create_task(supervise_database())
+        try:
+            yield
+        finally:
+            if task:
+                task.cancel()
+                with contextlib.suppress(asyncio.CancelledError):
+                    await task
+            if owned_client:
+                await owned_client.close()
+            await asyncio.to_thread(db.close)
+
+    app = FastAPI(title="Aurowise Sentinel", version=__version__, lifespan=lifespan)
+    app.state.engine = engine
+    security = HTTPBearer(auto_error=False)
+
+    def authenticate(credentials: HTTPAuthorizationCredentials | None = Depends(security)):
+        if not s.api_token:
+            raise HTTPException(503, "api_auth_not_configured")
+        if not credentials or not secrets.compare_digest(credentials.credentials, s.api_token):
+            raise HTTPException(401, "invalid_credentials", headers={"WWW-Authenticate": "Bearer"})
+
+    async def storage_ready():
+        if not state["database"]:
+            raise HTTPException(503, "database_unavailable")
+        try:
+            await asyncio.to_thread(db.ping)
+        except Exception:
+            raise HTTPException(503, "database_unavailable") from None
+
+    @app.get("/health")
+    def health():
+        return {"status": "alive", "version": __version__, "mode": "read_only"}
+
+    @app.get("/ready")
+    async def ready():
+        await storage_ready()
+        if not s.api_token or not s.prometheus_url or engine.last_scan is None or time.time() - engine.last_scan > max(2*s.scan_interval, 60) or engine.last_error:
+            raise HTTPException(503, "dependencies_or_scan_not_ready")
+        return {"status": "ready"}
+
+    @app.get("/api/v1/metrics/status", dependencies=[Depends(authenticate)])
+    def metrics_status():
+        collection = engine.last_collection
+        return {"last_scan": engine.last_scan, "error": engine.last_error, "failures": collection.failures if collection else {}, "gaps": collection.gaps if collection else [], "retired_resources": collection.retired_resources if collection else [], "interface_inventories": collection.interface_inventories if collection else {}, "unavailable": collection.unavailable if collection else [], "baseline_days_requested": s.baseline_days, "resolution_seconds": s.resolution}
+
+    @app.get("/api/v1/anomalies", dependencies=[Depends(authenticate)])
+    def anomalies(limit: int = Query(100, ge=1, le=500), offset: int = Query(0, ge=0)):
+        return {"items": [a.to_dict() for a in engine.anomalies[offset:offset+limit]], "total": len(engine.anomalies)}
+
+    @app.get("/api/v1/incidents", dependencies=[Depends(authenticate), Depends(storage_ready)])
+    async def incidents(limit: int = Query(100, ge=1, le=500), offset: int = Query(0, ge=0), status: str | None = Query(None, pattern="^(open|resolved|retired)$")):
+        return {"items": await asyncio.to_thread(db.list, limit, offset, status)}
+
+    @app.get("/api/v1/incidents/{incident_id}", dependencies=[Depends(authenticate), Depends(storage_ready)])
+    async def incident(incident_id: str):
+        result = await asyncio.to_thread(db.get, incident_id)
+        if result is None:
+            raise HTTPException(404, "incident_not_found")
+        return result
+
+    @app.post("/api/v1/analysis/run", dependencies=[Depends(authenticate), Depends(storage_ready)])
+    async def run():
+        result = await engine.run()
+        if result["status"] == "already_running":
+            raise HTTPException(409, "analysis_already_running")
+        if result["status"] == "failed":
+            raise HTTPException(503, "analysis_failed")
+        return result
+
+    @app.get("/api/v1/incidents/{incident_id}/investigation", dependencies=[Depends(authenticate), Depends(storage_ready)])
+    async def investigation(incident_id: str):
+        result = await asyncio.to_thread(db.investigation, incident_id)
+        if result is None:
+            raise HTTPException(404, "incident_not_found")
+        return result
+
+    @app.post("/api/v1/incidents/{incident_id}/investigate", dependencies=[Depends(authenticate), Depends(storage_ready)])
+    async def investigate(incident_id: str):
+        result = await engine.investigate_incident(incident_id)
+        if result.get("status") == "not_found":
+            raise HTTPException(404, "incident_not_found")
+        if result.get("status") in {"already_running", "incident_not_open"}:
+            raise HTTPException(409, result["status"])
+        if result.get("status") == "rate_limited":
+            raise HTTPException(429, "investigation_rate_limited", headers={"Retry-After": str(s.manual_investigation_interval)})
+        if result.get("status") in {"investigation_failed", "investigation_timeout"}:
+            raise HTTPException(503, result["status"])
+        return result
+
+    return app
+
+
+app = create_app()

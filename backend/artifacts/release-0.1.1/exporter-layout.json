@@ -1,0 +1,152 @@
+[
+  {
+    "pod": "monitoring-prometheus-node-exporter-22v6l",
+    "node": "k8s-master02",
+    "host_ip": "192.168.0.71",
+    "host_network": true,
+    "container": "node-exporter",
+    "command": [],
+    "args": [
+      "--path.procfs=/host/proc",
+      "--path.sysfs=/host/sys",
+      "--path.rootfs=/host/root",
+      "--path.udev.data=/host/root/run/udev/data",
+      "--web.listen-address=[$(HOST_IP)]:9100",
+      "--collector.filesystem.mount-points-exclude=^/(dev|proc|sys|run/containerd/.+|var/lib/docker/.+|var/lib/kubelet/.+)($|/)",
+      "--collector.filesystem.fs-types-exclude=^(autofs|binfmt_misc|bpf|cgroup2?|configfs|debugfs|devpts|devtmpfs|fusectl|hugetlbfs|iso9660|mqueue|nsfs|overlay|proc|procfs|pstore|rpc_pipefs|securityfs|selinuxfs|squashfs|sysfs|tracefs|erofs)$"
+    ],
+    "ports": [
+      {
+        "containerPort": 9100,
+        "hostPort": 9100,
+        "name": "http-metrics",
+        "protocol": "TCP"
+      }
+    ]
+  },
+  {
+    "pod": "monitoring-prometheus-node-exporter-2fjfn",
+    "node": "k8s-worker02",
+    "host_ip": "192.168.0.81",
+    "host_network": true,
+    "container": "node-exporter",
+    "command": [],
+    "args": [
+      "--path.procfs=/host/proc",
+      "--path.sysfs=/host/sys",
+      "--path.rootfs=/host/root",
+      "--path.udev.data=/host/root/run/udev/data",
+      "--web.listen-address=[$(HOST_IP)]:9100",
+      "--collector.filesystem.mount-points-exclude=^/(dev|proc|sys|run/containerd/.+|var/lib/docker/.+|var/lib/kubelet/.+)($|/)",
+      "--collector.filesystem.fs-types-exclude=^(autofs|binfmt_misc|bpf|cgroup2?|configfs|debugfs|devpts|devtmpfs|fusectl|hugetlbfs|iso9660|mqueue|nsfs|overlay|proc|procfs|pstore|rpc_pipefs|securityfs|selinuxfs|squashfs|sysfs|tracefs|erofs)$"
+    ],
+    "ports": [
+      {
+        "containerPort": 9100,
+        "hostPort": 9100,
+        "name": "http-metrics",
+        "protocol": "TCP"
+      }
+    ]
+  },
+  {
+    "pod": "monitoring-prometheus-node-exporter-bxlvk",
+    "node": "k8s-master03",
+    "host_ip": "192.168.0.64",
+    "host_network": true,
+    "container": "node-exporter",
+    "command": [],
+    "args": [
+      "--path.procfs=/host/proc",
+      "--path.sysfs=/host/sys",
+      "--path.rootfs=/host/root",
+      "--path.udev.data=/host/root/run/udev/data",
+      "--web.listen-address=[$(HOST_IP)]:9100",
+      "--collector.filesystem.mount-points-exclude=^/(dev|proc|sys|run/containerd/.+|var/lib/docker/.+|var/lib/kubelet/.+)($|/)",
+      "--collector.filesystem.fs-types-exclude=^(autofs|binfmt_misc|bpf|cgroup2?|configfs|debugfs|devpts|devtmpfs|fusectl|hugetlbfs|iso9660|mqueue|nsfs|overlay|proc|procfs|pstore|rpc_pipefs|securityfs|selinuxfs|squashfs|sysfs|tracefs|erofs)$"
+    ],
+    "ports": [
+      {
+        "containerPort": 9100,
+        "hostPort": 9100,
+        "name": "http-metrics",
+        "protocol": "TCP"
+      }
+    ]
+  },
+  {
+    "pod": "monitoring-prometheus-node-exporter-fks6x",
+    "node": "k8s-worker03",
+    "host_ip": "192.168.0.82",
+    "host_network": true,
+    "container": "node-exporter",
+    "command": [],
+    "args": [
+      "--path.procfs=/host/proc",
+      "--path.sysfs=/host/sys",
+      "--path.rootfs=/host/root",
+      "--path.udev.data=/host/root/run/udev/data",
+      "--web.listen-address=[$(HOST_IP)]:9100",
+      "--collector.filesystem.mount-points-exclude=^/(dev|proc|sys|run/containerd/.+|var/lib/docker/.+|var/lib/kubelet/.+)($|/)",
+      "--collector.filesystem.fs-types-exclude=^(autofs|binfmt_misc|bpf|cgroup2?|configfs|debugfs|devpts|devtmpfs|fusectl|hugetlbfs|iso9660|mqueue|nsfs|overlay|proc|procfs|pstore|rpc_pipefs|securityfs|selinuxfs|squashfs|sysfs|tracefs|erofs)$"
+    ],
+    "ports": [
+      {
+        "containerPort": 9100,
+        "hostPort": 9100,
+        "name": "http-metrics",
+        "protocol": "TCP"
+      }
+    ]
+  },
+  {
+    "pod": "monitoring-prometheus-node-exporter-gzl9k",
+    "node": "k8s-master01",
+    "host_ip": "192.168.0.70",
+    "host_network": true,
+    "container": "node-exporter",
+    "command": [],
+    "args": [
+      "--path.procfs=/host/proc",
+      "--path.sysfs=/host/sys",
+      "--path.rootfs=/host/root",
+      "--path.udev.data=/host/root/run/udev/data",
+      "--web.listen-address=[$(HOST_IP)]:9100",
+      "--collector.filesystem.mount-points-exclude=^/(dev|proc|sys|run/containerd/.+|var/lib/docker/.+|var/lib/kubelet/.+)($|/)",
+      "--collector.filesystem.fs-types-exclude=^(autofs|binfmt_misc|bpf|cgroup2?|configfs|debugfs|devpts|devtmpfs|fusectl|hugetlbfs|iso9660|mqueue|nsfs|overlay|proc|procfs|pstore|rpc_pipefs|securityfs|selinuxfs|squashfs|sysfs|tracefs|erofs)$"
+    ],
+    "ports": [
+      {
+        "containerPort": 9100,
+        "hostPort": 9100,
+        "name": "http-metrics",
+        "protocol": "TCP"
+      }
+    ]
+  },
+  {
+    "pod": "monitoring-prometheus-node-exporter-kx6rl",
+    "node": "k8s-worker01",
+    "host_ip": "192.168.0.80",
+    "host_network": true,
+    "container": "node-exporter",
+    "command": [],
+    "args": [
+      "--path.procfs=/host/proc",
+      "--path.sysfs=/host/sys",
+      "--path.rootfs=/host/root",
+      "--path.udev.data=/host/root/run/udev/data",
+      "--web.listen-address=[$(HOST_IP)]:9100",
+      "--collector.filesystem.mount-points-exclude=^/(dev|proc|sys|run/containerd/.+|var/lib/docker/.+|var/lib/kubelet/.+)($|/)",
+      "--collector.filesystem.fs-types-exclude=^(autofs|binfmt_misc|bpf|cgroup2?|configfs|debugfs|devpts|devtmpfs|fusectl|hugetlbfs|iso9660|mqueue|nsfs|overlay|proc|procfs|pstore|rpc_pipefs|securityfs|selinuxfs|squashfs|sysfs|tracefs|erofs)$"
+    ],
+    "ports": [
+      {
+        "containerPort": 9100,
+        "hostPort": 9100,
+        "name": "http-metrics",
+        "protocol": "TCP"
+      }
+    ]
+  }
+]

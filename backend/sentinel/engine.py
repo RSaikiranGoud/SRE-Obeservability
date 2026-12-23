@@ -1,0 +1,246 @@
+import asyncio
+import time
+from .detectors import Detector, percentile, trend
+from .investigation import Investigator, fallback
+from .kubernetes import KubernetesEvidence
+from .network_inventory import InventoryReader
+from .network_telemetry import NetworkTelemetry, investigation_groups, member_diagnosis
+from .workload_investigation import WORKLOAD_CATEGORIES, assess_failure, failure_diagnosis, failure_metrics
+from .scenario_collectors import ScenarioCollectors
+from .rca import attach_report, deterministic_finding
+
+
+INPUTS = {
+    "cpu_spike": ("cpu",), "cpu_saturation": ("cpu", "cpu_limit"),
+    "memory_growth": ("memory",), "oom_risk": ("memory", "memory_limit"),
+    "disk_capacity": ("disk",), "pod_restarts": ("restarts",), "oom_killed": ("oom", "restarts"),
+}
+
+
+class Engine:
+    def __init__(self, settings, collector, store, investigator=None):
+        self.s = settings
+        self.collector = collector
+        self.store = store
+        self.detector = Detector(settings)
+        self.investigator = investigator or Investigator(settings)
+        self.kubernetes = KubernetesEvidence(settings)
+        self.network = NetworkTelemetry(settings, InventoryReader(settings, self.kubernetes), self.kubernetes)
+        self.scenarios = ScenarioCollectors(settings, self.kubernetes)
+        self.scenarios.metrics_client = getattr(collector, "client", None)
+        self.lock = asyncio.Lock()
+        self.last_scan = None
+        self.last_error = None
+        self.last_collection = None
+        self.anomalies = []
+        self.manual_runs = {}
+
+    def recoverable(self, incidents, collection, now):
+        result = set()
+        for incident in incidents:
+            anomaly = incident["anomaly"]
+            category = anomaly["category"]
+            labels = anomaly["resource"]
+            inputs = INPUTS.get(category, (category,))
+            if category == "telemetry_gap" or category == "collection_failure":
+                inputs = (labels.get("metric_category", ""),)
+            if category in {"cpu_spike", "cpu_saturation"} and "instance" in labels:
+                inputs = ("node_cpu",)
+            valid = True
+            for source in inputs:
+                if source in collection.failures or source in collection.unavailable:
+                    valid = False
+                    break
+                rows = [r for r in collection.series.get(source, []) if all(r.labels.get(k) == v for k, v in labels.items() if k not in {"cluster", "metric_category", "reason", "phase", "condition"})]
+                # Condition metrics often disappear when healthy. Absence alone cannot
+                # resolve them; explicit zero series or supporting state is required.
+                if not rows or not any(r.points and r.points[-1][0] >= now - 2*self.s.resolution for r in rows):
+                    valid = False
+                window = 3600 if category == "memory_growth" else 900
+                for row in rows:
+                    recent = [(t, v) for t, v in row.points if now - window <= t <= now]
+                    minimum_span = 3000 if category == "memory_growth" else 600
+                    if len(recent) < 3 or recent[-1][0] - recent[0][0] < minimum_span or any(b[0]-a[0] > 2*self.s.resolution for a, b in zip(recent, recent[1:])):
+                        valid = False
+                if any(g["category"] == source for g in collection.gaps):
+                    valid = False
+            if valid:
+                result.add(incident["fingerprint"])
+        return result
+
+    def windows(self, anomaly, collection, now):
+        category = anomaly.category
+        source = INPUTS.get(category, (category,))[0]
+        if category in {"cpu_spike", "cpu_saturation"} and "instance" in anomaly.resource:
+            source = "node_cpu"
+        result = {}
+        for row in collection.series.get(source, []):
+            if not all(row.labels.get(k) == v for k, v in anomaly.resource.items() if k not in {"cluster", "metric_category", "reason", "condition", "phase"}):
+                continue
+            for name, duration in (("1h", 3600), ("24h", 86400), ("7d", 604800)):
+                points = [(t, v) for t, v in row.points if now-duration <= t <= now]
+                if points:
+                    result[name] = {"samples": len(points), "observed_start": points[0][0], "observed_end": points[-1][0], "median": percentile([v for _, v in points], .5), "p95": percentile([v for _, v in points], .95), "slope_per_second": trend(points)}
+            break
+        return result
+
+    async def run(self):
+        if self.lock.locked():
+            return {"status": "already_running"}
+        async with self.lock:
+            now = time.time()
+            try:
+                collection = await self.collector.collect(now)
+                # A scaled-away pod is not a missing telemetry source when fresh
+                # kube-state identity data positively establishes current membership.
+                identities = collection.series.get("identity", [])
+                current_pods = {(r.labels.get("namespace"), r.labels.get("pod")) for r in identities if r.points and r.points[-1][0] >= now - 2*self.s.resolution}
+                if current_pods and "identity" not in collection.failures:
+                    collection.gaps = [g for g in collection.gaps if "pod" not in g["labels"] or (g["labels"].get("namespace"), g["labels"].get("pod")) in current_pods]
+                incidents = await asyncio.to_thread(self.store.list, 100000)
+                retirements = await self.network.classify(collection, incidents, time.time)
+                anomalies = await asyncio.to_thread(self.detector.detect, collection, now)
+                known = {i["fingerprint"]: i for i in incidents}
+                diagnoses = {}
+                calls = 0
+                pending = []
+                for anomaly in sorted(anomalies, key=lambda a: a.severity != "critical"):
+                    previous = known.get(anomaly.fingerprint)
+                    if anomaly.category not in WORKLOAD_CATEGORIES and previous and previous["status"] == "open" and previous["anomaly"]["severity"] == anomaly.severity:
+                        old_status = previous.get("diagnosis", {}).get("status")
+                        budget_deferred = old_status == "scan_model_budget_exceeded"
+                        transient_failure = old_status in {"model_unavailable_or_invalid", "incomplete_model_response", "unsupported_evidence_reference"}
+                        due = now - previous.get("last_investigated", 0) >= 3600
+                        model_configured = bool(self.s.litellm_url and self.s.litellm_model)
+                        if not model_configured or not (budget_deferred or (transient_failure and due)):
+                            continue
+                    pending.append(anomaly)
+                contexts = {}
+                for anomaly, members in investigation_groups(pending):
+                    workload = anomaly.category in WORKLOAD_CATEGORIES
+                    if workload:
+                        identity = tuple(anomaly.resource.get(k) for k in ("namespace", "pod", "container"))
+                        if identity not in contexts:
+                            if len(contexts) < self.s.kubernetes_max_investigations:
+                                try:
+                                    contexts[identity] = await asyncio.wait_for(self.kubernetes.correlate(anomaly, now), timeout=self.s.investigation_timeout)
+                                except TimeoutError:
+                                    contexts[identity] = {"error": "investigation_timeout"}
+                            else:
+                                contexts[identity] = {"error": "kubernetes_investigation_budget_exceeded"}
+                        anomaly.evidence["kubernetes"] = contexts[identity]
+                        anomaly.evidence["failure_metrics"] = failure_metrics(collection, anomaly.resource, contexts[identity], now)
+                        assessment = assess_failure(contexts[identity])
+                        old = known.get(anomaly.fingerprint)
+                        previous = old.get("diagnosis", {}) if old else {}
+                        same_facts = old and old["status"] == "open" and previous.get("facts_hash") == assessment["facts_hash"] and previous.get("evidence_version") == 2
+                        if same_facts and previous.get("status") not in {"scan_model_budget_exceeded", "model_unavailable_or_invalid", "incomplete_model_response", "unsupported_evidence_reference"}:
+                            continue
+                        if same_facts and previous.get("status") != "scan_model_budget_exceeded" and now-old.get("last_investigated", 0) < 3600:
+                            continue
+                    self.scenarios.kube = self.kubernetes
+                    anomaly.evidence["context"] = await self.scenarios.collect(anomaly, collection, now)
+                    if workload and assessment["confirmed"]:
+                        diagnosis = failure_diagnosis(anomaly)
+                    elif workload and contexts[identity].get("container_selection") != "matched":
+                        diagnosis = failure_diagnosis(anomaly, contexts[identity].get("error", "kubernetes_evidence_unavailable"))
+                    elif deterministic_finding(anomaly):
+                        diagnosis = fallback(anomaly, "evidence_correlated")
+                    elif calls < self.s.llm_max_calls:
+                        anomaly.evidence["windows"] = self.windows(anomaly, collection, now)
+                        if not workload:
+                            anomaly.evidence["kubernetes"] = await self.kubernetes.correlate(anomaly, now)
+                        diagnosis = await self.investigator.investigate(anomaly)
+                        calls += 1
+                    else:
+                        diagnosis = fallback(anomaly, "scan_model_budget_exceeded")
+                    requests = diagnosis.get("evidence_requests", [])
+                    if requests and calls < self.s.llm_max_calls:
+                        if workload and any(op in requests for op in ("pod_status", "events", "previous_logs")):
+                            try:
+                                anomaly.evidence["kubernetes"] = await asyncio.wait_for(self.kubernetes.correlate(anomaly, now), timeout=self.s.investigation_timeout)
+                            except TimeoutError:
+                                anomaly.evidence["kubernetes"] = {"error": "investigation_timeout"}
+                            anomaly.evidence["failure_metrics"] = failure_metrics(collection, anomaly.resource, anomaly.evidence["kubernetes"], now)
+                        anomaly.evidence["context"] = await self.scenarios.collect(anomaly, collection, now, requested=requests)
+                        if deterministic_finding(anomaly):
+                            diagnosis = fallback(anomaly, "evidence_correlated_second_pass")
+                        else:
+                            diagnosis = await self.investigator.investigate(anomaly)
+                            calls += 1
+                        diagnosis["investigation_passes"] = 2
+                    else:
+                        diagnosis["investigation_passes"] = 1
+                    diagnosis = attach_report(anomaly, diagnosis, now)
+                    for member in members:
+                        if anomaly is not member:
+                            # Preserve group evidence at the same paths cited by
+                            # the RCA, while retaining each member's original gap.
+                            for key in ("group", "context", "windows", "kubernetes"):
+                                if key in anomaly.evidence:
+                                    member.evidence[key] = anomaly.evidence[key]
+                        diagnoses[member.fingerprint] = member_diagnosis(diagnosis, anomaly, members)
+                recoverable = self.recoverable(incidents, collection, now)
+                await asyncio.to_thread(self.store.reconcile, anomalies, diagnoses, now, recoverable, retirements)
+                self.last_scan = now
+                self.last_collection = collection
+                self.anomalies = anomalies
+                has_data = any(r.points for rows in collection.series.values() for r in rows)
+                self.last_error = "collection_degraded" if collection.failures else "no_metric_data" if not has_data else None
+                return {"status": "degraded" if self.last_error else "completed", "detected": len(anomalies), "retired_resources": len(retirements), "failures": collection.failures, "unavailable": collection.unavailable, "at": now}
+            except asyncio.CancelledError:
+                raise
+            except Exception:
+                # Exception strings can contain DSNs and auth-bearing URLs.
+                self.last_error = "scan_failed"
+                return {"status": "failed", "error": "scan_failed"}
+
+    async def schedule(self):
+        while True:
+            started = time.monotonic()
+            await self.run()
+            await asyncio.sleep(max(.1, self.s.scan_interval - (time.monotonic() - started)))
+
+    async def investigate_incident(self, incident_id):
+        if self.lock.locked():
+            return {"status": "already_running"}
+        async with self.lock:
+            incident = await asyncio.to_thread(self.store.get, incident_id)
+            if incident is None:
+                return {"status": "not_found"}
+            if incident["status"] != "open":
+                return {"status": "incident_not_open"}
+            now = time.time()
+            self.manual_runs = {key:at for key,at in self.manual_runs.items() if 0 <= now-at < self.s.manual_investigation_interval}
+            if incident_id in self.manual_runs and now-self.manual_runs[incident_id] < self.s.manual_investigation_interval:
+                return {"status": "rate_limited"}
+            self.manual_runs[incident_id] = now
+            old = incident["anomaly"]
+            from .models import Anomaly
+            anomaly = Anomaly(old["category"], old["severity"], old["resource"], old["summary"], dict(old["evidence"]), old["confidence"], old["uncertainty"])
+            try:
+                collection = self.last_collection if self.last_scan and now-self.last_scan <= 2*self.s.scan_interval else await self.collector.collect(now)
+                if anomaly.category in WORKLOAD_CATEGORIES:
+                    anomaly.evidence["kubernetes"] = await asyncio.wait_for(self.kubernetes.correlate(anomaly, now), self.s.investigation_timeout)
+                    anomaly.evidence["failure_metrics"] = failure_metrics(collection, anomaly.resource, anomaly.evidence["kubernetes"], now)
+                self.scenarios.kube = self.kubernetes
+                anomaly.evidence["context"] = await self.scenarios.collect(anomaly, collection, now)
+                if deterministic_finding(anomaly):
+                    diagnosis = fallback(anomaly, "evidence_correlated")
+                elif self.s.llm_max_calls:
+                    diagnosis = await self.investigator.investigate(anomaly)
+                    if diagnosis.get("evidence_requests") and self.s.llm_max_calls >= 2:
+                        if anomaly.category in WORKLOAD_CATEGORIES and any(op in diagnosis["evidence_requests"] for op in ("pod_status", "events", "previous_logs")):
+                            anomaly.evidence["kubernetes"] = await asyncio.wait_for(self.kubernetes.correlate(anomaly, now), self.s.investigation_timeout)
+                            anomaly.evidence["failure_metrics"] = failure_metrics(collection, anomaly.resource, anomaly.evidence["kubernetes"], now)
+                        anomaly.evidence["context"] = await self.scenarios.collect(anomaly, collection, now, requested=diagnosis["evidence_requests"])
+                        diagnosis = fallback(anomaly, "evidence_correlated_second_pass") if deterministic_finding(anomaly) else await self.investigator.investigate(anomaly)
+                        diagnosis["investigation_passes"] = 2
+                else:
+                    diagnosis = fallback(anomaly, "scan_model_budget_exceeded")
+                diagnosis = attach_report(anomaly, diagnosis, now)
+                return await asyncio.to_thread(self.store.reinvestigate, incident_id, diagnosis, anomaly.evidence, now)
+            except TimeoutError:
+                return {"status": "investigation_timeout"}
+            except Exception:
+                return {"status": "investigation_failed"}

@@ -1,0 +1,7 @@
+{
+  "credential_store": "desktop",
+  "auth_hosts": [
+    "harbor.k8s.ad.aurowise.com"
+  ],
+  "helper_hosts": []
+}

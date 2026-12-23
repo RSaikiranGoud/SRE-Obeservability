@@ -1,0 +1,12 @@
+{
+  "status": "passed",
+  "database": "sentinel",
+  "existing_cnpg": true,
+  "isolated_schema": "sentinel_v020_release_test",
+  "revisions": 2,
+  "supersession": true,
+  "audit_preserved": true,
+  "idempotent_startup": true,
+  "public_schema_changed": false,
+  "test_schema_removed": true
+}

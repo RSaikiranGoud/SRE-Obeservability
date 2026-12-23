@@ -1,0 +1,31 @@
+{
+  "sentinel_incidents": {
+    "count": 277,
+    "hash": "e5d81b23983e36e7c0b90bda9786950dda15cb00f0ccc487854ce232cf07d0c9"
+  },
+  "sentinel_audit": {
+    "count": 25417,
+    "hash": "d6b3d543568ed9a793f34f3e745cbae4d23232529b6dfd7a3beb165999e4abae"
+  },
+  "sentinel_investigations": {
+    "count": 1081,
+    "hash": "faecd8876b8734c024bba15b0d9d7499922a29a694ca30e8e51c4c1931654da1"
+  },
+  "tls": true,
+  "health": {
+    "status": "alive",
+    "version": "0.2.1",
+    "mode": "read_only"
+  },
+  "ready": {
+    "status": "ready"
+  },
+  "scan": {
+    "last_scan": 1795518508.6288307,
+    "error": null,
+    "failures": {},
+    "baseline_days_requested": 7
+  },
+  "scan_interval": 300,
+  "logs_disabled": true
+}

@@ -1,0 +1,7 @@
+{
+  "protected_resources_changed": [],
+  "config_unchanged": true,
+  "secret_unchanged": true,
+  "scan_interval": "300",
+  "baseline_days": "7"
+}

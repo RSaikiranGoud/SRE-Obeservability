@@ -1,0 +1,114 @@
+{
+  "identity": "system:serviceaccount:sentinel-ai-sre:sentinel",
+  "checks": [
+    {
+      "verb": "get",
+      "resource": "pods",
+      "allowed": true,
+      "expected": true
+    },
+    {
+      "verb": "list",
+      "resource": "events",
+      "allowed": true,
+      "expected": true
+    },
+    {
+      "verb": "get",
+      "resource": "nodes",
+      "allowed": true,
+      "expected": true
+    },
+    {
+      "verb": "list",
+      "resource": "deployments.apps",
+      "allowed": true,
+      "expected": true
+    },
+    {
+      "verb": "get",
+      "resource": "replicasets.apps",
+      "allowed": true,
+      "expected": true
+    },
+    {
+      "verb": "list",
+      "resource": "endpointslices.discovery.k8s.io",
+      "allowed": true,
+      "expected": true
+    },
+    {
+      "verb": "get",
+      "resource": "persistentvolumeclaims",
+      "allowed": true,
+      "expected": true
+    },
+    {
+      "verb": "get",
+      "resource": "persistentvolumes",
+      "allowed": true,
+      "expected": true
+    },
+    {
+      "verb": "get",
+      "resource": "storageclasses.storage.k8s.io",
+      "allowed": true,
+      "expected": true
+    },
+    {
+      "verb": "list",
+      "resource": "ingresses.networking.k8s.io",
+      "allowed": true,
+      "expected": true
+    },
+    {
+      "verb": "get",
+      "resource": "secrets",
+      "allowed": false,
+      "expected": false
+    },
+    {
+      "verb": "get",
+      "resource": "configmaps",
+      "allowed": false,
+      "expected": false
+    },
+    {
+      "verb": "get",
+      "resource": "pods/log",
+      "allowed": false,
+      "expected": false
+    },
+    {
+      "verb": "create",
+      "resource": "pods/exec",
+      "allowed": false,
+      "expected": false
+    },
+    {
+      "verb": "patch",
+      "resource": "deployments.apps",
+      "allowed": false,
+      "expected": false
+    },
+    {
+      "verb": "delete",
+      "resource": "pods",
+      "allowed": false,
+      "expected": false
+    },
+    {
+      "verb": "create",
+      "resource": "pods",
+      "allowed": false,
+      "expected": false
+    },
+    {
+      "verb": "update",
+      "resource": "deployments.apps/scale",
+      "allowed": false,
+      "expected": false
+    }
+  ],
+  "status": "passed"
+}

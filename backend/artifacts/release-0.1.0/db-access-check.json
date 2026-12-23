@@ -1,0 +1,5 @@
+{
+  "host": "postgresql-cluster-rw.postgresql.svc",
+  "connected": true,
+  "sentinel_role_exists": true
+}

@@ -1,0 +1,104 @@
+from dataclasses import dataclass, field
+import os
+from urllib.parse import urlsplit
+
+
+def validate_url(value: str, name: str) -> str:
+    if not value:
+        return value
+    parsed = urlsplit(value)
+    if parsed.scheme not in {"http", "https"} or not parsed.hostname or parsed.username or parsed.password or parsed.query or parsed.fragment:
+        raise ValueError(f"{name} must be an HTTP(S) URL without credentials, query or fragment")
+    return value.rstrip("/")
+
+
+@dataclass(frozen=True)
+class Settings:
+    prometheus_url: str = ""
+    prometheus_token: str = field(default="", repr=False)
+    prometheus_username: str = field(default="", repr=False)
+    prometheus_password: str = field(default="", repr=False)
+    prometheus_ca: str = ""
+    alertmanager_url: str = ""
+    database_url: str = field(default="", repr=False)
+    api_token: str = field(default="", repr=False)
+    litellm_url: str = ""
+    litellm_key: str = field(default="", repr=False)
+    litellm_model: str = ""
+    kubernetes_url: str = ""
+    kubernetes_ca: str = "/var/run/secrets/kubernetes.io/serviceaccount/ca.crt"
+    kubernetes_token_file: str = "/var/run/secrets/kubernetes.io/serviceaccount/token"
+    collect_log_signals: bool = False
+    collect_previous_logs: bool = False
+    previous_log_namespaces: tuple[str, ...] = ()
+    kubernetes_max_investigations: int = 20
+    investigation_timeout: float = 45.0
+    investigation_max_requests: int = 24
+    manual_investigation_interval: int = 60
+    loki_url: str = ""
+    loki_token: str = field(default="", repr=False)
+    collect_application_logs: bool = False
+    application_log_namespaces: tuple[str, ...] = ()
+    ingress_controller_namespace: str = ""
+    ingress_controller_selector: str = ""
+    cluster: str = "aurowise"
+    scan_interval: int = 300
+    baseline_days: int = 7
+    resolution: int = 300
+    baseline_resolution: int = 1800
+    query_timeout: float = 15
+    query_retries: int = 2
+    concurrency: int = 4
+    max_series: int = 500
+    max_samples: int = 250000
+    max_cache_samples: int = 500000
+    max_response_bytes: int = 16000000
+    llm_max_tokens: int = 1200
+    llm_max_calls: int = 3
+    llm_input_bytes: int = 24000
+    metric_filter: str = ""
+    categories: tuple[str, ...] = ()
+    cpu_spike_ratio: float = 2.5
+    cpu_saturation: float = .9
+    memory_growth_ratio: float = .2
+    disk_warning: float = .85
+    scheduler_enabled: bool = True
+
+    def __post_init__(self):
+        for name in ("prometheus_url", "alertmanager_url", "litellm_url", "kubernetes_url", "loki_url"):
+            object.__setattr__(self, name, validate_url(getattr(self, name), name))
+        for name in ("scan_interval", "baseline_days", "resolution", "baseline_resolution", "concurrency", "max_series", "max_samples", "max_cache_samples", "max_response_bytes", "llm_max_tokens", "llm_input_bytes", "kubernetes_max_investigations", "investigation_max_requests", "manual_investigation_interval"):
+            if getattr(self, name) <= 0:
+                raise ValueError(f"{name} must be positive")
+        if self.query_timeout <= 0 or self.investigation_timeout <= 0 or not 0 <= self.query_retries <= 5 or self.llm_max_calls < 0:
+            raise ValueError("invalid timeout, retries or model call budget")
+        if not 0 < self.cpu_saturation <= 1 or not 0 < self.disk_warning <= 1 or self.cpu_spike_ratio <= 1 or self.memory_growth_ratio <= 0:
+            raise ValueError("invalid detector thresholds")
+        if self.prometheus_token and self.prometheus_username:
+            raise ValueError("choose bearer or basic authentication")
+        # Injected label selectors are not accepted; these are server-controlled settings.
+        if any(c in self.metric_filter for c in "{}\n\r"):
+            raise ValueError("metric_filter must contain only label matchers")
+
+    @classmethod
+    def from_env(cls):
+        defaults = cls()
+        values = {}
+        for name in cls.__dataclass_fields__:
+            raw = os.getenv("SENTINEL_" + name.upper())
+            if raw is None:
+                continue
+            default = getattr(defaults, name)
+            if isinstance(default, bool):
+                if raw.lower() not in {"true", "false"}:
+                    raise ValueError(f"{name} must be true or false")
+                values[name] = raw.lower() == "true"
+            elif isinstance(default, int):
+                values[name] = int(raw)
+            elif isinstance(default, float):
+                values[name] = float(raw)
+            elif isinstance(default, tuple):
+                values[name] = tuple(x.strip() for x in raw.split(",") if x.strip())
+            else:
+                values[name] = raw
+        return cls(**values)

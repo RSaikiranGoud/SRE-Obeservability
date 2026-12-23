@@ -1,0 +1,22 @@
+{
+  "postgresql/cluster.postgresql.cnpg.io/postgresql-cluster": {
+    "uid": "277af376-fd3a-4bf8-92c3-acedb7232007",
+    "spec_hash": "af329de1b6a31dc875791931a4a1d576f3cc71bc90e569a95d750af40023ce08"
+  },
+  "ai-platform/deployment/litellm": {
+    "uid": "e5f74400-ece6-4321-b856-e7fffcd2f66b",
+    "spec_hash": "1a0988db9b5447365c1f41a235d179f8130de1f8c6473b59564561c0d32e9658"
+  },
+  "fathom-ai/deployment/fathom-ai": {
+    "uid": "54ec163b-3672-4010-9c70-fc879ca5e7af",
+    "spec_hash": "0c13222c6fb432119fd1348249c6bbc36861bff157857d66ac2711b5997d0bb2"
+  },
+  "monitoring/daemonset/monitoring-prometheus-node-exporter": {
+    "uid": "702f9c37-24ae-45b8-99fc-d701baa9066d",
+    "spec_hash": "e6b840ae2457f2adf804420e4c7dfe552ec2a642f30ef442b0b171b20374e0fa"
+  },
+  "monitoring/statefulset/prometheus-monitoring-kube-prometheus-prometheus": {
+    "uid": "5f7fb9e1-3851-4b7b-8fde-20892c14acc4",
+    "spec_hash": "5e897d5e5b984c8de1b6343c996af96c78c4ab5f37f898150ff85418a37c0828"
+  }
+}

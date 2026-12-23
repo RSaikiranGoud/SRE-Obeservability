@@ -1,0 +1,9 @@
+[
+  {
+    "name": "litellm-7cb8f57c86-7c4lr",
+    "labels": {
+      "app.kubernetes.io/instance": "litellm",
+      "app.kubernetes.io/name": "litellm"
+    }
+  }
+]

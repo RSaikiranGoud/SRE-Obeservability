@@ -1,0 +1,9 @@
+{
+  "model_aliases": [],
+  "secret_keys": {
+    "litellm-auth": [
+      "LITELLM_SALT_KEY",
+      "PROXY_MASTER_KEY"
+    ]
+  }
+}

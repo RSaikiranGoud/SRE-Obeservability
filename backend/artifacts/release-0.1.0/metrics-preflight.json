@@ -1,0 +1,64 @@
+{
+  "checked_at": 1794978832.246829,
+  "endpoint_configured": true,
+  "checks": {
+    "build": {
+      "version": "3.13.1",
+      "revision": "73ff57ce2b8161059ac7fe5188f03f1c3d22b29a"
+    },
+    "flags": {
+      "storage.tsdb.retention.size": "0B",
+      "storage.tsdb.retention.time": "10d"
+    },
+    "targets": {
+      "active": 65,
+      "healthy": 65
+    },
+    "metric_families": [
+      "container_cpu_usage_seconds_total",
+      "kube_node_info",
+      "kube_pod_info"
+    ],
+    "alertmanager": {
+      "configured": false
+    }
+  },
+  "history": {
+    "1d": {
+      "available": true,
+      "scope": "up boundary probe only"
+    },
+    "7d": {
+      "available": true,
+      "scope": "up boundary probe only"
+    },
+    "30d": {
+      "available": false,
+      "scope": "up boundary probe only"
+    }
+  },
+  "retention": "unknown",
+  "cardinality": {
+    "cpu": 180.0,
+    "node_cpu": 7.0,
+    "cpu_limit": 53.0,
+    "throttling": 86.0,
+    "memory": 180.0,
+    "memory_limit": 55.0,
+    "memory_cache": 180.0,
+    "restarts": 188.0,
+    "identity": 186.0,
+    "disk": 37.0,
+    "network_traffic": 121.0,
+    "network_errors": 128.0,
+    "network_packets": 128.0,
+    "pod_error": 0,
+    "oom": 0,
+    "workload_unavailable": 45.0,
+    "targets": 65.0,
+    "pg_up": 0,
+    "pg_connections": 0,
+    "pg_max_connections": 0,
+    "pg_deadlocks": 0
+  }
+}
