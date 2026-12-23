@@ -1,0 +1,22 @@
+import { describe, expect, it } from "vitest";
+import { isAllowlistedLiveRequest } from "../services/live/allowlist";
+
+describe("live API allowlist", () => {
+  it("allowlists only documented live API paths", () => {
+    expect(isAllowlistedLiveRequest("/api/sentinel/health")).toBe(true);
+    expect(isAllowlistedLiveRequest("/api/v1/incidents")).toBe(true);
+    expect(isAllowlistedLiveRequest("/api/v1/incidents?status=open")).toBe(true);
+    expect(
+      isAllowlistedLiveRequest(
+        "/api/v1/incidents/3fa85f64-5717-4562-b3fc-2c963f66afa6/investigation",
+      ),
+    ).toBe(true);
+    expect(isAllowlistedLiveRequest("/api/v1/analysis/run", "POST")).toBe(true);
+    expect(isAllowlistedLiveRequest("/api/v1/query?query=up")).toBe(false);
+    expect(isAllowlistedLiveRequest("/api/v1/incidents?status=Investigating")).toBe(
+      false,
+    );
+    expect(isAllowlistedLiveRequest("/health")).toBe(false);
+    expect(isAllowlistedLiveRequest("/api/v1/analysis/run", "GET")).toBe(false);
+  });
+});

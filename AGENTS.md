@@ -1,5 +1,19 @@
 # Sentinel engineering guidance
 
-Use strict TypeScript. Keep deterministic telemetry and simulated intelligence in `src/services/mock`; page components consume service contracts. Do not add a production backend, autonomous remediation, credentials or external model calls. Do not store secrets in browser storage. Mark simulated results clearly.
+Use strict TypeScript in the frontend. Keep the React console at the repository root and the existing FastAPI service in `backend/`. Do not create a second detector, incident store or LiteLLM client.
 
-Use CSS custom properties for both themes. Preserve compact enterprise layouts and accessible labels. Validate with `npm run build`, `npm run test` and `npm run test:e2e`. Keep incident, alert and evidence scenarios internally consistent. Dashboard JSON imports must be validated before persistence.
+Page components consume service contracts. Demo telemetry and simulated intelligence remain in `src/services/mock` for local demonstration. Live backend mode uses the existing `/api/v1` APIs through same-origin adapters. Do not connect pages to live backend data until a later approved phase.
+
+Do not store API tokens, database URLs, kubeconfigs or model keys in browser storage or frontend bundles. The backend bearer token stays in server-side proxy or secret configuration. A shared bearer token must not grant unauthenticated browser access.
+
+Infrastructure access remains read-only. Do not add autonomous remediation or execute model recommendations. Human approval is required before any future executor.
+
+External model calls are allowed only from `backend/` through the configured LiteLLM gateway, with the existing evidence, budget and redaction controls. Do not add frontend model calls.
+
+Keep incident, alert and evidence scenarios internally consistent in demo mode. Preserve backend UUIDs, `open|resolved|retired` lifecycle states and RCA evidence provenance. Do not mix demo incident IDs with backend incident IDs. Dashboard JSON imports must be validated before persistence.
+
+Never silently fall back to simulated data when a live request fails.
+
+Use CSS custom properties for both themes. Preserve compact enterprise layouts and accessible labels.
+
+Validate frontend changes with `npm run build`, `npm run test` and `npm run test:e2e`. Validate backend changes from `backend/` with `python -m unittest discover -s tests -q`. Live cluster checks require explicit authorisation. Do not deploy unless the user explicitly requests it.

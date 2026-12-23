@@ -1,0 +1,50 @@
+const UUID =
+  "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}";
+
+const GET_PATHS = [
+  /^\/api\/sentinel\/health$/,
+  /^\/api\/sentinel\/ready$/,
+  /^\/api\/v1\/metrics\/status$/,
+  /^\/api\/v1\/anomalies$/,
+  /^\/api\/v1\/incidents$/,
+  new RegExp(`^/api/v1/incidents/${UUID}$`),
+  new RegExp(`^/api/v1/incidents/${UUID}/investigation$`),
+];
+
+const POST_PATHS = [
+  /^\/api\/v1\/analysis\/run$/,
+  new RegExp(`^/api/v1/incidents/${UUID}/investigate$`),
+];
+
+const LIST_QUERY_KEYS = new Set(["limit", "offset", "status"]);
+const INCIDENT_STATUSES = new Set(["open", "resolved", "retired"]);
+
+export function splitLivePath(path: string): { pathname: string; query: string } {
+  const index = path.indexOf("?");
+  if (index === -1) return { pathname: path, query: "" };
+  return { pathname: path.slice(0, index), query: path.slice(index + 1) };
+}
+
+function queryAllowed(pathname: string, query: string): boolean {
+  if (!query) return true;
+  if (pathname !== "/api/v1/anomalies" && pathname !== "/api/v1/incidents")
+    return false;
+  const params = new URLSearchParams(query);
+  for (const key of params.keys()) {
+    if (!LIST_QUERY_KEYS.has(key)) return false;
+    if (pathname === "/api/v1/anomalies" && key === "status") return false;
+  }
+  const status = params.get("status");
+  if (status && !INCIDENT_STATUSES.has(status)) return false;
+  return true;
+}
+
+export function isAllowlistedLiveRequest(path: string, method = "GET"): boolean {
+  const { pathname, query } = splitLivePath(path);
+  const verb = method.toUpperCase();
+  if (verb === "GET")
+    return GET_PATHS.some((pattern) => pattern.test(pathname)) && queryAllowed(pathname, query);
+  if (verb === "POST")
+    return POST_PATHS.some((pattern) => pattern.test(pathname)) && query === "";
+  return false;
+}

@@ -6,6 +6,8 @@ test-results/
 .env.*
 !.env.example
 .tools/
+.venv/
+backend/.venv/
 __pycache__/
 *.pyc
 
