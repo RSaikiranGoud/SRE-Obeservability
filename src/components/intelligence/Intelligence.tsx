@@ -102,42 +102,62 @@ export function InvestigationResult({ result }: { result: AIInvestigation }) {
         </Button>
       </div>
       <h3>{result.synopsis}</h3>
-      <h4>Observations</h4>
-      <ul>
-        {result.observations.map((o) => (
-          <li key={o}>{o}</li>
-        ))}
-      </ul>
-      <h4>Potential impact</h4>
-      <p>{result.impact}</p>
-      <h4>Root cause hypotheses</h4>
-      {result.hypotheses.map((h) => (
-        <p key={h}>{h}</p>
-      ))}
-      <h4>Supporting evidence</h4>
-      <div className="evidence-cards">
-        {result.evidence.map((e) => (
-          <Link
-            to={`/explore?metric=${encodeURIComponent(e.metric)}`}
-            className="evidence-card"
-            key={e.id}
-          >
-            <span>{e.id} · METRIC EVIDENCE</span>
-            <strong>{e.title}</strong>
-            <p>{e.detail}</p>
-          </Link>
+      <div className="investigation-section">
+        <div className="row-between">
+          <h4>Verified evidence</h4>
+          <Badge tone="green">VERIFIED</Badge>
+        </div>
+        <div className="evidence-cards">
+          {result.evidence.map((e) => (
+            <Link
+              to={`/explore?metric=${encodeURIComponent(e.metric)}`}
+              className="evidence-card"
+              key={e.id}
+            >
+              <span>{e.id} · metric evidence</span>
+              <strong>{e.title}</strong>
+              <p>{e.detail}</p>
+            </Link>
+          ))}
+        </div>
+      </div>
+      <div className="investigation-section">
+        <div className="row-between">
+          <h4>Observations</h4>
+          <Badge tone="purple">SIMULATED</Badge>
+        </div>
+        <ul>
+          {result.observations.map((o) => (
+            <li key={o}>{o}</li>
+          ))}
+        </ul>
+        <h4>Potential impact</h4>
+        <p>{result.impact}</p>
+      </div>
+      <div className="investigation-section">
+        <div className="row-between">
+          <h4>Root cause hypotheses</h4>
+          <Badge tone="purple">SIMULATED</Badge>
+        </div>
+        {result.hypotheses.map((h) => (
+          <p key={h}>{h}</p>
         ))}
       </div>
       <div className="notice">
         <ShieldCheck size={18} />
         <p>{result.uncertainty}</p>
       </div>
-      <h4>Recommended next steps</h4>
-      <ol>
-        {result.nextSteps.map((s) => (
-          <li key={s}>{s}</li>
-        ))}
-      </ol>
+      <div className="investigation-section">
+        <div className="row-between">
+          <h4>Recommended next steps</h4>
+          <Badge tone="purple">SIMULATED</Badge>
+        </div>
+        <ol>
+          {result.nextSteps.map((s) => (
+            <li key={s}>{s}</li>
+          ))}
+        </ol>
+      </div>
       <Link className="text-link" to="/incidents/INC-2041">
         Open related incident INC-2041
       </Link>

@@ -102,6 +102,15 @@
   min-width: 160px;
 }
 .dashboard-chrome-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-left: auto; }
+.dashboard-view .dashboard-chrome,
+.dashboard-edit .dashboard-chrome,
+.dashboard-settings .dashboard-chrome {
+  padding: 8px 10px;
+}
+.dashboard-edit .dashboard-panel { outline: 1px dashed transparent; }
+.dashboard-edit .dashboard-panel:hover { outline-color: var(--border-strong); }
+.dashboard-workspace .chart-legend { font-size: 12px; }
+.dashboard-workspace .panel-heading .panel-actions { gap: 2px; }
 .dashboard-links .variable-options a {
   display: block;
   padding: 6px;

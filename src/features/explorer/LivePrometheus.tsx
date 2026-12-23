@@ -51,7 +51,7 @@ export function LivePrometheus() {
       ? "—"
       : `${value.toLocaleString(undefined, { maximumFractionDigits: 2 })}${metric.unit === "%" ? "%" : ` ${metric.unit}`}`;
   return (
-    <div className="dashboard-workspace">
+    <div className="dashboard-workspace investigation-surface">
       <PageHeader
         title="Live Prometheus"
         description="Read-only telemetry from the Kubernetes monitoring stack."

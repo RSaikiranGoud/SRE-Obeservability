@@ -9,6 +9,7 @@ import {
   PageHeader,
   Panel,
   Select,
+  SeverityBadge,
 } from "../../components/ui";
 import { InvestigationResult } from "../../components/intelligence/Intelligence";
 import { TelemetryChart } from "../../components/charts/TelemetryChart";
@@ -17,6 +18,8 @@ import { intelligenceService } from "../../services/mock";
 import { anomalies } from "../../services/mock/data";
 import { download } from "../../utils/export";
 import type { AIInvestigation } from "../../types";
+import { compareSeverity } from "../response/responseState";
+
 const questions = [
   "Why did Elasticsearch memory usage increase?",
   "Show Kubernetes pods with unusual restart rates.",
@@ -25,6 +28,7 @@ const questions = [
   "Which services are affected by this incident?",
   "Generate a dashboard for Kafka consumer lag.",
 ];
+
 export default function Copilot() {
   const store = useStore();
   const [params] = useSearchParams();
@@ -34,6 +38,9 @@ export default function Copilot() {
     [conversation, setConversation] = useState<AIInvestigation[]>([]),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
+  const activeIncident = [...store.incidents]
+    .filter((incident) => incident.status !== "Resolved")
+    .sort((a, b) => compareSeverity(a.severity, b.severity))[0];
   async function investigate(q: string) {
     if (!q.trim() || busy) return;
     setBusy(true);
@@ -53,9 +60,8 @@ export default function Copilot() {
     }
   }
   return (
-    <>
+    <div className="investigation-surface">
       <PageHeader
-        eyebrow="OPERATIONAL INTELLIGENCE, WITH EVIDENCE"
         title={
           view === "anomalies"
             ? "Anomaly intelligence"
@@ -63,7 +69,7 @@ export default function Copilot() {
               ? "Saved investigations"
               : "AI Copilot"
         }
-        description="Ask better questions. Connect the signals. Understand what to investigate next."
+        description="Simulated investigation workspace. Review verified evidence before acting on hypotheses."
         actions={
           <>
             <Badge tone="purple">SIMULATED · READ ONLY</Badge>
@@ -93,48 +99,65 @@ export default function Copilot() {
           </>
         }
       />
+      {activeIncident && (
+        <div className="investigation-context">
+          <SeverityBadge severity={activeIncident.severity} />
+          <div>
+            <strong>
+              Active incident {activeIncident.id} · {activeIncident.title}
+            </strong>
+            <p>
+              {activeIncident.status} · {activeIncident.owner} ·{" "}
+              {activeIncident.services.join(", ")} · {context} · {store.range}
+            </p>
+          </div>
+          <Link className="btn btn-secondary" to={`/incidents/${activeIncident.id}`}>
+            Open incident
+          </Link>
+        </div>
+      )}
       {view === "anomalies" ? (
         <Panel
           title="Recent anomalies"
           subtitle="Deterministic anomalies from the current demonstration scenario."
         >
           <DataTable>
-              <thead>
-                <tr>
-                  <th>Metric</th>
-                  <th>Resource</th>
-                  <th>Deviation</th>
-                  <th>Detected</th>
-                  <th />
+            <thead>
+              <tr>
+                <th>Metric</th>
+                <th>Resource</th>
+                <th>Deviation</th>
+                <th>Detected</th>
+                <th />
+              </tr>
+            </thead>
+            <tbody>
+              {anomalies.map((a) => (
+                <tr key={a.id}>
+                  <td>
+                    <Link
+                      to={`/explore?metric=${encodeURIComponent(a.metric)}`}
+                    >
+                      <code>{a.metric}</code>
+                    </Link>
+                  </td>
+                  <td>{a.resource}</td>
+                  <td>
+                    <Badge tone="amber">{a.deviation}</Badge>
+                  </td>
+                  <td>{a.time} UTC</td>
+                  <td>
+                    <Button
+                      onClick={() => {
+                        void investigate(`Investigate ${a.metric}`);
+                      }}
+                    >
+                      Investigate
+                    </Button>
+                  </td>
                 </tr>
-              </thead>
-              <tbody>
-                {anomalies.map((a) => (
-                  <tr key={a.id}>
-                    <td>
-                      <Link
-                        to={`/explore?metric=${encodeURIComponent(a.metric)}`}
-                      >
-                        <code>{a.metric}</code>
-                      </Link>
-                    </td>
-                    <td>{a.resource}</td>
-                    <td>
-                      <Badge tone="amber">{a.deviation}</Badge>
-                    </td>
-                    <td>{a.time} UTC</td>
-                    <td>
-                      <Button
-                        onClick={() => {
-                          void investigate(`Investigate ${a.metric}`);
-                        }}
-                      >
-                        Investigate
-                      </Button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
+              ))}
+            </tbody>
           </DataTable>
           {conversation.map((r) => (
             <InvestigationResult key={r.id} result={r} />
@@ -147,7 +170,7 @@ export default function Copilot() {
               <details className="saved-investigation" key={r.id}>
                 <summary>
                   {r.question}
-                  <Badge tone="purple">Demo</Badge>
+                  <Badge tone="purple">SIMULATED</Badge>
                 </summary>
                 <InvestigationResult result={r} />
               </details>
@@ -165,7 +188,7 @@ export default function Copilot() {
             <Button onClick={() => setConversation([])}>
               <Plus size={15} /> New investigation
             </Button>
-            <div className="eyebrow">RECENT INVESTIGATIONS</div>
+            <p className="history-label">Recent investigations</p>
             {store.investigations.slice(0, 10).map((r) => (
               <button
                 key={r.id}
@@ -182,10 +205,9 @@ export default function Copilot() {
               </p>
             )}
             <div className="divider" />
-            <h4>Evidence, not assumptions</h4>
             <p className="fine-print">
-              Sentinel presents hypotheses with explicit uncertainty. This
-              frontend uses deterministic simulated responses.
+              Hypotheses are simulated. Verified evidence comes from the
+              demonstration telemetry snapshot.
             </p>
           </Panel>
           <div className="conversation-workspace">
@@ -196,7 +218,7 @@ export default function Copilot() {
                 </span>
                 <div>
                   <strong>Sentinel intelligence</strong>
-                  <small>Evidence-led operational investigations</small>
+                  <small>Simulated · evidence-led investigation</small>
                 </div>
               </div>
               <Select
@@ -216,28 +238,23 @@ export default function Copilot() {
             <div className="conversation-scroll">
               {conversation.length === 0 ? (
                 <div className="copilot-welcome">
-                  <div className="welcome-orb">
-                    <Sparkles size={28} />
-                  </div>
-                  <Badge tone="purple">YOUR OBSERVABILITY PARTNER</Badge>
-                  <h2>What would you like to understand?</h2>
+                  <h2>Start an investigation</h2>
                   <p>
-                    Start with a question about your estate. I’ll connect the
-                    signals,
-                    <br /> surface evidence and suggest where to look next.
+                    Ask about the active incident, a metric deviation or a
+                    service. Simulated answers stay labelled and do not replace
+                    verified evidence.
                   </p>
                   <div className="suggested-questions">
                     {questions.map((q, i) => (
                       <button key={q} onClick={() => void investigate(q)}>
                         <span>
                           {i < 2
-                            ? "INFRASTRUCTURE"
+                            ? "Infrastructure"
                             : i < 4
-                              ? "PERFORMANCE"
-                              : "INVESTIGATION"}
+                              ? "Performance"
+                              : "Investigation"}
                         </span>
                         {q}
-                        <Sparkles size={14} />
                       </button>
                     ))}
                   </div>
@@ -269,8 +286,8 @@ export default function Copilot() {
               )}
               {busy && (
                 <div className="loading-text" role="status">
-                  <Sparkles size={18} /> Correlating demo metrics and assembling
-                  evidence…
+                  <Sparkles size={18} /> Assembling simulated investigation from
+                  demo metrics…
                 </div>
               )}
               {error && <p role="alert">{error}</p>}
@@ -315,6 +332,6 @@ export default function Copilot() {
           </div>
         </div>
       )}
-    </>
+    </div>
   );
 }

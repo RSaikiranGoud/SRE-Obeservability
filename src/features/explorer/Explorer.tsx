@@ -7,12 +7,14 @@ import {
   Badge,
   Button,
   DataTable,
+  Empty,
   ErrorState,
   LoadingState,
   PageHeader,
   Panel,
   SearchInput,
   Select,
+  Toolbar,
 } from "../../components/ui";
 import { TelemetryChart } from "../../components/charts/TelemetryChart";
 import { useStore } from "../../stores/useStore";
@@ -31,6 +33,8 @@ import {
   buildPromql,
   defaultBuilderState,
 } from "./promqlBuilder";
+import { explorerResultState, sourceIsAvailable } from "./explorerState";
+
 export default function Explorer() {
   const [params] = useSearchParams();
   return params.get("view") === "live" ? <LivePrometheus /> : <DemoExplorer />;
@@ -57,6 +61,15 @@ function DemoExplorer() {
     step: 30,
     source,
   });
+  const sourceAvailable = sourceIsAvailable(store.sources, source);
+  const sourceOptions = [
+    ...new Set([
+      source,
+      ...store.sources.map((item) => item.name),
+      "Prometheus / prod",
+      "Thanos",
+    ]),
+  ];
   const result = useQuery({
     queryKey: ["metrics", run, store.environment, store.range],
     queryFn: () => telemetryService.query(run, store.environment, store.range),
@@ -76,12 +89,18 @@ function DemoExplorer() {
     setRun({ expression: exp, source, mode, step: Number(step) });
     void result.refetch();
   }
+  const resultState = explorerResultState({
+    sourceAvailable,
+    error: Boolean(result.error),
+    loading: result.isLoading,
+    seriesCount: result.data?.length ?? 0,
+  });
+  const timeZone = workspaceTimeZone(store.settings);
   return (
-    <>
+    <div className="investigation-surface">
       <PageHeader
-        eyebrow="FOLLOW THE SIGNAL"
         title="Metrics explorer"
-        description="Compare signals, find deviations and preserve the evidence behind your investigation."
+        description="Run a query, inspect the series and keep the evidence for the investigation."
         actions={
           <Button
             variant="default"
@@ -117,7 +136,7 @@ function DemoExplorer() {
                   setExpression(m);
                 }}
               >
-                <span>#{m}</span>
+                <span>{m}</span>
                 <small>
                   {m.includes("total") ? "Counter" : "Gauge"} · Production
                 </small>
@@ -126,109 +145,15 @@ function DemoExplorer() {
         </Panel>
         <div className="explorer-main">
           <Panel
-            title="Memory & resource signals"
-            subtitle={`${store.environment} · ${formatRangeLabel(store.range, workspaceTimeZone(store.settings))} · Snapshot ${formatAxisTime(demoTime, workspaceTimeZone(store.settings), 0)} ${workspaceTimeZone(store.settings)}`}
+            title="Query"
+            subtitle={`${source} · ${store.environment} · ${formatRangeLabel(store.range, timeZone)}`}
             action={
-              <div className="row">
-                <div className="segmented">
-                  {["Time series", "Table", "Comparison"].map((t) => (
-                    <Button
-                      key={t}
-                      className={tab === t ? "selected" : ""}
-                      onClick={() => setTab(t)}
-                    >
-                      {t}
-                    </Button>
-                  ))}
-                </div>
-                <Button
-                  aria-label="Export metric results"
-                  onClick={() =>
-                    download(
-                      "metrics.csv",
-                      csv([
-                        ["timestamp", "instance", "value"],
-                        ...(result.data || []).flatMap((s) =>
-                          s.values.map((v, i) => [s.times[i], s.name, v]),
-                        ),
-                      ]),
-                      "text/csv",
-                    )
-                  }
-                >
-                  <Download size={14} />
-                </Button>
-              </div>
-            }
-          >
-            {result.error ? (
-              <ErrorState
-                description={(result.error as Error).message}
-                action={<Button onClick={execute}>Retry query</Button>}
-              />
-            ) : result.isLoading ? (
-              <LoadingState label="Loading telemetry…" bars={false} />
-            ) : tab === "Table" ? (
-              <DataTable>
-                  <thead>
-                    <tr>
-                      <th>Instance</th>
-                      <th>Minimum</th>
-                      <th>Maximum</th>
-                      <th>Latest</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {result.data?.map((s) => {
-                      const values = s.values.filter(
-                        (v): v is number => v !== null,
-                      );
-                      return (
-                        <tr key={s.name}>
-                          <td>{s.name}</td>
-                          <td>{Math.min(...values)}</td>
-                          <td>{Math.max(...values)}</td>
-                          <td>{values.slice(-1)[0]}</td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-              </DataTable>
-            ) : (
-              <TelemetryChart
-                series={
-                  tab === "Comparison"
-                    ? [
-                        ...(result.data || []),
-                        {
-                          name: "Historical baseline",
-                          times: result.data?.[0]?.times || [],
-                          values:
-                            result.data?.[0]?.values.map((v, i) =>
-                              v === null ? null : 44 + Math.sin(i * 0.3) * 5,
-                            ) || [],
-                        },
-                      ]
-                    : result.data
-                }
-                height={330}
-                query={run.expression}
-              />
-            )}
-            <div className="panel-footnote">
-              <Badge tone="amber">2 missing samples on worker-01</Badge>
-              <span>Baseline and anomaly scenario fixed to 01 Dec 2026.</span>
-            </div>
-          </Panel>
-          <Panel
-            title="Query workspace"
-            action={
-              <div className="row">
+              <Toolbar label="Query editor controls">
                 <Select
                   label="Explorer data source"
                   value={source}
                   onChange={setSource}
-                  options={["Prometheus / prod", "Thanos"]}
+                  options={sourceOptions}
                 />
                 <div className="segmented">
                   <Button
@@ -249,7 +174,7 @@ function DemoExplorer() {
                     PromQL
                   </Button>
                 </div>
-              </div>
+              </Toolbar>
             }
           >
             <div className="query-tabs">
@@ -315,7 +240,8 @@ function DemoExplorer() {
                 <span>s</span>
               </label>
               <span>
-                3 series · simulated 84 ms · {step}s requested resolution
+                {result.data?.length ?? 0} series · simulated 84 ms · {step}s
+                requested resolution
               </span>
             </div>
             <p className="fine-print">
@@ -323,20 +249,129 @@ function DemoExplorer() {
               engine.
             </p>
           </Panel>
+          <Panel
+            title="Query results"
+            subtitle={`${store.environment} · ${formatRangeLabel(store.range, timeZone)} · Snapshot ${formatAxisTime(demoTime, timeZone, 0)} ${timeZone}`}
+            action={
+              <div className="row">
+                <div className="segmented">
+                  {["Time series", "Table", "Comparison"].map((t) => (
+                    <Button
+                      key={t}
+                      className={tab === t ? "selected" : ""}
+                      onClick={() => setTab(t)}
+                    >
+                      {t}
+                    </Button>
+                  ))}
+                </div>
+                <Button
+                  aria-label="Export metric results"
+                  onClick={() =>
+                    download(
+                      "metrics.csv",
+                      csv([
+                        ["timestamp", "instance", "value"],
+                        ...(result.data || []).flatMap((s) =>
+                          s.values.map((v, i) => [s.times[i], s.name, v]),
+                        ),
+                      ]),
+                      "text/csv",
+                    )
+                  }
+                >
+                  <Download size={14} />
+                </Button>
+              </div>
+            }
+          >
+            {resultState === "unavailable" ? (
+              <Empty
+                title="Data source unavailable"
+                description={`${source} is not available in this workspace. Choose another source or restore it in Administration.`}
+              />
+            ) : resultState === "error" ? (
+              <ErrorState
+                description={(result.error as Error).message}
+                action={<Button onClick={execute}>Retry query</Button>}
+              />
+            ) : resultState === "loading" ? (
+              <LoadingState label="Loading telemetry…" bars={false} />
+            ) : resultState === "empty" ? (
+              <Empty
+                title="No series returned"
+                description="The query completed and returned no matching series for this source, environment and time range."
+              />
+            ) : tab === "Table" ? (
+              <DataTable>
+                <thead>
+                  <tr>
+                    <th>Instance</th>
+                    <th>Minimum</th>
+                    <th>Maximum</th>
+                    <th>Latest</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {result.data?.map((s) => {
+                    const values = s.values.filter(
+                      (v): v is number => v !== null,
+                    );
+                    return (
+                      <tr key={s.name}>
+                        <td>{s.name}</td>
+                        <td>{values.length ? Math.min(...values) : "—"}</td>
+                        <td>{values.length ? Math.max(...values) : "—"}</td>
+                        <td>{values.slice(-1)[0] ?? "—"}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </DataTable>
+            ) : (
+              <TelemetryChart
+                series={
+                  tab === "Comparison"
+                    ? [
+                        ...(result.data || []),
+                        {
+                          name: "Historical baseline",
+                          times: result.data?.[0]?.times || [],
+                          values:
+                            result.data?.[0]?.values.map((v, i) =>
+                              v === null ? null : 44 + Math.sin(i * 0.3) * 5,
+                            ) || [],
+                        },
+                      ]
+                    : result.data
+                }
+                height={330}
+                query={run.expression}
+              />
+            )}
+            {resultState === "ready" && (
+              <div className="panel-footnote">
+                <Badge tone="amber">2 missing samples on worker-01</Badge>
+                <span>Baseline and anomaly scenario fixed to 01 Dec 2026.</span>
+              </div>
+            )}
+          </Panel>
           <div className="insight-strip">
             <Sparkles size={17} />
             <div>
               <strong>Investigate the deviation</strong>
               <p>
-                Pass this query and the selected time window to Sentinel AI.
+                Pass this query and the selected time window to simulated
+                Sentinel AI.
               </p>
             </div>
+            <Badge tone="purple">SIMULATED</Badge>
             <Button onClick={() => store.set({ aiOpen: true })}>
               Ask Sentinel
             </Button>
           </div>
         </div>
       </div>
-    </>
+    </div>
   );
 }

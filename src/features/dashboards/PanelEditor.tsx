@@ -996,20 +996,22 @@ export function PanelEditorOverlay({
       aria-modal={page ? undefined : true}
       aria-label="Panel editor"
     >
-      <header className="panel-editor-header">
-        <div>
-          <p className="eyebrow">PANEL EDITOR</p>
-          {page ? <h1>{panel.title}</h1> : <h2>{panel.title}</h2>}
-        </div>
-        <Button
-          ref={closeRef}
-          variant="ghost"
-          aria-label={page ? "Back to editor" : "Close panel editor"}
-          onClick={onClose}
-        >
-          {page ? "Back to editor" : <X size={18} />}
-        </Button>
-      </header>
+      {!page && (
+        <header className="panel-editor-header">
+          <div>
+            <p className="panel-editor-kicker">Panel editor</p>
+            <h2>{panel.title}</h2>
+          </div>
+          <Button
+            ref={closeRef}
+            variant="ghost"
+            aria-label="Close panel editor"
+            onClick={onClose}
+          >
+            <X size={18} />
+          </Button>
+        </header>
+      )}
       <div className="panel-editor-preview panel">
         <PanelVisual panel={panel} variables={variables} expanded />
       </div>

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { ArrowLeft, House, Plus, Save } from "lucide-react";
-import { Button, Empty, Select } from "../../components/ui";
+import { ArrowLeft, House, Moon, Plus, Save, Sun } from "lucide-react";
+import { Button, Empty, Select, TimeRangeSelect } from "../../components/ui";
 import { useStore } from "../../stores/useStore";
 import type { Dashboard, DashboardVariable } from "../../types";
 import { readStudioDraft, writeStudioDraft } from "./studioDraft";
@@ -70,7 +70,9 @@ export default function DashboardSettings() {
     setNotice("Dashboard settings saved in this browser.");
   }
   return (
-    <div className="dashboard-workspace dashboard-settings">
+    <div
+      className={`dashboard-workspace dashboard-settings ${editing ? "dashboard-edit" : "dashboard-view"}`}
+    >
       <div className="dashboard-chrome">
         <div className="dashboard-chrome-bar">
           <Link className="btn btn-secondary" to={backTo}>
@@ -81,6 +83,26 @@ export default function DashboardSettings() {
           </Link>
           <h1>Dashboard settings</h1>
           <div className="dashboard-chrome-actions">
+            <Button
+              variant="ghost"
+              aria-label="Toggle theme"
+              title="Toggle light and dark theme"
+              onClick={() =>
+                store.set({ theme: store.theme === "light" ? "dark" : "light" })
+              }
+            >
+              {store.theme === "light" ? <Moon size={17} /> : <Sun size={17} />}
+            </Button>
+            <Select
+              label="Auto refresh"
+              value={store.refresh}
+              onChange={(refresh) => store.set({ refresh })}
+              options={["Paused", "10s", "30s", "1m"]}
+            />
+            <TimeRangeSelect
+              value={store.range}
+              onChange={(range) => store.set({ range })}
+            />
             <Button variant="default" onClick={save}>
               <Save size={15} /> Save settings
             </Button>

@@ -80,9 +80,17 @@ The command centre must answer three questions within five seconds: what is brok
 
 Use `DataTable`, `FilterBar`, `SeverityBadge` and compact summary rows on alert and incident lists. Sort Critical/P1 first, then firing state. Keep filter labels used by tests, including `Filter alert severity` and `Search alerts…`. Incident detail follows this order: impact, timeline, verified evidence, notes and resolution, then related alerts, affected infrastructure, simulated hypotheses and recommended actions. Mark verified evidence `VERIFIED` and AI findings `SIMULATED`. Preserve acknowledge, silence, notes, owner and status actions.
 
+## Investigation surfaces
+
+Explorer puts the query editor above results. Keep `Run query`, the metric browser, builder/PromQL modes, query tabs, range/instant controls and CSV export. Use the shared time-range control from the shell. Distinguish empty results, query failures and unavailable data sources with `Empty`, `ErrorState` and `LoadingState`. Keep compact series tables and chart legends.
+
+Copilot is a focused investigation workspace. Show the active incident or selected investigation context when available. Keep the heading `AI Copilot`. Mark simulated output `SIMULATED` and verified telemetry `VERIFIED`. Present verified evidence before hypotheses and recommendations. Do not imply that simulated AI is live.
+
+Dashboards and Studio share the same chrome, panel controls, legends and settings layout in view and edit modes. Keep `Edit dashboard`, `Dashboard title`, `Add panel` and `Save dashboard`. Preserve definitions, queries, refresh intervals and saving.
+
 ## Later phases
 
-Phase 1 established tokens, shared primitives, focus, targets and states. Phase 2 restyles the command centre. Phase 3 restyles alerts and incident response only. Do not restyle the catalogue or other pages until Phase 3 is approved.
+Phase 1 established tokens, shared primitives, focus, targets and states. Phase 2 restyles the command centre. Phase 3 restyles alerts and incident response. Phase 4 restyles explorer, Copilot, dashboards and Studio. Do not restyle the catalogue or administration until Phase 4 is approved.
 
 ## Validation
 

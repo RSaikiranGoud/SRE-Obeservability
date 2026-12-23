@@ -321,7 +321,9 @@ export default function DashboardWorkspace({
     ),
   ];
   return (
-    <div className="dashboard-workspace">
+    <div
+      className={`dashboard-workspace ${editing ? "dashboard-edit" : "dashboard-view"}`}
+    >
       <div className="dashboard-chrome">
         <div className="dashboard-chrome-bar">
           <Link className="btn btn-secondary" to={backTo}>
