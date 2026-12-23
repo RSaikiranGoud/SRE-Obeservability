@@ -72,9 +72,13 @@ Do not rely on colour alone; keep the severity label visible.
 - Keep QueryClient defaults: `staleTime` 30000, `refetchOnWindowFocus` false.
 - Memoise only measured expensive lists. Use stable keys.
 
+## Command centre
+
+The command centre must answer three questions within five seconds: what is broken, what is the impact, and what the operator should do next. Lead with active critical incidents, firing alerts, affected services and recommended next actions. Compress secondary health into a compact estate summary. Keep the heading `Operations command centre`. Mark verified evidence separately from simulated recommendations. Do not restyle the catalogue or other pages until Phase 2 is approved.
+
 ## Later phases
 
-Phase 1 established tokens, shared primitives, focus, targets and states. Do not restyle the command centre, catalogue or other pages until that phase is approved.
+Phase 1 established tokens, shared primitives, focus, targets and states. Phase 2 restyles the command centre only.
 
 ## Validation
 

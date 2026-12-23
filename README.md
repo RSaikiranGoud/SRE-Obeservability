@@ -33,7 +33,7 @@ Open http://localhost:8080. Nginx supports direct SPA routes.
 
 ## Workspaces
 
-- Command centre: estate health, anomaly detections, priority incidents, simulated root-cause analysis, situation timeline, firing alerts, fleet saturation, service health, regional health and resource matrix.
+- Command centre: what is broken, service impact and the next operator action, with active incidents, firing alerts, verified evidence, simulated recommendations and a compact estate summary.
 - Dashboards: browse Technology, Operations and Business workspaces, open a use-case group and filter the dashboards inside it. Each group includes at least one predefined dashboard. Technology groups also offer team-area filters. New dashboards and imports inherit the open group and appear under User dashboards. Move existing dashboards using Dashboard details. Group assignments can be exported with Sentinel JSON and are saved in the current browser.
 - The catalogue also includes 23 templates, team folders, search, favourites, recent views, grid/table layouts, import/export, duplication and rename.
 - Viewer and Studio: React Grid Layout drag/resize, panel duplication/removal, rows, undo/redo, preview/cancel/save, data inspector, CSV export and reviewable simulated AI suggestions. Dashboard settings, including variables, and panel query/design editing open on separate pages.
@@ -47,7 +47,7 @@ Dashboard edits, group assignments and other demo records are stored in the curr
 
 ## Architecture
 
-`src/app` owns providers/routing. `components` contains reusable shell, UI, charts and intelligence. `features` contains route workspaces. `types` defines domain contracts. `services/contracts` separates data access from rendering; `services/mock` implements deterministic telemetry and intelligence. `stores` persists browser-local state using Zustand. TanStack Query manages telemetry execution. Dialog and button primitives follow shadcn/ui composition with Radix, CVA, clsx and Tailwind Merge. Shared Phase 1 primitives cover page headers, toolbars, filters, tables, severity badges and loading, empty, error and stale states. Both themes use the existing IBM Plex type and colour tokens in `src/styles/globals.css`.
+`src/app` owns providers/routing. `components` contains reusable shell, UI, charts and intelligence. `features` contains route workspaces. `types` defines domain contracts. `services/contracts` separates data access from rendering; `services/mock` implements deterministic telemetry and intelligence. `stores` persists browser-local state using Zustand. TanStack Query manages telemetry execution. Dialog and button primitives follow shadcn/ui composition with Radix, CVA, clsx and Tailwind Merge. Shared Phase 1 primitives cover page headers, toolbars, filters, tables, severity badges and loading, empty, error and stale states. Phase 2 uses those primitives on the command centre. Both themes use the existing IBM Plex type and colour tokens in `src/styles/globals.css`.
 
 The demonstration snapshot is 1 December 2026 at 10:00 UTC. Different time windows and environments deterministically change the chart window and values; refreshing does not invent new incidents. Memory growth on worker-03, Elasticsearch RSS growth and subsequent restarts form the central coherent scenario. Correlation is explicitly not treated as proof of causation.
 
