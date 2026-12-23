@@ -1,0 +1,27 @@
+# Sentinel handoff for Cursor
+
+Open the repository root in Cursor. Read [AGENTS.md](AGENTS.md) and [README.md](README.md), then follow the source pointers below for the task you are working on.
+
+## Local setup
+
+Run `npm ci` with Node 22.12 or later, then `npm run dev` and open `http://127.0.0.1:5173`. Run `npm run build` for TypeScript and production compilation, `npm test` for unit tests, and `npm run test:e2e` for browser workflows. Playwright uses installed Edge on Windows by default. Install Chromium with `npx playwright install chromium` when using that browser and select it with `PLAYWRIGHT_CHANNEL=chromium` in your shell.
+
+## Source map
+
+| Area | Start here |
+| --- | --- |
+| Routes, providers and sidebar | [App](src/app/App.tsx), [Shell](src/components/layout/Shell.tsx) |
+| Dashboard catalogue, workspace groups and ownership | [Catalogue](src/features/dashboards/Catalogue.tsx), [group definitions](src/features/dashboards/dashboardGroups.ts) |
+| Dashboard viewer, Studio and panel rendering | [Workspace](src/features/dashboards/DashboardWorkspace.tsx), [PanelVisual](src/components/dashboards/PanelVisual.tsx), [TelemetryChart](src/components/charts/TelemetryChart.tsx) |
+| Grafana import, source mapping and query interpolation | [Import dialog](src/features/dashboards/GrafanaImport.tsx), [converter](src/features/dashboards/grafana.ts), [PromQL interpolation](src/features/dashboards/promql.ts) |
+| Live Prometheus | [Live Explorer](src/features/explorer/LivePrometheus.tsx), [query adapter](src/services/prometheus.ts), [Kubernetes route](k8s/deployment.yaml) |
+| Demo fixtures and browser persistence | [Demo data](src/services/mock/data.ts), [services](src/services/mock/index.ts), [Zustand store](src/stores/useStore.ts) |
+| Types, shared UI and visual styles | [Types](src/types/index.ts), [UI primitives](src/components/ui/index.tsx), [global styles](src/styles/globals.css), [dashboard styles](src/styles/dashboard.css) |
+| Verification and deployment | [Unit test sources](src/tests), [Playwright workflows](e2e), [Dockerfile](Dockerfile), [Kubernetes manifest](k8s/deployment.yaml) |
+
+## Behaviour to preserve
+
+- The catalogue supports Technology, Operations and Business workspaces, then groups within each workspace. New dashboards and imports inherit their group. Keep existing saved dashboards and legacy Sentinel exports readable when changing the schema.
+- User-created dashboards, edits to group membership, favourites and settings persist in browser storage. Group filters organise browsing. Server-enforced team permissions and shared dashboard storage are future work.
+- Local routes and Grafana imports use deterministic demo telemetry. On Kubernetes the Live Prometheus explorer calls a same-origin route limited to six aggregate queries. Use the demo routes for local work. With an authorised cluster endpoint, set `SENTINEL_BASE_URL` and `SENTINEL_LIVE_E2E=1` to verify the deployed live path.
+- Keep credentials and workstation-specific artefacts outside Git. The Kubernetes manifest references cluster-managed secrets by name and pins the frontend image by digest.

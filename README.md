@@ -1,0 +1,97 @@
+# Aurowise Sentinel
+
+Aurowise Sentinel is an observability frontend with dashboard workspaces, Grafana JSON import and a read-only live Prometheus explorer. Local development uses demo telemetry. The Kubernetes deployment supplies the live Prometheus route. Alerts, incidents and AI investigations use browser-local demo data.
+
+## Open in Cursor
+
+Clone this repository and open its root folder in Cursor. Start with [README.cursor.md](README.cursor.md) for a source map, commands and the boundaries between demo and live telemetry. [AGENTS.md](AGENTS.md) contains shared engineering guidance, and the [Cursor project rule](.cursor/rules/sentinel.mdc) points the agent to both files.
+
+## Run locally
+
+Node 22.12 or newer is required. The Docker build uses Node 22 automatically.
+
+```sh
+npm ci
+npm run dev
+```
+
+Open http://127.0.0.1:5173. Production checks and preview:
+
+```sh
+npm run build
+npm run test
+npm run preview
+```
+
+Docker:
+
+```sh
+docker compose up -d --build
+```
+
+Open http://localhost:8080. Nginx supports direct SPA routes.
+
+## Workspaces
+
+- Command centre: estate health, actionable KPIs, fleet saturation, priority incidents, service health, regional health and resource matrix.
+- Dashboards: browse Technology, Operations and Business workspaces, open a use-case group and filter the dashboards inside it. Technology groups also offer team-area filters. New dashboards and imports inherit the open group. Move existing dashboards using Dashboard details. Group assignments can be exported with Sentinel JSON and are saved in the current browser.
+- The catalogue also includes 14 templates, team folders, search, favourites, recent views, grid/table layouts, import/export, duplication and rename.
+- Viewer and Studio: React Grid Layout drag/resize, panel duplication/removal, rows, undo/redo, preview/cancel/save, variables, panel/query configuration, data inspector, CSV export and reviewable simulated AI suggestions.
+- Explorer: metric discovery, builder/PromQL modes, query tabs, range/instant results, saved queries/history, comparison, missing-data warning and CSV export.
+- Alerts: severity/state filtering, grouping, details, acknowledgement, owner assignment, incident links, local silences, validated rule form and notification policy simulation.
+- Incidents: lifecycle and owner controls, timeline-linked chart, hypotheses, evidence and uncertainty, related alerts, notes, resolution summary and report export.
+- Copilot: deterministic investigations, conversation history, saved investigations, anomalies, evidence links, inline charts and export. Global contextual AI drawer can collapse and resize.
+- Administration: data sources, mock users/team membership, role/folder preferences, authentication preferences, notification channels, AI settings, service-account metadata, local audit log, platform settings and demo system health.
+
+Dashboard edits, group assignments and other demo records are stored in the current browser. Use Sentinel JSON export and import to transfer a dashboard to another browser.
+
+## Architecture
+
+`src/app` owns providers/routing. `components` contains reusable shell, UI, charts and intelligence. `features` contains route workspaces. `types` defines domain contracts. `services/contracts` separates data access from rendering; `services/mock` implements deterministic telemetry and intelligence. `stores` persists browser-local state using Zustand. TanStack Query manages telemetry execution. Dialog and button primitives follow shadcn/ui composition with Radix, CVA, clsx and Tailwind Merge.
+
+The demonstration snapshot is 1 December 2026 at 10:00 UTC. Different time windows and environments deterministically change the chart window and values; refreshing does not invent new incidents. Memory growth on worker-03, Elasticsearch RSS growth and subsequent restarts form the central coherent scenario. Correlation is explicitly not treated as proof of causation.
+
+Persisted preferences/configuration live under `aurowise-sentinel-v1` in localStorage. Clear this key to reset the demo. Passwords, API tokens and real credentials are never collected. Mock users/roles do not implement security enforcement. Future adapters can implement the service contracts against FastAPI, Prometheus/Thanos and PostgreSQL; OIDC/RBAC must be enforced server-side.
+
+## Testing
+
+```sh
+npm run test
+npx playwright install chromium
+npm run test:e2e
+```
+
+On this Windows workstation Playwright uses installed Microsoft Edge. For bundled Chromium, set `PLAYWRIGHT_CHANNEL=chromium` in your shell after installing it. Playwright covers primary navigation, sidebar/theme, catalogue and favourites, dashboard edit/save/resize, query execution, alert acknowledgement, incident status, AI investigation, administration preferences and desktop widths 1920/1440/1280/1024. `test-results` and `playwright-report` are ignored.
+
+## Kubernetes
+
+`k8s/deployment.yaml` runs the frontend independently from the existing Sentinel backend in `sentinel-ai-sre`. It defines two replicas, resource requests/limits, readiness/liveness probes, a ClusterIP service, Traefik ingress and an HTTPS certificate from the existing `aurowise-adcs` issuer. Containers run as non-root with dropped capabilities, a read-only root filesystem and writable temporary volumes, meeting the namespace's restricted Pod Security policy. It uses the existing `sentinel-registry` pull secret and does not read or modify backend credentials. The released image is pinned by digest; update the digest as well as the tag for future releases.
+
+```sh
+docker build --platform linux/amd64 -t harbor.k8s.ad.aurowise.com/sentinel/sentinel-frontend:1.3.0 .
+docker push harbor.k8s.ad.aurowise.com/sentinel/sentinel-frontend:1.3.0
+kubectl --context kubernetes-admin@kubernetes apply -f k8s/deployment.yaml
+kubectl --context kubernetes-admin@kubernetes -n sentinel-ai-sre rollout status deployment/sentinel-frontend
+```
+
+Cluster addresses: http://sentinel.k8s.ad.aurowise.com and https://sentinel.k8s.ad.aurowise.com. This name resolves to the internal ingress at `192.168.0.64`; clients need network reachability and, for HTTPS, trust in the organisation's AD CS certificate chain. The certificate was issued successfully, but this workstation's HTTPS client does not trust that chain. System trust settings were not changed.
+
+Open **Explore → Live Prometheus** to view Kubernetes node memory, CPU, ready nodes, running pods, container restarts and scrape health. Use the global time range and refresh controls. Each metric includes a trend, timestamped samples and CSV export. A failed or empty query is shown as such.
+
+The Kubernetes manifest forwards six fixed, read-only aggregate queries from the internal Sentinel host to the existing Prometheus service. CPU and memory use the Kubernetes node exporter job. The route is intended for the existing internal ingress. Dashboard imports and the regular Metrics Explorer continue to use demo data.
+
+For a loopback-only connection:
+
+```sh
+kubectl --context kubernetes-admin@kubernetes -n sentinel-ai-sre port-forward service/sentinel-frontend 8080:80
+```
+
+Open http://127.0.0.1:8080. Configurations remain browser-local even when the frontend is served from Kubernetes.
+
+## Current limits
+
+Grafana migration is available under **Dashboard catalogue → Import dashboard → Grafana JSON**. It accepts classic dashboard exports and API wrappers with schema versions 16–42. Map every required source during review. Imported queries retain their original text and are resolved against the selected dashboard variables and time range before running against supported demo fixtures. Query variables use exported options and cannot refresh from a source in this frontend. The demo uses a 15-second scrape interval unless a source or target overrides it.
+
+The compatibility report flags unsupported plugins, transformations, field overrides and link differences. Layout is projected from Grafana's 24-column grid onto Sentinel's 12-column grid. Imported dashboard settings are included in Sentinel JSON exports. No Grafana credentials are migrated.
+
+The demo query adapter recognises metric families and validates basic syntax. Builder, chart baseline and intelligence responses are simulated. Some advanced panel controls, including transformation pipelines, field overrides, multi-query composition and Markdown rendering, remain simplified. This repository contains the frontend and its Docker and Kubernetes deployment files.
