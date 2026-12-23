@@ -74,11 +74,15 @@ Do not rely on colour alone; keep the severity label visible.
 
 ## Command centre
 
-The command centre must answer three questions within five seconds: what is broken, what is the impact, and what the operator should do next. Lead with active critical incidents, firing alerts, affected services and recommended next actions. Compress secondary health into a compact estate summary. Keep the heading `Operations command centre`. Mark verified evidence separately from simulated recommendations. Do not restyle the catalogue or other pages until Phase 2 is approved.
+The command centre must answer three questions within five seconds: what is broken, what is the impact, and what the operator should do next. Lead with active critical incidents, firing alerts, affected services and recommended next actions. Compress secondary health into a compact estate summary. Keep the heading `Operations command centre`. Mark verified evidence separately from simulated recommendations.
+
+## Alerts and incidents
+
+Use `DataTable`, `FilterBar`, `SeverityBadge` and compact summary rows on alert and incident lists. Sort Critical/P1 first, then firing state. Keep filter labels used by tests, including `Filter alert severity` and `Search alerts…`. Incident detail follows this order: impact, timeline, verified evidence, notes and resolution, then related alerts, affected infrastructure, simulated hypotheses and recommended actions. Mark verified evidence `VERIFIED` and AI findings `SIMULATED`. Preserve acknowledge, silence, notes, owner and status actions.
 
 ## Later phases
 
-Phase 1 established tokens, shared primitives, focus, targets and states. Phase 2 restyles the command centre only.
+Phase 1 established tokens, shared primitives, focus, targets and states. Phase 2 restyles the command centre. Phase 3 restyles alerts and incident response only. Do not restyle the catalogue or other pages until Phase 3 is approved.
 
 ## Validation
 

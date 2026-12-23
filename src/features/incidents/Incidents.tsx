@@ -6,9 +6,12 @@ import {
   Button,
   DataTable,
   Empty,
+  ErrorState,
+  FilterBar,
   Modal,
   PageHeader,
   Panel,
+  SearchInput,
   Select,
   SeverityBadge,
 } from "../../components/ui";
@@ -17,6 +20,8 @@ import { Briefing } from "../../components/intelligence/Intelligence";
 import { useStore } from "../../stores/useStore";
 import { events, evidence } from "../../services/mock/data";
 import { download } from "../../utils/export";
+import { compareSeverity } from "../response/responseState";
+
 const lifecycle = [
   "Detected",
   "Acknowledged",
@@ -25,6 +30,7 @@ const lifecycle = [
   "Mitigated",
   "Resolved",
 ];
+
 export default function Incidents() {
   const { id } = useParams();
   const [params] = useSearchParams();
@@ -33,18 +39,35 @@ export default function Incidents() {
   const [selected, setSelected] = useState(1),
     [note, setNote] = useState(""),
     [evidenceOpen, setEvidenceOpen] = useState(false),
-    [summary, setSummary] = useState("");
+    [summary, setSummary] = useState(""),
+    [search, setSearch] = useState(""),
+    [severity, setSeverity] = useState("All severities"),
+    [status, setStatus] = useState("All statuses"),
+    [sort, setSort] = useState("Severity");
   if (!id) {
     const history = params.get("view") === "history";
-    const list = store.incidents.filter((i) =>
-      history ? i.status === "Resolved" : i.status !== "Resolved",
-    );
+    const list = store.incidents
+      .filter((i) => (history ? i.status === "Resolved" : i.status !== "Resolved"))
+      .filter(
+        (i) =>
+          `${i.id} ${i.title} ${i.services.join(" ")}`
+            .toLowerCase()
+            .includes(search.toLowerCase()) &&
+          (severity === "All severities" || i.severity === severity) &&
+          (status === "All statuses" || i.status === status),
+      )
+      .sort((a, b) =>
+        sort === "Started"
+          ? a.started.localeCompare(b.started)
+          : sort === "Status"
+            ? a.status.localeCompare(b.status)
+            : compareSeverity(a.severity, b.severity),
+      );
     return (
-      <>
+      <div className="response-surface">
         <PageHeader
-          eyebrow="UNDERSTAND THE IMPACT"
           title={history ? "Incident history" : "Active incidents"}
-          description="Correlate the evidence, coordinate your response and track recovery."
+          description="Prioritise critical incidents, then open the investigation."
         />
         <div className="tabs">
           <Link className={!history ? "active" : ""} to="/incidents">
@@ -57,42 +80,68 @@ export default function Incidents() {
             Incident history
           </Link>
         </div>
+        <FilterBar label="Incident filters">
+          <SearchInput
+            value={search}
+            onChange={setSearch}
+            placeholder="Search incidents…"
+          />
+          <Select
+            label="Filter incident severity"
+            value={severity}
+            onChange={setSeverity}
+            options={["All severities", "P1", "P2", "P3"]}
+          />
+          <Select
+            label="Filter incident status"
+            value={status}
+            onChange={setStatus}
+            options={["All statuses", ...lifecycle]}
+          />
+          <Select
+            label="Sort incidents"
+            value={sort}
+            onChange={setSort}
+            options={["Severity", "Status", "Started"]}
+          />
+          <span className="muted">{list.length} matching incidents</span>
+        </FilterBar>
         <Panel
           title={`${list.length} ${history ? "resolved" : "open"} incidents`}
         >
           {list.length ? (
             <DataTable>
-                <thead>
-                  <tr>
-                    <th>Severity</th>
-                    <th>Incident</th>
-                    <th>Status</th>
-                    <th>Affected services</th>
-                    <th>Owner</th>
-                    <th>Started</th>
+              <thead>
+                <tr>
+                  <th>Severity</th>
+                  <th>Incident</th>
+                  <th>Status</th>
+                  <th>Affected services</th>
+                  <th>Owner</th>
+                  <th>Started</th>
+                </tr>
+              </thead>
+              <tbody>
+                {list.map((i) => (
+                  <tr key={i.id}>
+                    <td>
+                      <SeverityBadge severity={i.severity} />
+                    </td>
+                    <td>
+                      <Link className="table-title" to={`/incidents/${i.id}`}>
+                        {i.title}
+                      </Link>
+                      <small>{i.id}</small>
+                    </td>
+                    <td>
+                      <Badge tone="purple">{i.status}</Badge>
+                    </td>
+                    <td>{i.services.join(", ")}</td>
+                    <td>{i.owner}</td>
+                    <td>{i.started}</td>
                   </tr>
-                </thead>
-                <tbody>
-                  {list.map((i) => (
-                    <tr key={i.id}>
-                      <td>
-                        <SeverityBadge severity={i.severity} />
-                      </td>
-                      <td>
-                        <Link className="table-title" to={`/incidents/${i.id}`}>
-                          {i.title}
-                        </Link>
-                        <small>{i.id}</small>
-                      </td>
-                      <td>
-                        <Badge tone="purple">{i.status}</Badge>
-                      </td>
-                      <td>{i.services.join(", ")}</td>
-                      <td>{i.owner}</td>
-                      <td>{i.started}</td>
-                    </tr>
-                  ))}
-                </tbody>
+                ))}
+              </tbody>
             </DataTable>
           ) : (
             <Empty
@@ -107,12 +156,25 @@ export default function Incidents() {
             />
           )}
         </Panel>
-      </>
+      </div>
     );
   }
-  if (!incident) return <Empty title="Incident not found" />;
+  if (!incident)
+    return (
+      <ErrorState
+        title="Incident not found"
+        description="This incident is not in the current demonstration snapshot."
+        action={
+          <Link className="btn btn-secondary" to="/incidents">
+            Return to incidents
+          </Link>
+        }
+      />
+    );
   const index = lifecycle.indexOf(incident.status),
-    related = store.alerts.filter((a) => a.incidentId === id);
+    related = store.alerts.filter((a) => a.incidentId === id),
+    scenario = incident.id === "INC-2041",
+    resources = [...new Set(related.map((alert) => alert.resource))];
   function saveNote() {
     if (!note.trim()) return;
     store.updateIncident(incident!.id, {
@@ -124,11 +186,10 @@ export default function Incidents() {
     setNote("");
   }
   return (
-    <>
+    <div className="response-surface">
       <PageHeader
-        eyebrow={`INCIDENT INVESTIGATION / ${incident.id}`}
         title={incident.title}
-        description={`Detected 01 Dec 2026 at ${incident.started} · Production / EU-West · ${incident.services.length} affected services`}
+        description={`${incident.id} · Detected 01 Dec 2026 at ${incident.started} · ${store.environment} / EU-West · ${incident.services.length} affected service${incident.services.length === 1 ? "" : "s"}`}
         actions={
           <>
             <Button
@@ -140,8 +201,8 @@ export default function Incidents() {
                       demonstration: true,
                       snapshot: "2026-12-01T10:00:00Z",
                       incident,
-                      evidence,
-                      events,
+                      evidence: scenario ? evidence : [],
+                      events: scenario ? events : [],
                     },
                     null,
                     2,
@@ -161,14 +222,11 @@ export default function Incidents() {
         }
       />
       <div className="incident-summary">
-        <Badge tone="red">
-          {incident.severity} ·{" "}
-          {incident.severity === "P1" ? "Critical" : "Elevated"}
-        </Badge>
+        <SeverityBadge severity={incident.severity} />
         <Select
           label="Incident status"
           value={incident.status}
-          onChange={(status) => store.updateIncident(incident.id, { status })}
+          onChange={(next) => store.updateIncident(incident.id, { status: next })}
           options={lifecycle}
         />
         <Select
@@ -208,76 +266,94 @@ export default function Incidents() {
       </div>
       <div className="incident-layout">
         <div>
-          <Panel
-            title="Executive synopsis"
-            action={<Badge tone="purple">SIMULATED ANALYSIS</Badge>}
-          >
-            <p className="lead">
-              {incident.id === "INC-2041"
-                ? "Node memory pressure is affecting search workloads in EU-West. Elasticsearch container RSS increased before memory saturation and three pod restarts."
-                : `${incident.services.join(", ")} requires investigation. Review correlated metrics and alert evidence before determining the cause.`}
-            </p>
+          <Panel title="Impact" subtitle="Verified from the current incident record">
             <div className="impact-grid">
               <div>
-                <span className="eyebrow">POTENTIAL BUSINESS IMPACT</span>
-                <p>
-                  Intermittent search delays may affect product discovery. No
-                  confirmed data loss.
-                </p>
+                <span className="eyebrow">AFFECTED SERVICES</span>
+                <p>{incident.services.join(", ")}</p>
               </div>
               <div>
-                <span className="eyebrow">INVESTIGATION FOCUS</span>
+                <span className="eyebrow">RELATED ALERTS</span>
                 <p>
-                  Validate container memory limits, heap settings and recent
-                  workload changes.
+                  {related.length
+                    ? `${related.length} linked · ${related.filter((a) => a.state === "Firing").length} firing`
+                    : "No linked alerts"}
                 </p>
               </div>
             </div>
           </Panel>
-          <Panel
-            title="Correlated signals"
-            subtitle="Node memory utilisation · Elasticsearch RSS · restart events"
-            action={
-              <Button onClick={() => setEvidenceOpen(true)}>
-                Inspect evidence
-              </Button>
-            }
-          >
-            <TelemetryChart
-              query="node_memory_MemAvailable_bytes"
-              type="Area chart"
-              height={280}
-              selectedTime={events[selected].time}
-            />
-            <div className="panel-footnote">
-              Selected event: {events[selected].time} UTC ·{" "}
-              {events[selected].title}
-            </div>
-          </Panel>
-          <Panel
-            title="Evidence timeline"
-            subtitle="Select an event to highlight the corresponding time in the chart."
-          >
-            <div className="timeline">
-              {events.map((e, i) => (
-                <button
-                  key={e.time}
-                  className={selected === i ? "active" : ""}
-                  onClick={() => setSelected(i)}
-                >
-                  <span className="timeline-time">
-                    {e.time}
-                    <small>UTC</small>
-                  </span>
-                  <span className="timeline-node" />
-                  <div>
-                    <strong>{e.title}</strong>
-                    <p>{e.detail}</p>
-                  </div>
-                </button>
-              ))}
-            </div>
-          </Panel>
+          {scenario ? (
+            <>
+              <Panel
+                title="Correlated signals"
+                subtitle="Node memory utilisation · Elasticsearch RSS · restart events"
+                action={
+                  <Button onClick={() => setEvidenceOpen(true)}>
+                    Inspect evidence
+                  </Button>
+                }
+              >
+                <TelemetryChart
+                  query="node_memory_MemAvailable_bytes"
+                  type="Area chart"
+                  height={240}
+                  selectedTime={events[selected].time}
+                />
+                <div className="panel-footnote">
+                  Selected event: {events[selected].time} UTC ·{" "}
+                  {events[selected].title}
+                </div>
+              </Panel>
+              <Panel
+                title="Evidence timeline"
+                subtitle="Select an event to highlight the corresponding time in the chart."
+              >
+                <div className="timeline">
+                  {events.map((e, i) => (
+                    <button
+                      key={e.time}
+                      className={selected === i ? "active" : ""}
+                      onClick={() => setSelected(i)}
+                    >
+                      <span className="timeline-time">
+                        {e.time}
+                        <small>UTC</small>
+                      </span>
+                      <span className="timeline-node" />
+                      <div>
+                        <strong>{e.title}</strong>
+                        <p>{e.detail}</p>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              </Panel>
+              <Panel
+                title="Verified evidence"
+                subtitle="Observed telemetry for this incident"
+                action={<Badge tone="green">VERIFIED</Badge>}
+              >
+                <div className="evidence-links">
+                  {evidence.map((item) => (
+                    <Link
+                      key={item.id}
+                      to={`/explore?metric=${encodeURIComponent(item.metric)}`}
+                    >
+                      <span>{item.id}</span>
+                      {item.title}
+                    </Link>
+                  ))}
+                </div>
+              </Panel>
+            </>
+          ) : (
+            <Panel title="Verified evidence">
+              <Empty
+                title="No verified evidence"
+                description="This incident has no attached telemetry evidence in the current snapshot."
+              />
+            </Panel>
+          )}
           <Panel title="Engineer notes" action={<MessageSquare size={16} />}>
             <div className="notes-list">
               {incident.notes.length ? (
@@ -350,47 +426,115 @@ export default function Incidents() {
           </Panel>
         </div>
         <div>
-          <Briefing />
-          <Panel title="Root cause hypotheses">
-            <Badge tone="amber">Moderate confidence</Badge>
-            <h3>Elasticsearch memory growth</h3>
-            <p>Container RSS increased 34% before the memory pressure alert.</p>
-            <h4>Supporting evidence</h4>
-            {evidence.map((e) => (
-              <Link
-                className="evidence-line"
-                key={e.id}
-                to={`/explore?metric=${encodeURIComponent(e.metric)}`}
+          <Panel title="Related alerts" subtitle="Open the alert centre or linked incident">
+            {related.length ? (
+              <DataTable>
+                <thead>
+                  <tr>
+                    <th>Severity</th>
+                    <th>Alert</th>
+                    <th>State</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {related
+                    .slice()
+                    .sort((a, b) => compareSeverity(a.severity, b.severity))
+                    .map((a) => (
+                      <tr key={a.id}>
+                        <td>
+                          <SeverityBadge severity={a.severity} />
+                        </td>
+                        <td>
+                          <Link to="/alerts">{a.name}</Link>
+                          <small>{a.resource}</small>
+                        </td>
+                        <td>{a.state}</td>
+                      </tr>
+                    ))}
+                </tbody>
+              </DataTable>
+            ) : (
+              <Empty
+                title="No related alerts"
+                description="Link an alert from the alert centre."
+              />
+            )}
+          </Panel>
+          <Panel title="Affected infrastructure">
+            {resources.length ? (
+              <ul className="command-services">
+                {resources.map((resource) => (
+                  <li key={resource}>
+                    <strong>{resource}</strong>
+                    <Link to="/alerts">Open alerts</Link>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <Empty
+                title="No linked infrastructure"
+                description="Resources appear when alerts are linked to this incident."
+              />
+            )}
+          </Panel>
+          {scenario ? (
+            <>
+              <Briefing />
+              <Panel
+                title="Root cause hypotheses"
+                subtitle="Simulated analysis. Correlation is not proof of causation."
+                action={<Badge tone="purple">SIMULATED</Badge>}
               >
-                {e.id} · {e.title}
-              </Link>
-            ))}
-            <h4>Contradictory / missing evidence</h4>
-            <p>
-              CPU remains in range. No OOM-kill log or deployment event has been
-              verified.
-            </p>
-            <div className="notice">Correlation is not proof of causation.</div>
-          </Panel>
-          <Panel title="Recommended investigation">
-            <ol className="step-list">
-              <li>Compare heap and container limits.</li>
-              <li>Inspect workload changes around 09:34 UTC.</li>
-              <li>Review OOM and garbage collection logs.</li>
-              <li>Validate recovery across search services.</li>
-            </ol>
-          </Panel>
-          <Panel title="Related alerts">
-            {related.map((a) => (
-              <Link className="related-alert" key={a.id} to="/alerts">
-                <SeverityBadge severity={a.severity} />
-                <strong>{a.name}</strong>
-                <small>
-                  {a.resource} · {a.state}
-                </small>
-              </Link>
-            ))}
-          </Panel>
+                <Badge tone="amber">Moderate confidence</Badge>
+                <h3>Elasticsearch memory growth</h3>
+                <p>
+                  Container RSS increased 34% before the memory pressure alert.
+                </p>
+                <h4>Supporting evidence</h4>
+                {evidence.map((e) => (
+                  <Link
+                    className="evidence-line"
+                    key={e.id}
+                    to={`/explore?metric=${encodeURIComponent(e.metric)}`}
+                  >
+                    {e.id} · {e.title}
+                  </Link>
+                ))}
+                <h4>Contradictory / missing evidence</h4>
+                <p>
+                  CPU remains in range. No OOM-kill log or deployment event has
+                  been verified.
+                </p>
+              </Panel>
+              <Panel
+                title="Recommended investigation"
+                action={<Badge tone="purple">SIMULATED</Badge>}
+              >
+                <ol className="step-list">
+                  <li>
+                    <Link to="/explore?metric=container_memory_working_set_bytes">
+                      Compare heap and container limits.
+                    </Link>
+                  </li>
+                  <li>Inspect workload changes around 09:34 UTC.</li>
+                  <li>Review OOM and garbage collection logs.</li>
+                  <li>Validate recovery across search services.</li>
+                </ol>
+              </Panel>
+            </>
+          ) : (
+            <Panel
+              title="AI hypotheses"
+              action={<Badge tone="purple">SIMULATED</Badge>}
+            >
+              <p>
+                {incident.services.join(", ")} requires investigation. Review
+                correlated metrics and alert evidence before determining the
+                cause.
+              </p>
+            </Panel>
+          )}
         </div>
       </div>
       <Modal
@@ -401,8 +545,10 @@ export default function Incidents() {
       >
         {evidence.map((e) => (
           <div className="evidence-card" key={e.id}>
-            <Badge tone="purple">{e.id}</Badge>
-            <h3>{e.title}</h3>
+            <Badge tone="green">VERIFIED</Badge>
+            <h3>
+              {e.id} · {e.title}
+            </h3>
             <p>{e.detail}</p>
             <Link to={`/explore?metric=${encodeURIComponent(e.metric)}`}>
               Inspect {e.metric}
@@ -410,6 +556,6 @@ export default function Incidents() {
           </div>
         ))}
       </Modal>
-    </>
+    </div>
   );
 }

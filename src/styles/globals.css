@@ -933,6 +933,30 @@ main { padding: 0 20px 16px; max-width: 1920px; margin: auto; }
 }
 .estate-summary a, .estate-summary span { display: inline-flex; align-items: baseline; gap: 6px; }
 .estate-summary strong { color: var(--ink); font-variant-numeric: tabular-nums; }
+.response-surface .page-heading { margin-bottom: 10px; }
+.response-surface .tabs { margin-bottom: 10px; }
+.response-surface .panel:not(.kpi) { padding: 12px; }
+.response-surface .filterbar { margin: 10px 0; }
+.response-surface table { white-space: normal; }
+.response-surface th, .response-surface td { padding: 7px 8px; vertical-align: top; }
+.response-surface td a { color: var(--accent); }
+.response-surface td:last-child .row { flex-wrap: nowrap; }
+.response-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-bottom: 10px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+.response-summary strong { color: var(--ink); font-variant-numeric: tabular-nums; margin-left: 6px; }
+.response-surface .incident-summary { margin-bottom: 10px; padding: 10px 12px; }
+.response-surface .lifecycle { margin: 10px 0 12px; }
+.response-surface .empty { padding: 20px 12px; }
 .insight-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);

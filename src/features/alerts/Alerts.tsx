@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { BellOff, Check, Plus, ShieldAlert, X } from "lucide-react";
+import { BellOff, Check, Plus, ShieldAlert } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -20,6 +20,10 @@ import {
 import { useStore } from "../../stores/useStore";
 import { uid } from "../../utils/export";
 import type { Alert } from "../../types";
+import {
+  compareSeverity,
+  firingFirst,
+} from "../response/responseState";
 const schema = z.object({
   name: z.string().min(3, "Use at least 3 characters"),
   expression: z.string().min(1, "Enter a PromQL expression"),
@@ -43,6 +47,7 @@ export default function Alerts() {
     [ruleOpen, setRuleOpen] = useState(false),
     [policy, setPolicy] = useState("Email"),
     [group, setGroup] = useState("No grouping"),
+    [sort, setSort] = useState("Severity"),
     [notice, setNotice] = useState("");
   const form = useForm<RuleForm>({
     resolver: zodResolver(schema),
@@ -58,21 +63,24 @@ export default function Alerts() {
       annotations: "Investigate resource saturation.",
     },
   });
-  const filtered = store.alerts
+  const scoped = store.alerts.filter((a) => a.environment === store.environment);
+  const filtered = scoped
     .filter(
       (a) =>
-        store.environment === a.environment &&
         a.name.toLowerCase().includes(search.toLowerCase()) &&
         (severity === "All severities" || a.severity === severity) &&
         (state === "All states" || a.state === state),
     )
-    .sort((a, b) =>
-      group === "Severity"
-        ? a.severity.localeCompare(b.severity)
-        : group === "Resource"
-          ? a.resource.localeCompare(b.resource)
-          : 0,
-    );
+    .sort((a, b) => {
+      if (group === "Resource" || sort === "Resource")
+        return a.resource.localeCompare(b.resource);
+      if (group === "Severity" || sort === "Severity") {
+        const severityOrder = compareSeverity(a.severity, b.severity);
+        return severityOrder || firingFirst(a.state, b.state);
+      }
+      if (sort === "First seen") return a.firstSeen.localeCompare(b.firstSeen);
+      return firingFirst(a.state, b.state) || compareSeverity(a.severity, b.severity);
+    });
   const current = store.alerts.find((a) => a.id === selected?.id);
   function acknowledge(id: string) {
     store.updateAlert(id, { state: "Acknowledged" });
@@ -95,11 +103,10 @@ export default function Alerts() {
     );
   }
   return (
-    <>
+    <div className="response-surface">
       <PageHeader
-        eyebrow="DETECT. PRIORITISE. RESPOND."
         title="Alert centre"
-        description="A focused view of the signals that need attention, with context to act."
+        description={`${store.environment} signals that need attention, with acknowledge, silence and incident links.`}
         actions={
           <Button variant="default" onClick={() => setRuleOpen(true)}>
             <Plus size={16} /> Create alert rule
@@ -132,31 +139,25 @@ export default function Alerts() {
       )}
       {view === "active" ? (
         <>
-          <div className="stat-strip">
-            {[
-              [
-                "Firing",
-                store.alerts.filter((a) => a.state === "Firing").length,
-                "red",
-              ],
-              [
-                "Critical",
-                store.alerts.filter((a) => a.severity === "Critical").length,
-                "red",
-              ],
-              [
-                "Acknowledged",
-                store.alerts.filter((a) => a.state === "Acknowledged").length,
-                "purple",
-              ],
-              ["Alert rules", store.rules.length, "neutral"],
-            ].map(([label, value, tone]) => (
-              <div key={label}>
-                <span className="eyebrow">{label}</span>
-                <strong>{value}</strong>
-                <Badge tone={String(tone)}>Demo</Badge>
-              </div>
-            ))}
+          <div className="response-summary" aria-label="Alert summary">
+            <span>
+              Firing <strong>{scoped.filter((a) => a.state === "Firing").length}</strong>
+            </span>
+            <span>
+              Critical{" "}
+              <strong>
+                {scoped.filter((a) => a.severity === "Critical").length}
+              </strong>
+            </span>
+            <span>
+              Acknowledged{" "}
+              <strong>
+                {scoped.filter((a) => a.state === "Acknowledged").length}
+              </strong>
+            </span>
+            <span>
+              Rules <strong>{store.rules.length}</strong>
+            </span>
           </div>
           <FilterBar label="Alert filters">
             <SearchInput
@@ -177,6 +178,12 @@ export default function Alerts() {
               options={["All states", "Firing", "Acknowledged", "Silenced"]}
             />
             <Select
+              label="Sort alerts"
+              value={sort}
+              onChange={setSort}
+              options={["Severity", "Resource", "First seen"]}
+            />
+            <Select
               label="Group alerts"
               value={group}
               onChange={setGroup}
@@ -185,7 +192,7 @@ export default function Alerts() {
             <span className="muted">{filtered.length} matching alerts</span>
           </FilterBar>
           <Panel
-            title="Alert groups"
+            title="Alerts"
             action={
               <Badge tone="red">
                 {filtered.filter((a) => a.state === "Firing").length} firing
@@ -200,7 +207,7 @@ export default function Alerts() {
                       <th>Alert / resource</th>
                       <th>First seen</th>
                       <th>State</th>
-                      <th>Owner</th>
+                      <th>Incident</th>
                       <th>Actions</th>
                     </tr>
                   </thead>
@@ -230,7 +237,15 @@ export default function Alerts() {
                             {a.state}
                           </Badge>
                         </td>
-                        <td>{a.owner}</td>
+                        <td>
+                          {a.incidentId ? (
+                            <Link to={`/incidents/${a.incidentId}`}>
+                              {a.incidentId}
+                            </Link>
+                          ) : (
+                            "—"
+                          )}
+                        </td>
                         <td>
                           <div className="row">
                             <Button
@@ -387,7 +402,7 @@ export default function Alerts() {
         {current && (
           <div className="form-stack">
             <div className="row">
-              <Badge tone="red">{current.severity}</Badge>
+              <SeverityBadge severity={current.severity} />
               <Badge>{current.state}</Badge>
             </div>
             <dl className="detail-grid">
@@ -532,6 +547,6 @@ export default function Alerts() {
           <Button variant="default">Save alert rule</Button>
         </form>
       </Modal>
-    </>
+    </div>
   );
 }

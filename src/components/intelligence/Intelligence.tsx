@@ -28,7 +28,7 @@ export function Briefing({ compact = false }: { compact?: boolean }) {
           <Sparkles size={16} /> Sentinel intelligence
         </>
       }
-      action={<Badge tone="purple">DEMO</Badge>}
+      action={<Badge tone="purple">SIMULATED</Badge>}
     >
       <div className="briefing-meta">
         <span className="pulse-dot" /> Briefing · 10:00 UTC
