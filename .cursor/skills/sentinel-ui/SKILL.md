@@ -7,6 +7,8 @@ description: UI and UX design standards for Aurowise Sentinel.
 
 Sentinel architecture, operational density and existing tokens override generic design-system recommendations, including UI/UX Pro Max output.
 
+The approved reference is [docs/SENTINEL_UI_DESIGN_SYSTEM.md](../../../docs/SENTINEL_UI_DESIGN_SYSTEM.md). Programme history, checkpoint commits and validation live in [docs/SENTINEL_UI_PROGRAMME.md](../../../docs/SENTINEL_UI_PROGRAMME.md).
+
 ## Authority
 
 - Keep IBM Plex Sans and IBM Plex Mono. Do not switch to Fira, Inter or other suggested pairings.
@@ -15,6 +17,7 @@ Sentinel architecture, operational density and existing tokens override generic 
 - Do not add glassmorphism, marketing heroes, decorative gradients or a landing-page layout.
 - Preserve compact SRE information density, routing, backend contracts and current labels used by tests.
 - Simulated results stay marked. Do not add polling, production backends, credentials or external model calls.
+- The five-phase UI programme is complete. Do not start another visual restyle without approval.
 
 ## Foundations
 
@@ -72,32 +75,29 @@ Do not rely on colour alone; keep the severity label visible.
 - Keep QueryClient defaults: `staleTime` 30000, `refetchOnWindowFocus` false.
 - Memoise only measured expensive lists. Use stable keys.
 
-## Command centre
+## Page conventions
 
-The command centre must answer three questions within five seconds: what is broken, what is the impact, and what the operator should do next. Lead with active critical incidents, firing alerts, affected services and recommended next actions. Compress secondary health into a compact estate summary. Keep the heading `Operations command centre`. Mark verified evidence separately from simulated recommendations.
+Command centre: answer what is broken, the impact, and the next action within five seconds. Keep the heading `Operations command centre`. Mark verified evidence separately from simulated recommendations.
 
-## Alerts and incidents
+Alerts and incidents: use `DataTable`, `FilterBar` and `SeverityBadge`. Sort Critical/P1 first, then firing state. Keep `Filter alert severity` and `Search alerts…`. Incident detail order is impact, timeline, verified evidence, notes and resolution, then related alerts, affected infrastructure, simulated hypotheses and recommended actions. Mark `VERIFIED` and `SIMULATED`. Preserve acknowledge, silence, notes, owner and status actions.
 
-Use `DataTable`, `FilterBar`, `SeverityBadge` and compact summary rows on alert and incident lists. Sort Critical/P1 first, then firing state. Keep filter labels used by tests, including `Filter alert severity` and `Search alerts…`. Incident detail follows this order: impact, timeline, verified evidence, notes and resolution, then related alerts, affected infrastructure, simulated hypotheses and recommended actions. Mark verified evidence `VERIFIED` and AI findings `SIMULATED`. Preserve acknowledge, silence, notes, owner and status actions.
+Explorer: query editor above results. Keep `Run query`, metric browser, builder/PromQL, query tabs, range/instant controls and CSV export. Use the shared time-range control. Distinguish empty results, query failures and unavailable sources with `Empty`, `ErrorState` and `LoadingState`.
 
-## Investigation surfaces
+Copilot: keep the heading `AI Copilot`. Show investigation context when available. Mark simulated output `SIMULATED` and verified telemetry `VERIFIED`. Present verified evidence before hypotheses. Do not imply that simulated AI is live.
 
-Explorer puts the query editor above results. Keep `Run query`, the metric browser, builder/PromQL modes, query tabs, range/instant controls and CSV export. Use the shared time-range control from the shell. Distinguish empty results, query failures and unavailable data sources with `Empty`, `ErrorState` and `LoadingState`. Keep compact series tables and chart legends.
+Dashboards and Studio: share chrome, panel controls, legends and settings layout in view and edit modes. Keep `Edit dashboard`, `Dashboard title`, `Add panel` and `Save dashboard`. Preserve definitions, queries, refresh intervals and saving.
 
-Copilot is a focused investigation workspace. Show the active incident or selected investigation context when available. Keep the heading `AI Copilot`. Mark simulated output `SIMULATED` and verified telemetry `VERIFIED`. Present verified evidence before hypotheses and recommendations. Do not imply that simulated AI is live.
+Catalogue: compact searchable lists. Keep workspace navigation, group browsing, import, favourites, rename, duplicate and export. Keep `Dashboard catalogue`, `Search dashboards, tags…`, `Import dashboard` and `New dashboard`. Group rows stay `.dashboard-group-card` links. Searching dashboards still opens the table. Use `FilterBar` for search, team, source and sort.
 
-Dashboards and Studio share the same chrome, panel controls, legends and settings layout in view and edit modes. Keep `Edit dashboard`, `Dashboard title`, `Add panel` and `Save dashboard`. Preserve definitions, queries, refresh intervals and saving.
+Administration: persistent settings navigation, labelled forms and `DataTable` panels. Keep `Administration`, `Default timezone` and `Save preferences`. Show data-source connection states with `Badge`. Confirm existing destructive removals for data sources and service accounts. Do not add new administrative features or backend capabilities.
 
-## Catalogue and administration
+## Shell chrome
 
-The catalogue uses compact, searchable lists. Keep workspace navigation, group browsing, import, favourites, rename, duplicate and export. Keep `Dashboard catalogue`, `Search dashboards, tags…`, `Import dashboard` and `New dashboard`. Group rows stay `.dashboard-group-card` links. Searching dashboards still opens the table. Use `FilterBar` for search, team, source and sort. Show health with `Badge`. Keep table and optional compact grid views, with the same row actions in both.
-
-Administration uses a persistent settings navigation, compact section lists, labelled forms and `DataTable` panels. Keep `Administration`, `Default timezone` and `Save preferences`. Show each data source connection state with a `Badge`. Confirm existing destructive removals for data sources and service accounts before changing local configuration. Preserve authentication, permissions, saving and current routes. Do not add new administrative features or backend capabilities.
-
-## Later phases
-
-Phase 1 established tokens, shared primitives, focus, targets and states. Phase 2 restyles the command centre. Phase 3 restyles alerts and incident response. Phase 4 restyles explorer, Copilot, dashboards and Studio. Phase 5 restyles the catalogue and administration.
+- Catalogue and administration omit time range, AI Mode and Auto refresh.
+- Overview, alerts and incidents show AI Mode and Auto refresh.
+- Explorer shows time range, AI Mode and Auto refresh.
+- Dashboard viewer and Studio use dashboard chrome, including time range, AI Mode and Auto refresh.
 
 ## Validation
 
-Validate UI changes with Playwright screenshots in both themes, keyboard focus checks, `npm run build`, `npm run test` and `npm run test:e2e`.
+Validate UI changes with Playwright screenshots in both themes, keyboard focus checks, `npm run build`, `npm run test` and `npm run test:e2e`. Live Prometheus browser validation remains outstanding until `SENTINEL_LIVE_E2E=1` is run against an authorised cluster endpoint.

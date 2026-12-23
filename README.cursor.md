@@ -16,7 +16,7 @@ Run `npm ci` with Node 22.12 or later, then `npm run dev` and open `http://127.0
 | Grafana import, source mapping and query interpolation | [Import dialog](src/features/dashboards/GrafanaImport.tsx), [converter](src/features/dashboards/grafana.ts), [PromQL interpolation](src/features/dashboards/promql.ts) |
 | Live Prometheus | [Live Explorer](src/features/explorer/LivePrometheus.tsx), [query adapter](src/services/prometheus.ts), [Kubernetes route](k8s/deployment.yaml) |
 | Demo fixtures and browser persistence | [Demo data](src/services/mock/data.ts), [services](src/services/mock/index.ts), [Zustand store](src/stores/useStore.ts) |
-| Types, shared UI and visual styles | [Types](src/types/index.ts), [UI primitives](src/components/ui/index.tsx), [global styles](src/styles/globals.css), [dashboard styles](src/styles/dashboard.css), [Sentinel UI skill](.cursor/skills/sentinel-ui/SKILL.md) |
+| Types, shared UI and visual styles | [Types](src/types/index.ts), [UI primitives](src/components/ui/index.tsx), [global styles](src/styles/globals.css), [dashboard styles](src/styles/dashboard.css), [Sentinel UI skill](.cursor/skills/sentinel-ui/SKILL.md), [design system](docs/SENTINEL_UI_DESIGN_SYSTEM.md) |
 | Verification and deployment | [Unit test sources](src/tests), [Playwright workflows](e2e), [Dockerfile](Dockerfile), [Kubernetes manifest](k8s/deployment.yaml) |
 
 ## Behaviour to preserve
@@ -31,3 +31,4 @@ Run `npm ci` with Node 22.12 or later, then `npm run dev` and open `http://127.0
 - Phase 4 investigation surfaces (`src/features/explorer/Explorer.tsx`, `src/features/copilot/Copilot.tsx`, dashboard viewer, Studio and panel editor) standardise query editors, result states, simulated investigation context and dashboard chrome. Preserve query execution, dashboard saving, routes and API contracts.
 - Phase 5 catalogue (`src/features/dashboards/Catalogue.tsx`, `src/features/dashboards/DashboardGroupBrowser.tsx`) uses compact searchable group and dashboard lists, shared filters, sorting and row actions. Preserve workspace groups, import, favourites and dashboard details.
 - Phase 5 administration (`src/features/administration/Administration.tsx`) uses consistent settings navigation, forms and tables, visible data-source connection states, and confirmation for existing destructive removals. Preserve configuration, authentication, permissions and saving.
+- The five-phase UI programme is complete. Follow [docs/SENTINEL_UI_DESIGN_SYSTEM.md](docs/SENTINEL_UI_DESIGN_SYSTEM.md). Live Prometheus browser validation remains outstanding and is not marked as passed. See [docs/SENTINEL_UI_PROGRAMME.md](docs/SENTINEL_UI_PROGRAMME.md).
