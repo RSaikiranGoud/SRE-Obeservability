@@ -37,6 +37,17 @@ export function Badge({
 }) {
   return <span className={`badge ${tone}`}>{children}</span>;
 }
+const severityTone: Record<string, string> = {
+  Critical: "red",
+  P1: "red",
+  Warning: "amber",
+  P2: "amber",
+  Info: "blue",
+  P3: "blue",
+};
+export function SeverityBadge({ severity }: { severity: string }) {
+  return <Badge tone={severityTone[severity] ?? "neutral"}>{severity}</Badge>;
+}
 export function Panel({
   title,
   subtitle,
@@ -86,6 +97,45 @@ export function PageHeader({
         <p>{description}</p>
       </div>
       <div className="actions">{actions}</div>
+    </div>
+  );
+}
+export function Toolbar({
+  children,
+  label,
+}: {
+  children: ReactNode;
+  label?: string;
+}) {
+  return (
+    <div className="toolbar" aria-label={label}>
+      {children}
+    </div>
+  );
+}
+export function FilterBar({
+  children,
+  label = "Filters",
+}: {
+  children: ReactNode;
+  label?: string;
+}) {
+  return (
+    <div className="filterbar" role="group" aria-label={label}>
+      {children}
+    </div>
+  );
+}
+export function DataTable({
+  children,
+  className = "",
+}: {
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <div className={`table-wrap ${className}`.trim()}>
+      <table>{children}</table>
     </div>
   );
 }
@@ -185,12 +235,52 @@ export function Empty({
     </div>
   );
 }
-export function Skeleton() {
+export function LoadingState({
+  label = "Loading workspace",
+  bars = true,
+}: {
+  label?: string;
+  bars?: boolean;
+}) {
   return (
-    <div className="skeleton" role="status" aria-label="Loading workspace">
-      <div />
-      <div />
-      <div />
+    <div
+      className={bars ? "skeleton" : "skeleton skeleton-compact"}
+      role="status"
+      aria-label={label}
+    >
+      {bars && (
+        <>
+          <div />
+          <div />
+          <div />
+        </>
+      )}
+      {!bars && label}
     </div>
+  );
+}
+export function Skeleton() {
+  return <LoadingState />;
+}
+export function ErrorState({
+  title,
+  description,
+  action,
+}: {
+  title?: string;
+  description: string;
+  action?: ReactNode;
+}) {
+  return (
+    <div className="error-state" role="alert">
+      {title && <h1>{title}</h1>}
+      <p>{description}</p>
+      {action}
+    </div>
+  );
+}
+export function StaleBanner({ children }: { children: ReactNode }) {
+  return (
+    <div className="stale-banner">{children}</div>
   );
 }

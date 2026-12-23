@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { TelemetryChart } from "../charts/TelemetryChart";
-import { Badge } from "../ui";
+import { Badge, DataTable } from "../ui";
 import type {
   DashboardPanel,
   DashboardVariable,
@@ -313,8 +313,7 @@ export function PanelVisual({
       <div className="visual-scroll">
         {details}
         {!tableFixture && header}
-        <div className="table-wrap">
-          <table>
+        <DataTable>
             <thead>
               <tr>
                 {headers.map((name, index) => (
@@ -374,8 +373,7 @@ export function PanelVisual({
                 </tr>
               ))}
             </tbody>
-          </table>
-        </div>
+        </DataTable>
       </div>
     );
   }

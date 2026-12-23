@@ -3,7 +3,18 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router-dom";
 import { Activity, Download, RefreshCw } from "lucide-react";
 import { TelemetryChart } from "../../components/charts/TelemetryChart";
-import { Badge, Button, Empty, PageHeader, Panel } from "../../components/ui";
+import {
+  Badge,
+  Button,
+  DataTable,
+  Empty,
+  ErrorState,
+  LoadingState,
+  PageHeader,
+  Panel,
+  StaleBanner,
+  Toolbar,
+} from "../../components/ui";
 import { liveMetrics, queryLivePrometheus } from "../../services/prometheus";
 import { useStore } from "../../stores/useStore";
 import { csv, download } from "../../utils/export";
@@ -94,16 +105,25 @@ export function LivePrometheus() {
               </Badge>
             }
           >
-            {result.isError && (
-              <p role="alert">
-                {result.error instanceof Error
-                  ? result.error.message
-                  : "Live query failed."}
-                {result.data ? " Showing the last successful result." : ""}
-              </p>
-            )}
+            {result.isError &&
+              (result.data ? (
+                <StaleBanner>
+                  {result.error instanceof Error
+                    ? result.error.message
+                    : "Live query failed."}{" "}
+                  Showing the last successful result.
+                </StaleBanner>
+              ) : (
+                <ErrorState
+                  description={
+                    result.error instanceof Error
+                      ? result.error.message
+                      : "Live query failed."
+                  }
+                />
+              ))}
             {result.isLoading ? (
-              <p role="status">Querying Prometheus…</p>
+              <LoadingState label="Querying Prometheus…" bars={false} />
             ) : !values.length ? (
               <Empty
                 title="No live samples"
@@ -128,7 +148,7 @@ export function LivePrometheus() {
                     <strong>{format(Math.max(...values))}</strong>
                   </div>
                 </div>
-                <div className="filterbar">
+                <Toolbar label="Live metric actions">
                   <span>
                     {range} · {result.data?.window.step}s step ·{" "}
                     {workspaceTimeZone(settings)}
@@ -153,10 +173,9 @@ export function LivePrometheus() {
                   >
                     <Download size={14} /> Export CSV
                   </Button>
-                </div>
+                </Toolbar>
                 {showTable ? (
-                  <div className="table-wrap inspect-table">
-                    <table>
+                  <DataTable className="inspect-table">
                       <thead>
                         <tr>
                           <th>Timestamp (UTC)</th>
@@ -173,8 +192,7 @@ export function LivePrometheus() {
                           ))
                           .reverse()}
                       </tbody>
-                    </table>
-                  </div>
+                  </DataTable>
                 ) : (
                   <TelemetryChart
                     series={series}

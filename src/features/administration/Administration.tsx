@@ -19,6 +19,7 @@ import {
 import {
   Badge,
   Button,
+  DataTable,
   Modal,
   PageHeader,
   Panel,
@@ -289,8 +290,7 @@ export default function Administration() {
           title="Telemetry data sources"
           subtitle="Connection tests are simulations. No endpoint is contacted."
         >
-          <div className="table-wrap">
-            <table>
+          <DataTable>
               <thead>
                 <tr>
                   <th>Name</th>
@@ -375,16 +375,14 @@ export default function Administration() {
                   </tr>
                 ))}
               </tbody>
-            </table>
-          </div>
+          </DataTable>
         </Panel>
       ) : section === "users-and-teams" ? (
         <Panel
           title="Workspace users"
           subtitle="Manage local mock users. This does not provide authentication or server-enforced access control."
         >
-          <div className="table-wrap">
-            <table>
+          <DataTable>
               <thead>
                 <tr>
                   <th>User</th>
@@ -462,8 +460,7 @@ export default function Administration() {
                   </tr>
                 ))}
               </tbody>
-            </table>
-          </div>
+          </DataTable>
         </Panel>
       ) : section === "audit-logs" ? (
         <Panel

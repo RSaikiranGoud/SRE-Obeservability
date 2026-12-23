@@ -22,7 +22,7 @@ import {
   X,
   LogOut,
 } from "lucide-react";
-import { Badge, Button, Modal, Select, TimeRangeSelect } from "../ui";
+import { Badge, Button, Modal, Select, StaleBanner, TimeRangeSelect } from "../ui";
 import { useStore } from "../../stores/useStore";
 import { ContextualAI } from "../intelligence/Intelligence";
 const groups = [
@@ -102,9 +102,10 @@ export function Shell() {
   const live =
     location.pathname === "/explore" &&
     new URLSearchParams(location.search).get("view") === "live";
-  const dashboardCanvas = /^\/dashboards\/[^/]+(?:\/edit)?$/.test(
-    location.pathname,
-  );
+  const dashboardCanvas =
+    /^\/dashboards\/[^/]+(?:\/edit|\/settings|\/panels\/[^/]+\/edit)?$/.test(
+      location.pathname,
+    );
   const explore = location.pathname.startsWith("/explore");
   const watch =
     location.pathname === "/overview" ||
@@ -462,7 +463,7 @@ export function Shell() {
             </div>
           </div>
         </header>}
-        <main id="main">
+        <main id="main" tabIndex={-1}>
           <Outlet />
           {!dashboardCanvas && <footer className="workspace-footer">
             {live ? (
@@ -475,9 +476,9 @@ export function Shell() {
                   <span className="pulse-dot" /> All systems reporting ·
                   demonstration environment
                 </span>
-                <span>
+                <StaleBanner>
                   Snapshot: 01 Dec 2026, 10:00 UTC · Refreshed {refreshed} UTC
-                </span>
+                </StaleBanner>
               </>
             )}
           </footer>}

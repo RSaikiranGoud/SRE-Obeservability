@@ -7,12 +7,15 @@ import { z } from "zod";
 import {
   Badge,
   Button,
+  DataTable,
   Empty,
+  FilterBar,
   Modal,
   PageHeader,
   Panel,
   SearchInput,
   Select,
+  SeverityBadge,
 } from "../../components/ui";
 import { useStore } from "../../stores/useStore";
 import { uid } from "../../utils/export";
@@ -155,7 +158,7 @@ export default function Alerts() {
               </div>
             ))}
           </div>
-          <div className="filterbar">
+          <FilterBar label="Alert filters">
             <SearchInput
               value={search}
               onChange={setSearch}
@@ -180,7 +183,7 @@ export default function Alerts() {
               options={["No grouping", "Severity", "Resource"]}
             />
             <span className="muted">{filtered.length} matching alerts</span>
-          </div>
+          </FilterBar>
           <Panel
             title="Alert groups"
             action={
@@ -190,8 +193,7 @@ export default function Alerts() {
             }
           >
             {filtered.length ? (
-              <div className="table-wrap">
-                <table>
+              <DataTable>
                   <thead>
                     <tr>
                       <th>Severity</th>
@@ -206,17 +208,7 @@ export default function Alerts() {
                     {filtered.map((a) => (
                       <tr key={a.id}>
                         <td>
-                          <Badge
-                            tone={
-                              a.severity === "Critical"
-                                ? "red"
-                                : a.severity === "Warning"
-                                  ? "amber"
-                                  : "blue"
-                            }
-                          >
-                            {a.severity}
-                          </Badge>
+                          <SeverityBadge severity={a.severity} />
                         </td>
                         <td>
                           <button
@@ -260,8 +252,7 @@ export default function Alerts() {
                       </tr>
                     ))}
                   </tbody>
-                </table>
-              </div>
+              </DataTable>
             ) : (
               <Empty title="No matching alerts" />
             )}
@@ -279,7 +270,7 @@ export default function Alerts() {
                     {r.interval} evaluation · {r.pending} pending · {r.policy}
                   </p>
                 </div>
-                <Badge tone="amber">{r.severity}</Badge>
+                <SeverityBadge severity={r.severity} />
                 <Button
                   onClick={() => {
                     form.reset(r);

@@ -6,3 +6,6 @@ test-results/
 .env.*
 !.env.example
 .tools/
+__pycache__/
+*.pyc
+

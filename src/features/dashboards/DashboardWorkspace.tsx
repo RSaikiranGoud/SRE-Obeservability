@@ -18,6 +18,7 @@ import {
   Plus,
   Redo2,
   Save,
+  Settings,
   Share2,
   Sparkles,
   Star,
@@ -28,11 +29,12 @@ import {
 import {
   Badge,
   Button,
+  DataTable,
   Empty,
   Modal,
-  Panel,
   Select,
   TimeRangeSelect,
+  Toolbar,
 } from "../../components/ui";
 import {
   dashboardLink,
@@ -47,16 +49,15 @@ import type {
   Dashboard,
   DashboardPanel,
   DashboardVariable,
-  PanelDisplay,
   Visualization,
 } from "../../types";
 import { dashboardGroup, dashboardGroups, groupPath } from "./dashboardGroups";
 import { isKnownRange } from "../time/timeRange";
 import {
-  PanelDesign,
-  PanelEditorOverlay,
-  QueryDock,
-} from "./PanelEditor";
+  clearStudioDraft,
+  readStudioDraft,
+  writeStudioDraft,
+} from "./studioDraft";
 
 const ResponsiveGrid = WidthProvider(GridLayout);
 const starterVariables: DashboardVariable[] = [
@@ -171,7 +172,9 @@ export default function DashboardWorkspace({
   const [params] = useSearchParams();
   const store = useStore(),
     navigate = useNavigate();
-  const existing = store.dashboards.find((d) => d.id === id);
+  const routeId = id ?? "new";
+  const saved = store.dashboards.find((d) => d.id === id);
+  const existing = (editing ? readStudioDraft(routeId) : undefined) ?? saved;
   const [draft, setDraft] = useState<Dashboard>(() =>
     existing
       ? {
@@ -217,12 +220,8 @@ export default function DashboardWorkspace({
     [past, setPast] = useState<Dashboard[]>([]),
     [future, setFuture] = useState<Dashboard[]>([]),
     [notice, setNotice] = useState(""),
-    [aiSuggestion, setAiSuggestion] = useState(false),
-    [queryResult, setQueryResult] = useState(""),
-    [editorOpen, setEditorOpen] = useState(false),
-    [focusQuery, setFocusQuery] = useState(false);
+    [aiSuggestion, setAiSuggestion] = useState(false);
   const isEdit = editing && !preview;
-  const active = draft.panels.find((p) => p.id === selected);
   const group = dashboardGroup(draft);
   const inspected = usePanelData(inspect?.panel, draft.variables);
   const visiblePanels = draft.panels.filter(
@@ -231,20 +230,8 @@ export default function DashboardWorkspace({
       !draft.panels.find((row) => row.id === panel.migration?.parent)?.migration
         ?.collapsed,
   );
-  function updateDisplay(patch: PanelDisplay) {
-    setPast((history) => [...history.slice(-29), draft]);
-    setFuture([]);
-    setDraft((current) => ({
-      ...current,
-      panels: current.panels.map((panel) =>
-        panel.id === selected
-          ? { ...panel, display: { ...panel.display, ...patch } }
-          : panel,
-      ),
-    }));
-  }
   useEffect(() => {
-    if (existing) store.visit(existing.id);
+    if (saved) store.visit(saved.id);
     const range = params.get("range");
     if (
       range &&
@@ -256,16 +243,6 @@ export default function DashboardWorkspace({
     setPast((p) => [...p.slice(-29), draft]);
     setFuture([]);
     setDraft(next);
-  }
-  function updatePanel(patch: Partial<DashboardPanel>) {
-    setPast((history) => [...history.slice(-29), draft]);
-    setFuture([]);
-    setDraft((current) => ({
-      ...current,
-      panels: current.panels.map((panel) =>
-        panel.id === selected ? { ...panel, ...patch } : panel,
-      ),
-    }));
   }
   function undo() {
     const prev = past[past.length - 1];
@@ -293,6 +270,7 @@ export default function DashboardWorkspace({
       modified:
         new Date().toISOString().slice(0, 16).replace("T", ", ") + " UTC",
     });
+    clearStudioDraft(routeId);
     navigate(`/dashboards/${draft.id}`);
     setNotice("Dashboard saved in this browser.");
     setPast([]);
@@ -313,7 +291,11 @@ export default function DashboardWorkspace({
     )
       change({ ...draft, panels });
   }
-  if (!existing && id !== "new")
+  function openStudioPage(path: string) {
+    writeStudioDraft(routeId, draft);
+    navigate(path);
+  }
+  if (!saved && id !== "new" && !existing)
     return (
       <div className="dashboard-workspace">
         <div className="dashboard-chrome-bar">
@@ -383,10 +365,16 @@ export default function DashboardWorkspace({
                 </Button>
                 <Button
                   onClick={() =>
-                    navigate(
-                      existing ? `/dashboards/${existing.id}` : "/dashboards",
-                    )
+                    openStudioPage(`/dashboards/${routeId}/settings`)
                   }
+                >
+                  <Settings size={15} /> Settings
+                </Button>
+                <Button
+                  onClick={() => {
+                    clearStudioDraft(routeId);
+                    navigate(saved ? `/dashboards/${saved.id}` : "/dashboards");
+                  }}
                 >
                   Cancel
                 </Button>
@@ -448,6 +436,12 @@ export default function DashboardWorkspace({
                 >
                   <Maximize2 size={15} />
                 </Button>
+                <Link
+                  className="btn btn-secondary"
+                  to={`/dashboards/${draft.id}/settings`}
+                >
+                  <Settings size={15} /> Settings
+                </Link>
                 <Link
                   className="btn btn-primary"
                   to={`/dashboards/${draft.id}/edit`}
@@ -563,100 +557,9 @@ export default function DashboardWorkspace({
             >
               Add row
             </Button>
-            <Button
-              onClick={() =>
-                change({
-                  ...draft,
-                  variables: [
-                    ...draft.variables,
-                    {
-                      name: `Variable ${draft.variables.length + 1}`,
-                      values: ["All", "production", "staging"],
-                      selected: ["All"],
-                      includeAll: true,
-                    },
-                  ],
-                })
-              }
-            >
-              Add variable
-            </Button>
           </>
         )}
       </div>
-      {isEdit && (
-        <div className="variable-editor">
-          <strong>Edit variables</strong>
-          {draft.variables.length === 0 && (
-            <span className="muted">Add a variable to filter this dashboard.</span>
-          )}
-          {draft.variables.map((variable, index) => (
-            <div className="variable-editor-row" key={`${index}-${variable.name}`}>
-              <input
-                aria-label={`Variable ${index + 1} name`}
-                value={variable.name}
-                onChange={(e) => {
-                  const name = e.target.value;
-                  setPast((history) => [...history.slice(-29), draft]);
-                  setFuture([]);
-                  setDraft((current) => ({
-                    ...current,
-                    variables: current.variables.map((item, itemIndex) =>
-                      itemIndex === index ? { ...item, name } : item,
-                    ),
-                  }));
-                }}
-              />
-              <input
-                aria-label={`Variable ${variable.name} values`}
-                defaultValue={variable.values.join(", ")}
-                onChange={(e) => {
-                  const values = e.target.value
-                    .split(",")
-                    .map((value) => value.trim())
-                    .filter(Boolean);
-                  setPast((history) => [...history.slice(-29), draft]);
-                  setFuture([]);
-                  setDraft((current) => ({
-                    ...current,
-                    variables: current.variables.map((item, itemIndex) => {
-                      if (itemIndex !== index) return item;
-                      const selected = item.selected.filter((value) =>
-                        values.includes(value),
-                      );
-                      return {
-                        ...item,
-                        values,
-                        selected: selected.length
-                          ? selected
-                          : values.includes("All")
-                            ? ["All"]
-                            : values.slice(0, 1),
-                        includeAll: values.includes("All"),
-                      };
-                    }),
-                  }));
-                }}
-              />
-              <Button
-                aria-label={`Remove variable ${variable.name}`}
-                onClick={() => {
-                  setPast((history) => [...history.slice(-29), draft]);
-                  setFuture([]);
-                  setDraft((current) => ({
-                    ...current,
-                    variables: current.variables.filter(
-                      (_, itemIndex) => itemIndex !== index,
-                    ),
-                  }));
-                }}
-              >
-                Remove
-              </Button>
-            </div>
-          ))}
-        </div>
-      )}
       </div>
       {(draft.id === "dash-1" || draft.id === "dash-5") && (
         <div className="insight-strip">
@@ -673,7 +576,7 @@ export default function DashboardWorkspace({
           </Button>
         </div>
       )}
-      <div className={`studio-layout ${isEdit ? "editing" : ""}`}>
+      <div className="studio-layout">
         <div className="studio-main">
         <div className="grid-workspace">
           {draft.panels.length === 0 && (
@@ -802,19 +705,21 @@ export default function DashboardWorkspace({
                             <>
                               <button
                                 type="button"
-                                onClick={() => {
-                                  setSelected(p.id);
-                                  setFocusQuery(true);
-                                }}
+                                onClick={() =>
+                                  openStudioPage(
+                                    `/dashboards/${routeId}/panels/${p.id}/edit`,
+                                  )
+                                }
                               >
                                 Query
                               </button>
                               <button
                                 type="button"
-                                onClick={() => {
-                                  setSelected(p.id);
-                                  setEditorOpen(true);
-                                }}
+                                onClick={() =>
+                                  openStudioPage(
+                                    `/dashboards/${routeId}/panels/${p.id}/edit`,
+                                  )
+                                }
                               >
                                 Edit
                               </button>
@@ -867,50 +772,8 @@ export default function DashboardWorkspace({
             ))}
           </ResponsiveGrid>
         </div>
-        {isEdit && !editorOpen && (
-          <QueryDock
-            panel={active}
-            sources={store.sources.map((source) => source.name)}
-            queryResult={queryResult}
-            onQueryResult={setQueryResult}
-            onChange={updatePanel}
-            onEdit={() => setEditorOpen(true)}
-            focusQuery={focusQuery}
-          />
-        )}
         </div>
-        {isEdit && !editorOpen && (
-          <Panel
-            className="panel-config"
-            title="Design"
-            action={<Badge tone="purple">LIVE PREVIEW</Badge>}
-          >
-            {active ? (
-              <PanelDesign
-                panel={active}
-                onChange={updatePanel}
-                onDisplay={updateDisplay}
-                onSuggest={() => setAiSuggestion(true)}
-              />
-            ) : (
-              <p>Select a panel to configure it.</p>
-            )}
-          </Panel>
-        )}
       </div>
-      {isEdit && editorOpen && active && (
-        <PanelEditorOverlay
-          panel={active}
-          variables={draft.variables}
-          sources={store.sources.map((source) => source.name)}
-          queryResult={queryResult}
-          onQueryResult={setQueryResult}
-          onChange={updatePanel}
-          onDisplay={updateDisplay}
-          onSuggest={() => setAiSuggestion(true)}
-          onClose={() => setEditorOpen(false)}
-        />
-      )}
       <Modal
         open={!!inspect}
         onClose={() => setInspect(undefined)}
@@ -919,7 +782,7 @@ export default function DashboardWorkspace({
       >
         {inspect && (
           <>
-            <div className="filterbar">
+            <Toolbar label="Panel inspect actions">
               <Button onClick={() => setInspect({ ...inspect, mode: "data" })}>
                 Data
               </Button>
@@ -942,7 +805,7 @@ export default function DashboardWorkspace({
               >
                 <Download size={14} /> Download CSV
               </Button>
-            </div>
+            </Toolbar>
             {inspect.mode === "query" ? (
               <div>
                 <pre>
@@ -979,8 +842,7 @@ export default function DashboardWorkspace({
                 expanded
               />
             ) : (
-              <div className="table-wrap inspect-table">
-                <table>
+              <DataTable className="inspect-table">
                   <thead>
                     <tr>
                       <th>Time (UTC)</th>
@@ -1003,8 +865,7 @@ export default function DashboardWorkspace({
                       )),
                     )}
                   </tbody>
-                </table>
-              </div>
+              </DataTable>
             )}
           </>
         )}

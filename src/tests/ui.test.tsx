@@ -1,7 +1,16 @@
 import { describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { Button, Modal, SearchInput } from "../components/ui";
+import {
+  Button,
+  DataTable,
+  ErrorState,
+  FilterBar,
+  Modal,
+  SearchInput,
+  SeverityBadge,
+  StaleBanner,
+} from "../components/ui";
 describe("accessible UI primitives", () => {
   it("supports labelled search and keyboard action", async () => {
     const change = vi.fn();
@@ -26,5 +35,42 @@ describe("accessible UI primitives", () => {
     ).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Close dialog" }));
     expect(close).toHaveBeenCalled();
+  });
+  it("maps severity labels onto shared badges", () => {
+    render(
+      <>
+        <SeverityBadge severity="Critical" />
+        <SeverityBadge severity="P3" />
+      </>,
+    );
+    expect(screen.getByText("Critical")).toHaveClass("badge", "red");
+    expect(screen.getByText("P3")).toHaveClass("badge", "blue");
+  });
+  it("exposes labelled filters, tables and async states", () => {
+    render(
+      <>
+        <FilterBar label="Alert filters">
+          <SearchInput value="" onChange={() => undefined} placeholder="Search alerts…" />
+        </FilterBar>
+        <DataTable>
+          <thead>
+            <tr>
+              <th>Severity</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Critical</td>
+            </tr>
+          </tbody>
+        </DataTable>
+        <ErrorState description="Query failed." />
+        <StaleBanner>Snapshot is stale.</StaleBanner>
+      </>,
+    );
+    expect(screen.getByRole("group", { name: "Alert filters" })).toBeInTheDocument();
+    expect(screen.getByRole("table")).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent("Query failed.");
+    expect(screen.getByText("Snapshot is stale.")).toHaveClass("stale-banner");
   });
 });

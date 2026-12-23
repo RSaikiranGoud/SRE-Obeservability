@@ -12,11 +12,11 @@ Run `npm ci` with Node 22.12 or later, then `npm run dev` and open `http://127.0
 | --- | --- |
 | Routes, providers and sidebar | [App](src/app/App.tsx), [Shell](src/components/layout/Shell.tsx) |
 | Dashboard catalogue, workspace groups and ownership | [Catalogue](src/features/dashboards/Catalogue.tsx), [group definitions](src/features/dashboards/dashboardGroups.ts) |
-| Dashboard viewer, Studio and panel rendering | [Workspace](src/features/dashboards/DashboardWorkspace.tsx), [PanelVisual](src/components/dashboards/PanelVisual.tsx), [TelemetryChart](src/components/charts/TelemetryChart.tsx) |
+| Dashboard viewer, Studio, settings and panel rendering | [Workspace](src/features/dashboards/DashboardWorkspace.tsx), [Settings](src/features/dashboards/DashboardSettings.tsx), [Panel editor](src/features/dashboards/DashboardPanelPage.tsx), [PanelVisual](src/components/dashboards/PanelVisual.tsx), [TelemetryChart](src/components/charts/TelemetryChart.tsx) |
 | Grafana import, source mapping and query interpolation | [Import dialog](src/features/dashboards/GrafanaImport.tsx), [converter](src/features/dashboards/grafana.ts), [PromQL interpolation](src/features/dashboards/promql.ts) |
 | Live Prometheus | [Live Explorer](src/features/explorer/LivePrometheus.tsx), [query adapter](src/services/prometheus.ts), [Kubernetes route](k8s/deployment.yaml) |
 | Demo fixtures and browser persistence | [Demo data](src/services/mock/data.ts), [services](src/services/mock/index.ts), [Zustand store](src/stores/useStore.ts) |
-| Types, shared UI and visual styles | [Types](src/types/index.ts), [UI primitives](src/components/ui/index.tsx), [global styles](src/styles/globals.css), [dashboard styles](src/styles/dashboard.css) |
+| Types, shared UI and visual styles | [Types](src/types/index.ts), [UI primitives](src/components/ui/index.tsx), [global styles](src/styles/globals.css), [dashboard styles](src/styles/dashboard.css), [Sentinel UI skill](.cursor/skills/sentinel-ui/SKILL.md) |
 | Verification and deployment | [Unit test sources](src/tests), [Playwright workflows](e2e), [Dockerfile](Dockerfile), [Kubernetes manifest](k8s/deployment.yaml) |
 
 ## Behaviour to preserve
@@ -25,3 +25,4 @@ Run `npm ci` with Node 22.12 or later, then `npm run dev` and open `http://127.0
 - User-created dashboards, edits to group membership, favourites and settings persist in browser storage. Group filters organise browsing. Server-enforced team permissions and shared dashboard storage are future work.
 - Local routes and Grafana imports use deterministic demo telemetry. On Kubernetes the Live Prometheus explorer calls a same-origin route limited to six aggregate queries. Use the demo routes for local work. With an authorised cluster endpoint, set `SENTINEL_BASE_URL` and `SENTINEL_LIVE_E2E=1` to verify the deployed live path.
 - Keep credentials and workstation-specific artefacts outside Git. The Kubernetes manifest references cluster-managed secrets by name and pins the frontend image by digest.
+- Phase 1 UI foundations live in the shared primitives: `PageHeader`, `Toolbar`, `FilterBar`, `DataTable`, `SeverityBadge`, `LoadingState`, `Empty`, `ErrorState` and `StaleBanner`. Keep IBM Plex, the existing colour tokens and compact operational density. Follow `.cursor/skills/sentinel-ui/SKILL.md`; Sentinel architecture overrides generic UI/UX Pro Max recommendations.

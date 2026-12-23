@@ -16,7 +16,9 @@ import { z } from "zod";
 import {
   Badge,
   Button,
+  DataTable,
   Empty,
+  FilterBar,
   Modal,
   PageHeader,
   Panel,
@@ -360,7 +362,7 @@ export default function Catalogue() {
               <span aria-current="page">{group.name}</span>
             </nav>
           )}
-          <div className="filterbar">
+          <FilterBar label="Dashboard filters">
             <SearchInput
               placeholder="Search dashboards, tags…"
               value={search}
@@ -411,7 +413,7 @@ export default function Catalogue() {
                 </Button>
               </div>
             )}
-          </div>
+          </FilterBar>
           {browseGroups ? (
             <DashboardGroupBrowser
               workspace={workspace}
@@ -482,8 +484,7 @@ export default function Catalogue() {
                   ))}
                 </div>
               ) : (
-                <div className="table-wrap">
-                  <table>
+                <DataTable>
                     <thead>
                       <tr>
                         <th />
@@ -583,8 +584,7 @@ export default function Catalogue() {
                         </tr>
                       ))}
                     </tbody>
-                  </table>
-                </div>
+                </DataTable>
               )}
               <div className="panel-footnote">
                 {list.length} dashboards · All changes are saved in this

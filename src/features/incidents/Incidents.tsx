@@ -4,11 +4,13 @@ import { Check, Clock3, Download, MessageSquare, Sparkles } from "lucide-react";
 import {
   Badge,
   Button,
+  DataTable,
   Empty,
   Modal,
   PageHeader,
   Panel,
   Select,
+  SeverityBadge,
 } from "../../components/ui";
 import { TelemetryChart } from "../../components/charts/TelemetryChart";
 import { Briefing } from "../../components/intelligence/Intelligence";
@@ -59,8 +61,7 @@ export default function Incidents() {
           title={`${list.length} ${history ? "resolved" : "open"} incidents`}
         >
           {list.length ? (
-            <div className="table-wrap">
-              <table>
+            <DataTable>
                 <thead>
                   <tr>
                     <th>Severity</th>
@@ -75,9 +76,7 @@ export default function Incidents() {
                   {list.map((i) => (
                     <tr key={i.id}>
                       <td>
-                        <Badge tone={i.severity === "P1" ? "red" : "amber"}>
-                          {i.severity}
-                        </Badge>
+                        <SeverityBadge severity={i.severity} />
                       </td>
                       <td>
                         <Link className="table-title" to={`/incidents/${i.id}`}>
@@ -94,8 +93,7 @@ export default function Incidents() {
                     </tr>
                   ))}
                 </tbody>
-              </table>
-            </div>
+            </DataTable>
           ) : (
             <Empty
               title={
@@ -385,9 +383,7 @@ export default function Incidents() {
           <Panel title="Related alerts">
             {related.map((a) => (
               <Link className="related-alert" key={a.id} to="/alerts">
-                <Badge tone={a.severity === "Critical" ? "red" : "amber"}>
-                  {a.severity}
-                </Badge>
+                <SeverityBadge severity={a.severity} />
                 <strong>{a.name}</strong>
                 <small>
                   {a.resource} · {a.state}

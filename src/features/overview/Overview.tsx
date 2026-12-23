@@ -12,7 +12,7 @@ import {
   Layers3,
   Sparkles,
 } from "lucide-react";
-import { Badge, PageHeader, Panel } from "../../components/ui";
+import { Badge, PageHeader, Panel, SeverityBadge } from "../../components/ui";
 import { TelemetryChart } from "../../components/charts/TelemetryChart";
 import { useStore } from "../../stores/useStore";
 import { seriesFor } from "../../services/mock";
@@ -301,17 +301,7 @@ export default function Overview() {
                     {i.started}
                   </small>
                 </div>
-                <Badge
-                  tone={
-                    i.severity === "P1"
-                      ? "red"
-                      : i.severity === "P2"
-                        ? "amber"
-                        : "blue"
-                  }
-                >
-                  {i.severity}
-                </Badge>
+                <SeverityBadge severity={i.severity} />
               </Link>
             ))}
           </div>
@@ -428,9 +418,7 @@ export default function Overview() {
                     {alert.incidentId ? ` · ${alert.incidentId}` : ""}
                   </small>
                 </div>
-                <Badge tone={alert.severity === "Critical" ? "red" : "amber"}>
-                  {alert.severity}
-                </Badge>
+                <SeverityBadge severity={alert.severity} />
               </Link>
             ))}
           </div>

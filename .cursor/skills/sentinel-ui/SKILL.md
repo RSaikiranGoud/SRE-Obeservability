@@ -1,0 +1,81 @@
+---
+name: sentinel-ui
+description: UI and UX design standards for Aurowise Sentinel.
+---
+
+# Sentinel UI Standards
+
+Sentinel architecture, operational density and existing tokens override generic design-system recommendations, including UI/UX Pro Max output.
+
+## Authority
+
+- Keep IBM Plex Sans and IBM Plex Mono. Do not switch to Fira, Inter or other suggested pairings.
+- Keep the existing colour tokens in `src/styles/globals.css` for dark and light themes. Do not replace them with a generated palette.
+- Do not introduce another component library. Extend `src/components/ui`.
+- Do not add glassmorphism, marketing heroes, decorative gradients or a landing-page layout.
+- Preserve compact SRE information density, routing, backend contracts and current labels used by tests.
+- Simulated results stay marked. Do not add polling, production backends, credentials or external model calls.
+
+## Foundations
+
+Use CSS custom properties for both themes. Content surfaces follow `--bg`, `--surface`, `--ink`, `--muted`, `--border` and status colours. Sidebar chrome follows `--sidebar*` tokens in both themes.
+
+Type scale:
+
+- `--text-xs` 11px: eyebrows, table headers, badges
+- `--text-sm` 12px: metadata, captions
+- `--text-md` 13px: tables, buttons, dense body
+- `--text-base` 14px: default UI
+- `--text-lg` 16px: brand
+- `--text-xl` 24px: page titles
+
+Interactive targets are at least 24×24px. Prefer 32px for primary buttons and inputs.
+
+## Shared components
+
+Import from `src/components/ui`:
+
+- `PageHeader` for page title, description and actions
+- `Toolbar` for compact action rows
+- `FilterBar` for search and filter controls
+- `DataTable` for operational tables
+- `Badge` for status; `SeverityBadge` for Critical/Warning/Info and P1/P2/P3
+- `Empty`, `LoadingState`, `ErrorState` and `StaleBanner` for async and snapshot states
+- `Panel`, `Button`, `Select`, `SearchInput`, `Modal`
+
+Keep visible text, accessible names and roles stable when swapping markup for these components.
+
+## Severity
+
+- Critical and P1: red
+- Warning and P2: amber
+- Info and P3: blue
+
+Do not rely on colour alone; keep the severity label visible.
+
+## Themes, states and motion
+
+- Support dark and light themes from the same tokens.
+- Every data view needs loading, empty, error and stale presentation where those states can occur.
+- Mark demo snapshots and last-successful live results as stale or simulated.
+- Honour `prefers-reduced-motion`.
+
+## Accessibility
+
+- Keep a visible `:focus-visible` ring. Do not remove outlines without a replacement.
+- Preserve skip-link, labelled controls and keyboard operation of dialogs, filters and tables.
+- Keep focused controls unobscured by sticky chrome.
+
+## Performance
+
+- Avoid unnecessary re-renders and extra polling.
+- Keep QueryClient defaults: `staleTime` 30000, `refetchOnWindowFocus` false.
+- Memoise only measured expensive lists. Use stable keys.
+
+## Later phases
+
+Phase 1 established tokens, shared primitives, focus, targets and states. Do not restyle the command centre, catalogue or other pages until that phase is approved.
+
+## Validation
+
+Validate UI changes with Playwright screenshots in both themes, keyboard focus checks, `npm run build`, `npm run test` and `npm run test:e2e`.

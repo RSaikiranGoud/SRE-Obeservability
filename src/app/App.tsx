@@ -8,11 +8,17 @@ import {
 } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Shell } from "../components/layout/Shell";
-import { Skeleton } from "../components/ui";
+import { Button, ErrorState, Skeleton } from "../components/ui";
 const Overview = lazy(() => import("../features/overview/Overview"));
 const Catalogue = lazy(() => import("../features/dashboards/Catalogue"));
 const DashboardWorkspace = lazy(
   () => import("../features/dashboards/DashboardWorkspace"),
+);
+const DashboardSettings = lazy(
+  () => import("../features/dashboards/DashboardSettings"),
+);
+const DashboardPanelPage = lazy(
+  () => import("../features/dashboards/DashboardPanelPage"),
 );
 const Explorer = lazy(() => import("../features/explorer/Explorer"));
 const Alerts = lazy(() => import("../features/alerts/Alerts"));
@@ -36,13 +42,15 @@ class ErrorBoundary extends Component<
   }
   render() {
     return this.state.error ? (
-      <div className="error-state">
-        <h1>Workspace could not load</h1>
-        <p>Your local configuration is preserved. Reload to try again.</p>
-        <button className="btn btn-primary" onClick={() => location.reload()}>
-          Reload workspace
-        </button>
-      </div>
+      <ErrorState
+        title="Workspace could not load"
+        description="Your local configuration is preserved. Reload to try again."
+        action={
+          <Button variant="default" onClick={() => location.reload()}>
+            Reload workspace
+          </Button>
+        }
+      />
     ) : (
       this.props.children
     );
@@ -64,6 +72,14 @@ export default function App() {
                 <Route path="overview" element={<Overview />} />
                 <Route path="dashboards" element={<Catalogue />} />
                 <Route path="dashboards/:id" element={<DashboardRoute />} />
+                <Route
+                  path="dashboards/:id/settings"
+                  element={<DashboardSettings />}
+                />
+                <Route
+                  path="dashboards/:id/panels/:panelId/edit"
+                  element={<DashboardPanelPage />}
+                />
                 <Route
                   path="dashboards/:id/edit"
                   element={<DashboardRoute editing />}

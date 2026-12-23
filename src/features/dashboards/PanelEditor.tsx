@@ -967,6 +967,7 @@ export function PanelEditorOverlay({
   onDisplay,
   onSuggest,
   onClose,
+  page = false,
 }: {
   panel: DashboardPanel;
   variables: DashboardVariable[];
@@ -977,6 +978,7 @@ export function PanelEditorOverlay({
   onDisplay: (patch: PanelDisplay) => void;
   onSuggest: () => void;
   onClose: () => void;
+  page?: boolean;
 }) {
   const closeRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -989,23 +991,23 @@ export function PanelEditorOverlay({
   }, [onClose]);
   return (
     <div
-      className="panel-editor"
-      role="dialog"
-      aria-modal="true"
+      className={`panel-editor ${page ? "panel-editor-page" : ""}`}
+      role={page ? undefined : "dialog"}
+      aria-modal={page ? undefined : true}
       aria-label="Panel editor"
     >
       <header className="panel-editor-header">
         <div>
           <p className="eyebrow">PANEL EDITOR</p>
-          <h2>{panel.title}</h2>
+          {page ? <h1>{panel.title}</h1> : <h2>{panel.title}</h2>}
         </div>
         <Button
           ref={closeRef}
           variant="ghost"
-          aria-label="Close panel editor"
+          aria-label={page ? "Back to editor" : "Close panel editor"}
           onClick={onClose}
         >
-          <X size={18} />
+          {page ? "Back to editor" : <X size={18} />}
         </Button>
       </header>
       <div className="panel-editor-preview panel">

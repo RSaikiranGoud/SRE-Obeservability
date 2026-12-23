@@ -6,6 +6,9 @@ import { Download, Play, Plus, Sparkles } from "lucide-react";
 import {
   Badge,
   Button,
+  DataTable,
+  ErrorState,
+  LoadingState,
   PageHeader,
   Panel,
   SearchInput,
@@ -159,17 +162,14 @@ function DemoExplorer() {
             }
           >
             {result.error ? (
-              <div className="error-state" role="alert">
-                {(result.error as Error).message}
-                <Button onClick={execute}>Retry query</Button>
-              </div>
+              <ErrorState
+                description={(result.error as Error).message}
+                action={<Button onClick={execute}>Retry query</Button>}
+              />
             ) : result.isLoading ? (
-              <div className="skeleton" role="status">
-                Loading telemetry…
-              </div>
+              <LoadingState label="Loading telemetry…" bars={false} />
             ) : tab === "Table" ? (
-              <div className="table-wrap">
-                <table>
+              <DataTable>
                   <thead>
                     <tr>
                       <th>Instance</th>
@@ -193,8 +193,7 @@ function DemoExplorer() {
                       );
                     })}
                   </tbody>
-                </table>
-              </div>
+              </DataTable>
             ) : (
               <TelemetryChart
                 series={

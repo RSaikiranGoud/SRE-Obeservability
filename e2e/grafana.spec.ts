@@ -74,7 +74,10 @@ test("review, map, inspect and round-trip a Grafana dashboard", async ({
   await expect(page.getByText(/retained_hidden_metric/)).toBeVisible();
   await page.getByRole("button", { name: "Close dialog" }).click();
   await page.getByRole("link", { name: "Edit dashboard" }).click();
+  await page.getByLabel("Panel menu Imported timeseries").click();
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
   await expect(page.getByText("Grafana query targets")).toBeVisible();
+  await page.getByRole("button", { name: "Back to editor" }).click();
   await page.getByRole("button", { name: "Save dashboard" }).click();
   await page.reload();
   await expect(

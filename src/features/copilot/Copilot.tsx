@@ -4,6 +4,7 @@ import { Download, MessageSquare, Plus, Send, Sparkles } from "lucide-react";
 import {
   Badge,
   Button,
+  DataTable,
   Empty,
   PageHeader,
   Panel,
@@ -97,8 +98,7 @@ export default function Copilot() {
           title="Recent anomalies"
           subtitle="Deterministic anomalies from the current demonstration scenario."
         >
-          <div className="table-wrap">
-            <table>
+          <DataTable>
               <thead>
                 <tr>
                   <th>Metric</th>
@@ -135,8 +135,7 @@ export default function Copilot() {
                   </tr>
                 ))}
               </tbody>
-            </table>
-          </div>
+          </DataTable>
           {conversation.map((r) => (
             <InvestigationResult key={r.id} result={r} />
           ))}

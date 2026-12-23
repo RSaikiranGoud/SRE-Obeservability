@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Badge, Button, Modal, Select } from "../../components/ui";
+import { Badge, Button, DataTable, Modal, Select } from "../../components/ui";
 import { useStore } from "../../stores/useStore";
 import { uid } from "../../utils/export";
 import { convertGrafana, readGrafana, type GrafanaPreview } from "./grafana";
@@ -135,8 +135,7 @@ export function GrafanaImport({
                 />
               </label>
             ))}
-            <div className="table-wrap">
-              <table>
+            <DataTable>
                 <thead>
                   <tr>
                     <th>Panel</th>
@@ -159,8 +158,7 @@ export function GrafanaImport({
                     </tr>
                   ))}
                 </tbody>
-              </table>
-            </div>
+            </DataTable>
             {existing && (
               <label>
                 Existing Grafana identifier
