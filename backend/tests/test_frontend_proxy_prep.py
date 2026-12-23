@@ -13,6 +13,7 @@ class FrontendProxyPreparationTests(unittest.TestCase):
         docker_nginx = (ROOT / "nginx.conf").read_text(encoding="utf-8")
         for text in (deployment, docker_nginx):
             self.assertIn("location = /api/v1/incidents", text)
+            self.assertIn("location = /api/sentinel/session", text)
             self.assertIn("live_api_disabled", text)
             self.assertIn("location ^~ /api/ { return 404; }", text)
             self.assertNotIn("proxy_pass http://sentinel_backend", text)

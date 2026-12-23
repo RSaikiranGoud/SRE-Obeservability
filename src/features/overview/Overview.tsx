@@ -21,6 +21,8 @@ import {
   firingAlerts,
   nextAction,
 } from "./commandState";
+import { liveIncidentMode } from "../../services/boundary";
+import LiveIncidents from "../incidents/LiveIncidents";
 
 function lastValue(values: Array<number | null>) {
   return [...values].reverse().find((value) => value !== null) ?? 0;
@@ -53,6 +55,18 @@ export default function Overview() {
   const telemetryReady = memoryNow !== null && cpuNow !== null && ioNow !== null;
   const scenarioOpen = active.some((incident) => incident.id === "INC-2041");
   const criticalAlerts = firing.filter((alert) => alert.severity === "Critical").length;
+
+  if (liveIncidentMode()) {
+    return (
+      <div className="command-centre">
+        <PageHeader
+          title="Operations command centre"
+          description="Live incident mode uses backend UUIDs only. Demonstration incidents are not mixed into this view."
+        />
+        <LiveIncidents />
+      </div>
+    );
+  }
 
   return (
     <div className="command-centre">

@@ -19,6 +19,8 @@ import { anomalies } from "../../services/mock/data";
 import { download } from "../../utils/export";
 import type { AIInvestigation } from "../../types";
 import { compareSeverity } from "../response/responseState";
+import { liveIncidentMode } from "../../services/boundary";
+import LiveAnomalies from "./LiveAnomalies";
 
 const questions = [
   "Why did Elasticsearch memory usage increase?",
@@ -38,9 +40,11 @@ export default function Copilot() {
     [conversation, setConversation] = useState<AIInvestigation[]>([]),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
-  const activeIncident = [...store.incidents]
-    .filter((incident) => incident.status !== "Resolved")
-    .sort((a, b) => compareSeverity(a.severity, b.severity))[0];
+  const activeIncident = liveIncidentMode()
+    ? undefined
+    : [...store.incidents]
+        .filter((incident) => incident.status !== "Resolved")
+        .sort((a, b) => compareSeverity(a.severity, b.severity))[0];
   async function investigate(q: string) {
     if (!q.trim() || busy) return;
     setBusy(true);
@@ -117,6 +121,9 @@ export default function Copilot() {
         </div>
       )}
       {view === "anomalies" ? (
+        liveIncidentMode() ? (
+          <LiveAnomalies />
+        ) : (
         <Panel
           title="Recent anomalies"
           subtitle="Deterministic anomalies from the current demonstration scenario."
@@ -163,6 +170,7 @@ export default function Copilot() {
             <InvestigationResult key={r.id} result={r} />
           ))}
         </Panel>
+        )
       ) : view === "saved" ? (
         <Panel title="Saved investigations">
           {store.investigations.length ? (

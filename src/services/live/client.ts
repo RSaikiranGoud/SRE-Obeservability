@@ -129,17 +129,31 @@ export const liveBackendService = {
     session?: LiveSession,
     fetcher?: Fetcher,
     liveApiEnabled?: boolean,
+    query = "",
   ) =>
     adaptAnomalyList(
-      await liveRequest("/api/v1/anomalies", {}, session, fetcher, liveApiEnabled),
+      await liveRequest(
+        query ? `/api/v1/anomalies?${query}` : "/api/v1/anomalies",
+        {},
+        session,
+        fetcher,
+        liveApiEnabled,
+      ),
     ),
   incidents: async (
     session?: LiveSession,
     fetcher?: Fetcher,
     liveApiEnabled?: boolean,
+    query = "",
   ) =>
     adaptIncidentList(
-      await liveRequest("/api/v1/incidents", {}, session, fetcher, liveApiEnabled),
+      await liveRequest(
+        query ? `/api/v1/incidents?${query}` : "/api/v1/incidents",
+        {},
+        session,
+        fetcher,
+        liveApiEnabled,
+      ),
     ),
   incident: async (
     id: string,

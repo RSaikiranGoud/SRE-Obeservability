@@ -191,6 +191,12 @@ export const apiErrorSchema = z
   })
   .strict();
 
+export const liveSessionSchema = z.strictObject({
+  authenticated: z.boolean(),
+  authorised: z.boolean(),
+  role: z.string().nullable(),
+});
+
 export type BackendIncident = z.infer<typeof backendIncidentSchema>;
 export type BackendAnomaly = z.infer<typeof backendAnomalySchema>;
 export type BackendInvestigation = z.infer<typeof investigationSchema>;

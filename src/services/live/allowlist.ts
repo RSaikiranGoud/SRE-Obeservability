@@ -4,6 +4,7 @@ const UUID =
 const GET_PATHS = [
   /^\/api\/sentinel\/health$/,
   /^\/api\/sentinel\/ready$/,
+  /^\/api\/sentinel\/session$/,
   /^\/api\/v1\/metrics\/status$/,
   /^\/api\/v1\/anomalies$/,
   /^\/api\/v1\/incidents$/,

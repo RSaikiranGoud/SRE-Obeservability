@@ -21,6 +21,8 @@ import { useStore } from "../../stores/useStore";
 import { events, evidence } from "../../services/mock/data";
 import { download } from "../../utils/export";
 import { compareSeverity } from "../response/responseState";
+import { liveIncidentMode } from "../../services/boundary";
+import LiveIncidents from "./LiveIncidents";
 
 const lifecycle = [
   "Detected",
@@ -32,6 +34,11 @@ const lifecycle = [
 ];
 
 export default function Incidents() {
+  if (liveIncidentMode()) return <LiveIncidents />;
+  return <DemoIncidents />;
+}
+
+function DemoIncidents() {
   const { id } = useParams();
   const [params] = useSearchParams();
   const store = useStore();
