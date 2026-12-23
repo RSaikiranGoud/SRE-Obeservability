@@ -88,9 +88,15 @@ Copilot is a focused investigation workspace. Show the active incident or select
 
 Dashboards and Studio share the same chrome, panel controls, legends and settings layout in view and edit modes. Keep `Edit dashboard`, `Dashboard title`, `Add panel` and `Save dashboard`. Preserve definitions, queries, refresh intervals and saving.
 
+## Catalogue and administration
+
+The catalogue uses compact, searchable lists. Keep workspace navigation, group browsing, import, favourites, rename, duplicate and export. Keep `Dashboard catalogue`, `Search dashboards, tags…`, `Import dashboard` and `New dashboard`. Group rows stay `.dashboard-group-card` links. Searching dashboards still opens the table. Use `FilterBar` for search, team, source and sort. Show health with `Badge`. Keep table and optional compact grid views, with the same row actions in both.
+
+Administration uses a persistent settings navigation, compact section lists, labelled forms and `DataTable` panels. Keep `Administration`, `Default timezone` and `Save preferences`. Show each data source connection state with a `Badge`. Confirm existing destructive removals for data sources and service accounts before changing local configuration. Preserve authentication, permissions, saving and current routes. Do not add new administrative features or backend capabilities.
+
 ## Later phases
 
-Phase 1 established tokens, shared primitives, focus, targets and states. Phase 2 restyles the command centre. Phase 3 restyles alerts and incident response. Phase 4 restyles explorer, Copilot, dashboards and Studio. Do not restyle the catalogue or administration until Phase 4 is approved.
+Phase 1 established tokens, shared primitives, focus, targets and states. Phase 2 restyles the command centre. Phase 3 restyles alerts and incident response. Phase 4 restyles explorer, Copilot, dashboards and Studio. Phase 5 restyles the catalogue and administration.
 
 ## Validation
 

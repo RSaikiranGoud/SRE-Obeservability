@@ -5,7 +5,6 @@ import {
   Bell,
   Bot,
   Check,
-  ChevronRight,
   Database,
   Fingerprint,
   KeyRound,
@@ -20,6 +19,7 @@ import {
   Badge,
   Button,
   DataTable,
+  Empty,
   Modal,
   PageHeader,
   Panel,
@@ -27,6 +27,7 @@ import {
 } from "../../components/ui";
 import { useStore } from "../../stores/useStore";
 import { uid } from "../../utils/export";
+
 const tiles = [
   {
     name: "Data sources",
@@ -99,6 +100,13 @@ const tiles = [
     detail: "Demo services available",
   },
 ];
+
+function sourceTone(status: string) {
+  if (status === "Not tested") return "amber";
+  if (/fail|error|unavailable/i.test(status)) return "red";
+  return "green";
+}
+
 export default function Administration() {
   const { section } = useParams();
   const store = useStore();
@@ -110,9 +118,17 @@ export default function Administration() {
     [role, setRole] = useState("Viewer"),
     [type, setType] = useState("Prometheus"),
     [testing, setTesting] = useState(""),
+    [pendingRemove, setPendingRemove] = useState<{
+      kind: "source" | "account";
+      id: string;
+      name: string;
+    }>(),
     [values, setValues] = useState<Record<string, string | boolean>>({
       ...store.settings,
     });
+  const serviceAccounts = Object.entries(store.settings).filter(([k]) =>
+    k.startsWith("service-accounts:"),
+  );
   function save() {
     store.set({ settings: { ...store.settings, ...values } });
     store.log(`Saved ${tile?.name || "administration"} preferences`);
@@ -166,6 +182,23 @@ export default function Administration() {
     setName("");
     setNotice("Local configuration added.");
   }
+  function confirmRemove() {
+    if (!pendingRemove) return;
+    if (pendingRemove.kind === "source") {
+      store.set({
+        sources: store.sources.filter((x) => x.id !== pendingRemove.id),
+      });
+      store.log(`Removed data source ${pendingRemove.name}`);
+      setNotice(`Removed ${pendingRemove.name}.`);
+    } else {
+      const settings = { ...store.settings };
+      delete settings[pendingRemove.id];
+      store.set({ settings });
+      store.log(`Removed service account ${pendingRemove.name}`);
+      setNotice(`Removed ${pendingRemove.name}.`);
+    }
+    setPendingRemove(undefined);
+  }
   if (section && !tile)
     return (
       <Panel title="Configuration not found">
@@ -209,13 +242,12 @@ export default function Administration() {
                 "Show demo labels",
               ];
   return (
-    <>
+    <div className="admin-surface">
       <PageHeader
-        eyebrow="WORKSPACE CONTROL PLANE"
         title={tile?.name || "Administration"}
         description={
           tile?.description ||
-          "Configure your observability workspace. Keep your teams, data and intelligence connected."
+          "Configure data sources, access, notifications and workspace preferences."
         }
         actions={
           section ? (
@@ -254,392 +286,560 @@ export default function Administration() {
           </Button>
         </div>
       )}
-      {!section ? (
-        <>
-          <div className="admin-banner">
-            <div className="row">
-              <ShieldCheck size={24} />
-              <div>
-                <h3>Your workspace, configured with confidence</h3>
-                <p>
-                  All changes apply locally to this demonstration. No production
-                  systems are connected.
-                </p>
-              </div>
-            </div>
-            <Badge tone="green">Workspace healthy</Badge>
-          </div>
-          <div className="admin-tiles">
-            {tiles.map((t) => (
-              <Link to={`/administration/${t.slug}`} key={t.slug}>
-                <div className="row-between">
-                  <span className="admin-icon">
-                    <t.icon size={21} />
-                  </span>
-                  <ChevronRight size={16} />
-                </div>
-                <h2>{t.name}</h2>
-                <p>{t.description}</p>
-                <div className="tile-detail">{t.detail}</div>
-              </Link>
-            ))}
-          </div>
-        </>
-      ) : section === "data-sources" ? (
-        <Panel
-          title="Telemetry data sources"
-          subtitle="Connection tests are simulations. No endpoint is contacted."
-        >
-          <DataTable>
-              <thead>
-                <tr>
-                  <th>Name</th>
-                  <th>Type / authentication</th>
-                  <th>Endpoint</th>
-                  <th>Status</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {store.sources.map((s) => (
-                  <tr key={s.id}>
-                    <td>
-                      <strong>{s.name}</strong>
-                      {s.isDefault && <Badge tone="purple">Default</Badge>}
-                    </td>
-                    <td>
-                      {s.type}
-                      <small>{s.auth}</small>
-                    </td>
-                    <td>
-                      <code>{s.endpoint}</code>
-                    </td>
-                    <td>
-                      <Badge
-                        tone={s.status === "Not tested" ? "amber" : "green"}
-                      >
-                        {s.status}
-                      </Badge>
-                    </td>
-                    <td>
-                      <div className="row">
-                        <Button
-                          disabled={testing === s.id}
-                          onClick={() => {
-                            setTesting(s.id);
-                            setTimeout(() => {
-                              store.set({
-                                sources: store.sources.map((x) =>
-                                  x.id === s.id
-                                    ? { ...x, status: "Demo test passed" }
-                                    : x,
-                                ),
-                              });
-                              setTesting("");
-                              setNotice(
-                                "Simulated connection successful. No endpoint was contacted.",
-                              );
-                            }, 400);
-                          }}
-                        >
-                          {testing === s.id ? "Testing…" : "Test connection"}
-                        </Button>
-                        <Button
-                          disabled={s.isDefault}
-                          onClick={() =>
-                            store.set({
-                              sources: store.sources.map((x) => ({
-                                ...x,
-                                isDefault: x.id === s.id,
-                              })),
-                            })
-                          }
-                        >
-                          Set default
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          disabled={s.isDefault}
-                          onClick={() =>
-                            store.set({
-                              sources: store.sources.filter(
-                                (x) => x.id !== s.id,
-                              ),
-                            })
-                          }
-                        >
-                          Remove
-                        </Button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-          </DataTable>
-        </Panel>
-      ) : section === "users-and-teams" ? (
-        <Panel
-          title="Workspace users"
-          subtitle="Manage local mock users. This does not provide authentication or server-enforced access control."
-        >
-          <DataTable>
-              <thead>
-                <tr>
-                  <th>User</th>
-                  <th>Team</th>
-                  <th>Role</th>
-                  <th>Status</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {store.users.map((u) => (
-                  <tr key={u.id}>
-                    <td>
-                      <strong>{u.name}</strong>
-                      <small>{u.email}</small>
-                    </td>
-                    <td>
-                      <Select
-                        label={`Team for ${u.name}`}
-                        value={u.team}
-                        onChange={(team) =>
-                          store.set({
-                            users: store.users.map((x) =>
-                              x.id === u.id ? { ...x, team } : x,
-                            ),
-                          })
-                        }
-                        options={[
-                          "Platform SRE",
-                          "Application team",
-                          "Database team",
-                        ]}
-                      />
-                    </td>
-                    <td>
-                      <Select
-                        label={`Role for ${u.name}`}
-                        value={u.role}
-                        onChange={(role) =>
-                          store.set({
-                            users: store.users.map((x) =>
-                              x.id === u.id ? { ...x, role } : x,
-                            ),
-                          })
-                        }
-                        options={["Viewer", "Editor", "SRE", "Administrator"]}
-                      />
-                    </td>
-                    <td>
-                      <Badge tone={u.status === "Active" ? "green" : "amber"}>
-                        {u.status}
-                      </Badge>
-                    </td>
-                    <td>
-                      <Button
-                        onClick={() =>
-                          store.set({
-                            users: store.users.map((x) =>
-                              x.id === u.id
-                                ? {
-                                    ...x,
-                                    status:
-                                      x.status === "Active"
-                                        ? "Suspended"
-                                        : "Active",
-                                  }
-                                : x,
-                            ),
-                          })
-                        }
-                      >
-                        {u.status === "Active" ? "Suspend" : "Activate"}
-                      </Button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-          </DataTable>
-        </Panel>
-      ) : section === "audit-logs" ? (
-        <Panel
-          title="Local audit history"
-          subtitle="Browser-local events for demonstration; not a production audit trail."
-        >
-          {store.audit.map((a, i) => (
-            <div className="audit-line" key={i}>
-              <ScrollText size={14} />
-              {a}
-            </div>
+      <div className="admin-layout">
+        <nav className="admin-nav" aria-label="Administration sections">
+          <Link
+            to="/administration"
+            aria-current={!section ? "page" : undefined}
+          >
+            Overview
+          </Link>
+          {tiles.map((item) => (
+            <Link
+              key={item.slug}
+              to={`/administration/${item.slug}`}
+              aria-current={section === item.slug ? "page" : undefined}
+            >
+              <item.icon size={15} />
+              {item.name}
+            </Link>
           ))}
-        </Panel>
-      ) : section === "system-health" ? (
-        <>
-          <div className="stat-strip">
-            {[
-              "Frontend",
-              "Mock telemetry",
-              "Local storage",
-              "AI simulation",
-            ].map((s) => (
-              <div key={s}>
-                <span>{s}</span>
-                <strong className="green-text">
-                  <Check size={22} /> Available
-                </strong>
-              </div>
-            ))}
-          </div>
-          <Panel
-            title="System status"
-            subtitle="This frontend has no production backend connectivity."
-          >
-            <dl className="detail-grid">
-              <dt>Snapshot</dt>
-              <dd>01 Dec 2026, 10:00 UTC</dd>
-              <dt>Clusters</dt>
-              <dd>12</dd>
-              <dt>Database instances</dt>
-              <dd>48</dd>
-              <dt>Application services</dt>
-              <dd>146</dd>
-              <dt>Monitored targets</dt>
-              <dd>1,284</dd>
-              <dt>Data access</dt>
-              <dd>Deterministic mock services</dd>
-            </dl>
-          </Panel>
-        </>
-      ) : section === "service-accounts" ? (
-        <Panel
-          title="Local service account definitions"
-          subtitle="Metadata only. Tokens are never generated or stored."
-        >
-          {Object.entries(store.settings)
-            .filter(([k]) => k.startsWith("service-accounts:"))
-            .map(([k, v]) => (
-              <div className="config-list-item" key={k}>
-                <h3>{k.split(":")[1]}</h3>
-                <Badge>{String(v)}</Badge>
-                <Button
-                  onClick={() => {
-                    const settings = { ...store.settings };
-                    delete settings[k];
-                    store.set({ settings });
-                  }}
-                >
-                  Remove
-                </Button>
-              </div>
-            ))}
-          <div className="notice">
-            <LockKeyhole size={17} /> Service credentials will be managed by the
-            future backend.
-          </div>
-        </Panel>
-      ) : (
-        <Panel
-          title={
-            section === "roles-and-permissions"
-              ? "Folder permission configuration"
-              : `${tile?.name} settings`
-          }
-          subtitle="Non-sensitive preferences only. Do not enter passwords, API keys or tokens."
-        >
-          {section === "roles-and-permissions" && (
-            <div className="role-grid">
-              {[
-                "Viewer",
-                "Editor",
-                "SRE",
-                "Administrator",
-                ...Object.keys(store.settings)
-                  .filter((k) => k.startsWith("roles-and-permissions:"))
-                  .map((k) => k.split(":")[1]),
-              ].map((r) => (
-                <div key={r}>
-                  <ShieldCheck size={20} />
-                  <strong>{r}</strong>
-                  <small>
-                    {r === "Viewer"
-                      ? "Read dashboards"
-                      : r === "Editor"
-                        ? "Build and edit views"
-                        : r === "SRE"
-                          ? "Investigate and manage alerts"
-                          : "Manage workspace"}
-                  </small>
+        </nav>
+        <div className="admin-main">
+          {!section ? (
+            <>
+              <div className="admin-status">
+                <div>
+                  <strong>Local demonstration workspace</strong>
+                  <p>
+                    Changes apply in this browser. Connection tests are
+                    simulated and no production system is contacted.
+                  </p>
                 </div>
-              ))}
-            </div>
-          )}
-          <form
-            className="settings-form"
-            onSubmit={(e) => {
-              e.preventDefault();
-              save();
-            }}
-          >
-            {settingsFields.map((field) => (
-              <label key={field}>
-                {field}
-                {/^(Read |Edit |Manage |Require|Enabled|Compact|Show)/.test(
-                  field,
-                ) ? (
-                  <input
-                    type="checkbox"
-                    checked={Boolean(values[field] ?? true)}
-                    onChange={(e) =>
-                      setValues({ ...values, [field]: e.target.checked })
-                    }
-                  />
-                ) : field === "Provider" ? (
-                  <Select
-                    label={field}
-                    value={String(values[field] || "Demonstration")}
-                    onChange={(value) =>
-                      setValues({ ...values, [field]: value })
-                    }
-                    options={["Demonstration", "LiteLLM (configuration only)"]}
+                <Badge tone="green">Workspace healthy</Badge>
+              </div>
+              <Panel
+                title="Data source connections"
+                subtitle="Existing telemetry sources and their current connection state."
+              >
+                {store.sources.length === 0 ? (
+                  <Empty
+                    title="No data sources"
+                    description="Add a data source to record a local connection."
                   />
                 ) : (
-                  <input
-                    value={String(
-                      values[field] ??
-                        (field === "Model"
-                          ? "Sentinel demo v1"
-                          : field === "Authentication mode"
-                            ? "Local demonstration"
-                            : ""),
-                    )}
-                    placeholder={
-                      field.includes("URL")
-                        ? "https://example.internal"
-                        : "Configure preference"
-                    }
-                    onChange={(e) =>
-                      setValues({ ...values, [field]: e.target.value })
-                    }
-                  />
+                  <DataTable>
+                    <thead>
+                      <tr>
+                        <th>Name</th>
+                        <th>Type</th>
+                        <th>Connection state</th>
+                        <th>Default</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {store.sources.map((source) => (
+                        <tr key={source.id}>
+                          <td>
+                            <Link
+                              className="table-title"
+                              to="/administration/data-sources"
+                            >
+                              {source.name}
+                            </Link>
+                            <small>{source.endpoint}</small>
+                          </td>
+                          <td>{source.type}</td>
+                          <td>
+                            <Badge tone={sourceTone(source.status)}>
+                              {source.status}
+                            </Badge>
+                          </td>
+                          <td>
+                            {source.isDefault ? (
+                              <Badge tone="purple">Default</Badge>
+                            ) : (
+                              <small>Standby</small>
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </DataTable>
                 )}
-              </label>
-            ))}
-            {section === "ai-configuration" && (
-              <div className="notice">
-                <Bot size={18} /> Analysis is always simulated and read only in
-                this release.
+              </Panel>
+              <Panel title="Settings">
+                <DataTable>
+                  <thead>
+                    <tr>
+                      <th>Section</th>
+                      <th>Purpose</th>
+                      <th>Current state</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {tiles.map((item) => (
+                      <tr key={item.slug}>
+                        <td>
+                          <Link
+                            className="table-title"
+                            to={`/administration/${item.slug}`}
+                          >
+                            {item.name}
+                          </Link>
+                        </td>
+                        <td>
+                          <small>{item.description}</small>
+                        </td>
+                        <td>
+                          <small>
+                            {item.slug === "data-sources"
+                              ? `${store.sources.length} sources · ${
+                                  store.sources.filter(
+                                    (source) => source.status !== "Not tested",
+                                  ).length
+                                } tested or available`
+                              : item.slug === "users-and-teams"
+                                ? `${store.users.length} users`
+                                : item.slug === "service-accounts"
+                                  ? `${serviceAccounts.length} local accounts`
+                                  : item.detail}
+                          </small>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </DataTable>
+              </Panel>
+            </>
+          ) : section === "data-sources" ? (
+            <Panel
+              title="Telemetry data sources"
+              subtitle="Connection tests are simulations. No endpoint is contacted."
+            >
+              {store.sources.length === 0 ? (
+                <Empty
+                  title="No data sources"
+                  description="Add a data source to record a local connection."
+                />
+              ) : (
+                <DataTable>
+                  <thead>
+                    <tr>
+                      <th>Name</th>
+                      <th>Type / authentication</th>
+                      <th>Endpoint</th>
+                      <th>Connection state</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {store.sources.map((s) => (
+                      <tr key={s.id}>
+                        <td>
+                          <strong>{s.name}</strong>
+                          {s.isDefault && <Badge tone="purple">Default</Badge>}
+                        </td>
+                        <td>
+                          {s.type}
+                          <small>{s.auth}</small>
+                        </td>
+                        <td>
+                          <code>{s.endpoint}</code>
+                        </td>
+                        <td>
+                          <Badge tone={sourceTone(s.status)}>{s.status}</Badge>
+                        </td>
+                        <td>
+                          <div className="row">
+                            <Button
+                              disabled={testing === s.id}
+                              onClick={() => {
+                                setTesting(s.id);
+                                setTimeout(() => {
+                                  store.set({
+                                    sources: store.sources.map((x) =>
+                                      x.id === s.id
+                                        ? { ...x, status: "Demo test passed" }
+                                        : x,
+                                    ),
+                                  });
+                                  setTesting("");
+                                  setNotice(
+                                    "Simulated connection successful. No endpoint was contacted.",
+                                  );
+                                }, 400);
+                              }}
+                            >
+                              {testing === s.id
+                                ? "Testing…"
+                                : "Test connection"}
+                            </Button>
+                            <Button
+                              disabled={s.isDefault}
+                              onClick={() =>
+                                store.set({
+                                  sources: store.sources.map((x) => ({
+                                    ...x,
+                                    isDefault: x.id === s.id,
+                                  })),
+                                })
+                              }
+                            >
+                              Set default
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              disabled={s.isDefault}
+                              aria-label={`Remove ${s.name}`}
+                              onClick={() =>
+                                setPendingRemove({
+                                  kind: "source",
+                                  id: s.id,
+                                  name: s.name,
+                                })
+                              }
+                            >
+                              Remove
+                            </Button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </DataTable>
+              )}
+            </Panel>
+          ) : section === "users-and-teams" ? (
+            <Panel
+              title="Workspace users"
+              subtitle="Manage local mock users. This does not provide authentication or server-enforced access control."
+            >
+              {store.users.length === 0 ? (
+                <Empty
+                  title="No users"
+                  description="Add a local mock user to this demonstration workspace."
+                />
+              ) : (
+                <DataTable>
+                  <thead>
+                    <tr>
+                      <th>User</th>
+                      <th>Team</th>
+                      <th>Role</th>
+                      <th>Status</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {store.users.map((u) => (
+                      <tr key={u.id}>
+                        <td>
+                          <strong>{u.name}</strong>
+                          <small>{u.email}</small>
+                        </td>
+                        <td>
+                          <Select
+                            label={`Team for ${u.name}`}
+                            value={u.team}
+                            onChange={(team) =>
+                              store.set({
+                                users: store.users.map((x) =>
+                                  x.id === u.id ? { ...x, team } : x,
+                                ),
+                              })
+                            }
+                            options={[
+                              "Platform SRE",
+                              "Application team",
+                              "Database team",
+                            ]}
+                          />
+                        </td>
+                        <td>
+                          <Select
+                            label={`Role for ${u.name}`}
+                            value={u.role}
+                            onChange={(role) =>
+                              store.set({
+                                users: store.users.map((x) =>
+                                  x.id === u.id ? { ...x, role } : x,
+                                ),
+                              })
+                            }
+                            options={[
+                              "Viewer",
+                              "Editor",
+                              "SRE",
+                              "Administrator",
+                            ]}
+                          />
+                        </td>
+                        <td>
+                          <Badge
+                            tone={u.status === "Active" ? "green" : "amber"}
+                          >
+                            {u.status}
+                          </Badge>
+                        </td>
+                        <td>
+                          <Button
+                            onClick={() =>
+                              store.set({
+                                users: store.users.map((x) =>
+                                  x.id === u.id
+                                    ? {
+                                        ...x,
+                                        status:
+                                          x.status === "Active"
+                                            ? "Suspended"
+                                            : "Active",
+                                      }
+                                    : x,
+                                ),
+                              })
+                            }
+                          >
+                            {u.status === "Active" ? "Suspend" : "Activate"}
+                          </Button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </DataTable>
+              )}
+            </Panel>
+          ) : section === "audit-logs" ? (
+            <Panel
+              title="Local audit history"
+              subtitle="Browser-local events for demonstration; not a production audit trail."
+            >
+              {store.audit.length === 0 ? (
+                <Empty
+                  title="No audit events"
+                  description="Local configuration changes will appear here."
+                />
+              ) : (
+                <DataTable>
+                  <thead>
+                    <tr>
+                      <th>Event</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {store.audit.map((event, index) => (
+                      <tr key={`${event}-${index}`}>
+                        <td>
+                          <span className="audit-line">
+                            <ScrollText size={14} />
+                            {event}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </DataTable>
+              )}
+            </Panel>
+          ) : section === "system-health" ? (
+            <>
+              <div className="stat-strip">
+                {[
+                  "Frontend",
+                  "Mock telemetry",
+                  "Local storage",
+                  "AI simulation",
+                ].map((s) => (
+                  <div key={s}>
+                    <span>{s}</span>
+                    <strong className="green-text">
+                      <Check size={22} /> Available
+                    </strong>
+                  </div>
+                ))}
               </div>
-            )}
-            {section === "notification-channels" && (
-              <div className="notice">No real notifications are sent.</div>
-            )}
-            <Button variant="default" type="submit">
-              Save preferences
-            </Button>
-          </form>
-        </Panel>
-      )}
+              <Panel
+                title="System status"
+                subtitle="This frontend has no production backend connectivity."
+              >
+                <dl className="detail-grid">
+                  <dt>Snapshot</dt>
+                  <dd>01 Dec 2026, 10:00 UTC</dd>
+                  <dt>Clusters</dt>
+                  <dd>12</dd>
+                  <dt>Database instances</dt>
+                  <dd>48</dd>
+                  <dt>Application services</dt>
+                  <dd>146</dd>
+                  <dt>Monitored targets</dt>
+                  <dd>1,284</dd>
+                  <dt>Data access</dt>
+                  <dd>Deterministic mock services</dd>
+                </dl>
+              </Panel>
+            </>
+          ) : section === "service-accounts" ? (
+            <Panel
+              title="Local service account definitions"
+              subtitle="Metadata only. Tokens are never generated or stored."
+            >
+              {serviceAccounts.length === 0 ? (
+                <Empty
+                  title="No service accounts"
+                  description="Add a local account definition. Tokens are never generated or stored."
+                />
+              ) : (
+                <DataTable>
+                  <thead>
+                    <tr>
+                      <th>Account</th>
+                      <th>Role</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {serviceAccounts.map(([key, value]) => {
+                      const accountName = key.split(":")[1];
+                      return (
+                        <tr key={key}>
+                          <td>
+                            <strong>{accountName}</strong>
+                          </td>
+                          <td>
+                            <Badge>{String(value)}</Badge>
+                          </td>
+                          <td>
+                            <Button
+                              aria-label={`Remove ${accountName}`}
+                              onClick={() =>
+                                setPendingRemove({
+                                  kind: "account",
+                                  id: key,
+                                  name: accountName,
+                                })
+                              }
+                            >
+                              Remove
+                            </Button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </DataTable>
+              )}
+              <div className="notice">
+                <LockKeyhole size={17} /> Service credentials will be managed by
+                the future backend.
+              </div>
+            </Panel>
+          ) : (
+            <Panel
+              title={
+                section === "roles-and-permissions"
+                  ? "Folder permission configuration"
+                  : (tile?.name ?? "Settings")
+              }
+              subtitle="Non-sensitive preferences only. Do not enter passwords, API keys or tokens."
+            >
+              {section === "roles-and-permissions" && (
+                <div className="role-grid">
+                  {[
+                    "Viewer",
+                    "Editor",
+                    "SRE",
+                    "Administrator",
+                    ...Object.keys(store.settings)
+                      .filter((k) => k.startsWith("roles-and-permissions:"))
+                      .map((k) => k.split(":")[1]),
+                  ].map((r) => (
+                    <div key={r}>
+                      <ShieldCheck size={20} />
+                      <strong>{r}</strong>
+                      <small>
+                        {r === "Viewer"
+                          ? "Read dashboards"
+                          : r === "Editor"
+                            ? "Build and edit views"
+                            : r === "SRE"
+                              ? "Investigate and manage alerts"
+                              : "Manage workspace"}
+                      </small>
+                    </div>
+                  ))}
+                </div>
+              )}
+              <form
+                className="settings-form"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  save();
+                }}
+              >
+                {settingsFields.map((field) => (
+                  <label key={field}>
+                    {field}
+                    {/^(Read |Edit |Manage |Require|Enabled|Compact|Show)/.test(
+                      field,
+                    ) ? (
+                      <input
+                        type="checkbox"
+                        checked={Boolean(values[field] ?? true)}
+                        onChange={(e) =>
+                          setValues({ ...values, [field]: e.target.checked })
+                        }
+                      />
+                    ) : field === "Provider" ? (
+                      <Select
+                        label={field}
+                        value={String(values[field] || "Demonstration")}
+                        onChange={(value) =>
+                          setValues({ ...values, [field]: value })
+                        }
+                        options={[
+                          "Demonstration",
+                          "LiteLLM (configuration only)",
+                        ]}
+                      />
+                    ) : (
+                      <input
+                        value={String(
+                          values[field] ??
+                            (field === "Model"
+                              ? "Sentinel demo v1"
+                              : field === "Authentication mode"
+                                ? "Local demonstration"
+                                : ""),
+                        )}
+                        placeholder={
+                          field.includes("URL")
+                            ? "https://example.internal"
+                            : "Configure preference"
+                        }
+                        onChange={(e) =>
+                          setValues({ ...values, [field]: e.target.value })
+                        }
+                      />
+                    )}
+                  </label>
+                ))}
+                {section === "ai-configuration" && (
+                  <div className="notice">
+                    <Bot size={18} /> Analysis is always simulated and read only
+                    in this release.
+                  </div>
+                )}
+                {section === "notification-channels" && (
+                  <div className="notice">No real notifications are sent.</div>
+                )}
+                <Button variant="default" type="submit">
+                  Save preferences
+                </Button>
+              </form>
+            </Panel>
+          )}
+        </div>
+      </div>
       <Modal
         open={dialog}
         onClose={() => setDialog(false)}
@@ -700,6 +900,27 @@ export default function Administration() {
           <Button variant="default">Add locally</Button>
         </form>
       </Modal>
-    </>
+      <Modal
+        open={!!pendingRemove}
+        onClose={() => setPendingRemove(undefined)}
+        title={
+          pendingRemove?.kind === "account"
+            ? "Remove service account"
+            : "Remove data source"
+        }
+        description={
+          pendingRemove
+            ? `Remove ${pendingRemove.name} from this local demonstration workspace?`
+            : "Confirm this local removal."
+        }
+      >
+        <div className="row">
+          <Button onClick={() => setPendingRemove(undefined)}>Cancel</Button>
+          <Button variant="danger" onClick={confirmRemove}>
+            Confirm remove
+          </Button>
+        </div>
+      </Modal>
+    </div>
   );
 }

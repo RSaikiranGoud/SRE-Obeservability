@@ -1,3 +1,4 @@
+import { useMemo, useState } from "react";
 import {
   Activity,
   Archive,
@@ -13,7 +14,7 @@ import {
   Network,
 } from "lucide-react";
 import { Link } from "react-router-dom";
-import { Badge } from "../../components/ui";
+import { Badge, Empty, FilterBar, SearchInput } from "../../components/ui";
 import type { Dashboard } from "../../types";
 import {
   dashboardGroup,
@@ -40,6 +41,22 @@ export function DashboardGroupBrowser({
   workspace: (typeof dashboardWorkspaces)[number];
   dashboards: Dashboard[];
 }) {
+  const [groupSearch, setGroupSearch] = useState("");
+  const groups = useMemo(() => {
+    const query = groupSearch.trim().toLowerCase();
+    return workspace.groups.filter((group) => {
+      if (!query) return true;
+      const grouped = dashboards.filter(
+        (dashboard) => dashboardGroup(dashboard)?.id === group.id,
+      );
+      return `${group.name} ${group.description} ${grouped
+        .map((dashboard) => dashboard.title)
+        .join(" ")}`
+        .toLowerCase()
+        .includes(query);
+    });
+  }, [dashboards, groupSearch, workspace.groups]);
+
   return (
     <section
       className="dashboard-group-browser"
@@ -64,36 +81,53 @@ export function DashboardGroupBrowser({
         <h2 id="workspace-group-heading">{workspace.name}</h2>
         <Badge>{workspace.groups.length} groups</Badge>
       </div>
-      <div className="dashboard-group-grid">
-        {workspace.groups.map((group, index) => {
-          const Icon = icons[index % icons.length];
-          const grouped = dashboards.filter(
-            (dashboard) => dashboardGroup(dashboard)?.id === group.id,
-          );
-          const count = grouped.length;
-          return (
-            <Link
-              className="dashboard-group-card"
-              to={groupPath(group.id)}
-              key={group.id}
-            >
-              <div className="row-between">
+      <FilterBar label="Group filters">
+        <SearchInput
+          placeholder="Search groups…"
+          value={groupSearch}
+          onChange={setGroupSearch}
+        />
+      </FilterBar>
+      {groups.length === 0 ? (
+        <Empty
+          title="No groups found"
+          description="Try a different group name, description or dashboard title."
+        />
+      ) : (
+        <div className="dashboard-group-grid">
+          {groups.map((group) => {
+            const index = workspace.groups.findIndex(
+              (item) => item.id === group.id,
+            );
+            const Icon = icons[index % icons.length];
+            const grouped = dashboards.filter(
+              (dashboard) => dashboardGroup(dashboard)?.id === group.id,
+            );
+            const count = grouped.length;
+            return (
+              <Link
+                className="dashboard-group-card"
+                to={groupPath(group.id)}
+                key={group.id}
+              >
                 <span className="group-icon">
-                  <Icon size={20} />
+                  <Icon size={16} />
                 </span>
-                <ArrowUpRight size={17} aria-hidden="true" />
-              </div>
-              <h3>{group.name}</h3>
-              <p>{group.description}</p>
-              <span className="group-count">
-                {count === 1
-                  ? grouped[0].title
-                  : `${count} ${count === 1 ? "dashboard" : "dashboards"}`}
-              </span>
-            </Link>
-          );
-        })}
-      </div>
+                <span className="group-copy">
+                  <h3>{group.name}</h3>
+                  <p>{group.description}</p>
+                </span>
+                <span className="group-count">
+                  {count === 1
+                    ? grouped[0].title
+                    : `${count} ${count === 1 ? "dashboard" : "dashboards"}`}
+                </span>
+                <ArrowUpRight size={15} aria-hidden="true" />
+              </Link>
+            );
+          })}
+        </div>
+      )}
     </section>
   );
 }

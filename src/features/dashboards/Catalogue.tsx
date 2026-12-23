@@ -222,6 +222,7 @@ export default function Catalogue() {
     [team, setTeam] = useState("All teams"),
     [source, setSource] = useState("All data sources"),
     [grid, setGrid] = useState(false),
+    [sort, setSort] = useState("Title"),
     [edit, setEdit] = useState<Dashboard>(),
     [message, setMessage] = useState("");
   const input = useRef<HTMLInputElement>(null);
@@ -259,6 +260,16 @@ export default function Catalogue() {
         .toLowerCase()
         .includes(search.toLowerCase()),
   );
+  const sorted = [...list].sort((a, b) => {
+    if (sort === "Health") {
+      const rank = (status: string) => (status === "Healthy" ? 1 : 0);
+      return rank(a.status) - rank(b.status) || a.title.localeCompare(b.title);
+    }
+    if (sort === "Modified") return b.modified.localeCompare(a.modified);
+    if (sort === "Data source")
+      return a.source.localeCompare(b.source) || a.title.localeCompare(b.title);
+    return a.title.localeCompare(b.title);
+  });
   async function importFile(file: File) {
     try {
       if (file.size > 5_000_000) throw new Error("Import is too large");
@@ -297,11 +308,10 @@ export default function Catalogue() {
     navigate(`/dashboards/${copy.id}/edit`);
   }
   return (
-    <>
+    <div className="catalogue-surface">
       <PageHeader
-        eyebrow="BUILD YOUR OPERATIONAL PERSPECTIVE"
         title="Dashboard catalogue"
-        description="Your team's shared views into the health and performance of your estate."
+        description="Find dashboards by workspace, group, team, data source or tag."
         actions={
           <>
             <details className="variable-select">
@@ -380,6 +390,14 @@ export default function Catalogue() {
               onChange={setSource}
               options={["All data sources", ...sourceOptions]}
             />
+            {!browseGroups && (
+              <Select
+                label="Sort dashboards"
+                value={sort}
+                onChange={setSort}
+                options={["Title", "Health", "Modified", "Data source"]}
+              />
+            )}
             {group?.workspace.id === "technology" && (
               <Select
                 label="Technology team"
@@ -434,7 +452,7 @@ export default function Catalogue() {
               }
               action={<Badge tone="purple">{list.length} dashboards</Badge>}
             >
-              {list.length === 0 ? (
+              {sorted.length === 0 ? (
                 <Empty
                   title={
                     group
@@ -451,17 +469,17 @@ export default function Catalogue() {
                 />
               ) : grid ? (
                 <div className="dashboard-grid">
-                  {list.map((d) => (
+                  {sorted.map((d) => (
                     <div className="dashboard-card" key={d.id}>
                       <div className="row-between">
-                        <LayoutDashboard size={22} />
+                        <LayoutDashboard size={16} />
                         <Button
                           variant="ghost"
                           aria-label={`Favourite ${d.title}`}
                           onClick={() => store.favorite(d.id)}
                         >
                           <Star
-                            size={17}
+                            size={16}
                             className={
                               store.favorites.includes(d.id) ? "starred" : ""
                             }
@@ -480,6 +498,37 @@ export default function Catalogue() {
                         </Badge>
                         <small>{d.folder}</small>
                       </div>
+                      <div className="row dashboard-card-actions">
+                        <Button
+                          variant="ghost"
+                          title="Rename or move dashboard"
+                          aria-label={`Rename ${d.title}`}
+                          onClick={() => setEdit({ ...d })}
+                        >
+                          <Pencil size={14} />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          title="Duplicate dashboard"
+                          aria-label={`Duplicate ${d.title}`}
+                          onClick={() => duplicate(d)}
+                        >
+                          <Copy size={14} />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          title="Export dashboard"
+                          aria-label={`Export ${d.title}`}
+                          onClick={() =>
+                            download(
+                              `${d.title}.json`,
+                              JSON.stringify(d, null, 2),
+                            )
+                          }
+                        >
+                          <Download size={14} />
+                        </Button>
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -496,7 +545,7 @@ export default function Catalogue() {
                       </tr>
                     </thead>
                     <tbody>
-                      {list.map((d) => (
+                      {sorted.map((d) => (
                         <tr key={d.id}>
                           <td>
                             <Button
@@ -587,7 +636,7 @@ export default function Catalogue() {
                 </DataTable>
               )}
               <div className="panel-footnote">
-                {list.length} dashboards · All changes are saved in this
+                {sorted.length} dashboards · All changes are saved in this
                 browser.
               </div>
             </Panel>
@@ -687,6 +736,6 @@ export default function Catalogue() {
           </form>
         )}
       </Modal>
-    </>
+    </div>
   );
 }
