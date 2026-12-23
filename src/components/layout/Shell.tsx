@@ -18,12 +18,11 @@ import {
   Star,
   Clock3,
   Command,
-  Check,
   Building2,
   X,
   LogOut,
 } from "lucide-react";
-import { Badge, Button, Modal, Select } from "../ui";
+import { Badge, Button, Modal, Select, TimeRangeSelect } from "../ui";
 import { useStore } from "../../stores/useStore";
 import { ContextualAI } from "../intelligence/Intelligence";
 const groups = [
@@ -38,8 +37,9 @@ const groups = [
     path: "/dashboards",
     icon: LayoutDashboard,
     items: [
-      ["Browse groups", "/dashboards"],
+      ["Predefined dashboards", "/dashboards"],
       ["All dashboards", "/dashboards?view=all"],
+      ["User dashboards", "/dashboards?view=user"],
       ["Favourites", "/dashboards?view=favorites"],
       ["Recent", "/dashboards?view=recent"],
       ["Templates", "/dashboards?view=templates"],
@@ -50,12 +50,7 @@ const groups = [
     label: "Explore",
     path: "/explore",
     icon: Compass,
-    items: [
-      ["Metrics explorer", "/explore"],
-      ["Live Prometheus", "/explore?view=live"],
-      ["Saved queries", "/explore?view=saved"],
-      ["Query history", "/explore?view=history"],
-    ],
+    items: [["Metrics explorer", "/explore"]],
   },
   {
     label: "Alerts",
@@ -107,6 +102,17 @@ export function Shell() {
   const live =
     location.pathname === "/explore" &&
     new URLSearchParams(location.search).get("view") === "live";
+  const dashboardCanvas = /^\/dashboards\/[^/]+(?:\/edit)?$/.test(
+    location.pathname,
+  );
+  const explore = location.pathname.startsWith("/explore");
+  const watch =
+    location.pathname === "/overview" ||
+    location.pathname.startsWith("/alerts") ||
+    location.pathname.startsWith("/incidents");
+  const showTimeRange = explore;
+  const showRefresh = explore || watch;
+  const showAi = explore || watch;
   const [expanded, setExpanded] = useState<string[]>(["Overview"]);
   const [search, setSearch] = useState(false),
     [term, setTerm] = useState(""),
@@ -147,22 +153,30 @@ export function Shell() {
     return () => clearInterval(timer);
   }, [store.refresh]);
   const links = [
-    ...groups.map((g) => ({ label: g.label, path: g.path })),
+    ...groups.map((g) => ({
+      label: g.label,
+      path: g.path,
+      group: "Pages",
+    })),
     ...store.dashboards.map((d) => ({
       label: d.title,
       path: `/dashboards/${d.id}`,
+      group: "Dashboards",
     })),
     ...store.incidents.map((i) => ({
       label: `${i.id} ${i.title}`,
       path: `/incidents/${i.id}`,
+      group: "Incidents",
     })),
   ].filter((x) => x.label.toLowerCase().includes(term.toLowerCase()));
   return (
-    <div className={`app-shell ${store.collapsed ? "sidebar-collapsed" : ""}`}>
+    <div
+      className={`app-shell ${store.collapsed ? "sidebar-collapsed" : ""} ${dashboardCanvas ? "dashboard-focus" : ""}`}
+    >
       <a className="skip-link" href="#main">
         Skip to workspace
       </a>
-      <aside className="sidebar">
+      {!dashboardCanvas && <aside className="sidebar">
         <NavLink to="/overview" className="brand">
           <div className="brand-icon">
             <Activity size={23} />
@@ -311,25 +325,60 @@ export function Shell() {
             )}
           </button>
         </div>
-      </aside>
+      </aside>}
       <div className="workspace">
-        <header className="topbar">
+        {!dashboardCanvas && <header className="topbar">
           <div className="breadcrumbs">
             Workspace <ChevronRight size={12} />
             <span>{group.label}</span>
           </div>
           <button className="global-search" onClick={() => setSearch(true)}>
             <Search size={15} />
-            <span>Search anything…</span>
+            <span>Search workspace…</span>
             <kbd>⌘ K</kbd>
           </button>
+          <div className="row">
+            <span className="environment-dot" />
+            {live ? (
+              <Badge tone="green">LIVE · KUBERNETES</Badge>
+            ) : (
+              <>
+                <Select
+                  label="Global environment"
+                  value={store.environment}
+                  onChange={(environment) => store.set({ environment })}
+                  options={["Production", "Staging", "Development"]}
+                />
+                <Badge>DEMO DATA</Badge>
+              </>
+            )}
+            {showAi && (
+              <Button
+                className={store.aiOpen ? "ai-toggle active" : "ai-toggle"}
+                aria-pressed={store.aiOpen}
+                disabled={live}
+                onClick={() => store.set({ aiOpen: !store.aiOpen })}
+              >
+                <Sparkles size={15} /> AI Mode{" "}
+                <span className="toggle-indicator" />
+              </Button>
+            )}
+            {showRefresh && (
+              <Select
+                label="Auto refresh"
+                value={store.refresh}
+                onChange={(refresh) => store.set({ refresh })}
+                options={["Paused", "10s", "30s", "1m"]}
+              />
+            )}
+            {showTimeRange && (
+              <TimeRangeSelect
+                value={store.range}
+                onChange={(range) => store.set({ range })}
+              />
+            )}
+          </div>
           <div className="topbar-controls">
-            <Select
-              label="Organization"
-              value={store.organization}
-              onChange={(organization) => store.set({ organization })}
-              options={["Aurowise", "Acme Demo"]}
-            />
             <Button
               variant="ghost"
               aria-label="Toggle theme"
@@ -382,6 +431,15 @@ export function Shell() {
                 <div className="popover">
                   <h3>Alex Morgan</h3>
                   <p>Platform SRE · Demo administrator</p>
+                  <label>
+                    Organization
+                    <Select
+                      label="Organization"
+                      value={store.organization}
+                      onChange={(organization) => store.set({ organization })}
+                      options={["Aurowise", "Acme Demo"]}
+                    />
+                  </label>
                   <button
                     onClick={() => navigate("/administration/users-and-teams")}
                   >
@@ -390,7 +448,7 @@ export function Shell() {
                   <button
                     onClick={() => {
                       store.set({
-                        theme: "light",
+                        theme: "dark",
                         range: "Last 6 hours",
                         environment: "Production",
                       });
@@ -403,61 +461,10 @@ export function Shell() {
               )}
             </div>
           </div>
-        </header>
+        </header>}
         <main id="main">
-          <div className="context-toolbar">
-            <div className="row">
-              <span className="environment-dot" />
-              {live ? (
-                <Badge tone="green">LIVE · KUBERNETES</Badge>
-              ) : (
-                <>
-                  <Select
-                    label="Global environment"
-                    value={store.environment}
-                    onChange={(environment) => store.set({ environment })}
-                    options={["Production", "Staging", "Development"]}
-                  />
-                  <span className="context-separator" />
-                  <span className="region">
-                    EU-West <ChevronDown size={12} />
-                  </span>
-                  <Badge>DEMO DATA</Badge>
-                </>
-              )}
-            </div>
-            <div className="row">
-              <Clock3 size={14} />
-              <Select
-                label="Global time range"
-                value={store.range}
-                onChange={(range) => store.set({ range })}
-                options={[
-                  "Last 1 hour",
-                  "Last 6 hours",
-                  "Last 24 hours",
-                  "Last 7 days",
-                ]}
-              />
-              <Select
-                label="Auto refresh"
-                value={store.refresh}
-                onChange={(refresh) => store.set({ refresh })}
-                options={["Paused", "10s", "30s", "1m"]}
-              />
-              <Button
-                className={store.aiOpen ? "ai-toggle active" : "ai-toggle"}
-                aria-pressed={store.aiOpen}
-                disabled={live}
-                onClick={() => store.set({ aiOpen: !store.aiOpen })}
-              >
-                <Sparkles size={15} /> AI Mode{" "}
-                <span className="toggle-indicator" />
-              </Button>
-            </div>
-          </div>
           <Outlet />
-          <footer className="workspace-footer">
+          {!dashboardCanvas && <footer className="workspace-footer">
             {live ? (
               <span>
                 Source: Kubernetes Prometheus · Read-only aggregate metrics
@@ -473,7 +480,7 @@ export function Shell() {
                 </span>
               </>
             )}
-          </footer>
+          </footer>}
         </main>
       </div>
       {!live && <ContextualAI />}
@@ -495,20 +502,29 @@ export function Shell() {
           />
         </div>
         <div className="command-results">
-          {links.map((l) => (
-            <button
-              key={l.path}
-              onClick={() => {
-                navigate(l.path);
-                setSearch(false);
-                setTerm("");
-              }}
-            >
-              <Command size={16} />
-              <span>{l.label}</span>
-              <ChevronRight size={14} />
-            </button>
-          ))}
+          {["Pages", "Dashboards", "Incidents"].map((section) => {
+            const items = links.filter((item) => item.group === section);
+            if (!items.length) return null;
+            return (
+              <div key={section}>
+                <div className="command-group">{section}</div>
+                {items.map((l) => (
+                  <button
+                    key={l.path}
+                    onClick={() => {
+                      navigate(l.path);
+                      setSearch(false);
+                      setTerm("");
+                    }}
+                  >
+                    <Command size={16} />
+                    <span>{l.label}</span>
+                    <ChevronRight size={14} />
+                  </button>
+                ))}
+              </div>
+            );
+          })}
           {links.length === 0 && <p>No matching workspace items.</p>}
         </div>
       </Modal>

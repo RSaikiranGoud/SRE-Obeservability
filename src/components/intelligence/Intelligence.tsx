@@ -1,11 +1,24 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { Sparkles, ShieldCheck, X, Minus, BookOpen, Send } from "lucide-react";
 import { Badge, Button, Panel } from "../ui";
 import { evidence } from "../../services/mock/data";
 import { intelligenceService } from "../../services/mock";
 import { useStore } from "../../stores/useStore";
 import type { AIInvestigation } from "../../types";
+import {
+  formatRangeLabel,
+  workspaceTimeZone,
+} from "../../features/time/timeRange";
+function aiWindow(pathname: string, range: string, timeZone: string) {
+  if (
+    pathname === "/overview" ||
+    pathname.startsWith("/alerts") ||
+    pathname.startsWith("/incidents")
+  )
+    return "Snapshot 10:00 UTC";
+  return formatRangeLabel(range, timeZone);
+}
 export function Briefing({ compact = false }: { compact?: boolean }) {
   return (
     <Panel
@@ -133,6 +146,12 @@ export function InvestigationResult({ result }: { result: AIInvestigation }) {
 }
 export function ContextualAI() {
   const store = useStore();
+  const location = useLocation();
+  const windowLabel = aiWindow(
+    location.pathname,
+    store.range,
+    workspaceTimeZone(store.settings),
+  );
   const [question, setQuestion] = useState("");
   const [result, setResult] = useState<AIInvestigation>();
   const [busy, setBusy] = useState(false);
@@ -143,7 +162,7 @@ export function ContextualAI() {
     setResult(
       await intelligenceService.investigate(
         question,
-        `${location.pathname} · ${store.environment} · ${store.range}`,
+        `${location.pathname} · ${store.environment} · ${windowLabel}`,
       ),
     );
     setBusy(false);
@@ -181,7 +200,7 @@ export function ContextualAI() {
           <div className="drawer-scroll">
             <Badge tone="purple">DEMONSTRATION · READ ONLY</Badge>
             <p className="muted">
-              {store.environment} · {store.range} · {location.pathname}
+              {store.environment} · {windowLabel} · {location.pathname}
             </p>
             {result ? (
               <InvestigationResult result={result} />

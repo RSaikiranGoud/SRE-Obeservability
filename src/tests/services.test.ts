@@ -17,6 +17,11 @@ describe("coherent deterministic telemetry", () => {
       )[0],
     ).toBe(3);
     expect(seriesFor(defaultQuery)[2].values).toContain(null);
+    expect(
+      seriesFor('node_memory_MemAvailable_bytes{instance="worker-03"}').map(
+        (series) => series.name,
+      ),
+    ).toEqual(["worker-03"]);
   });
   it("changes environment and time window deterministically", () => {
     expect(seriesFor(defaultQuery, "Staging")[0].values).not.toEqual(

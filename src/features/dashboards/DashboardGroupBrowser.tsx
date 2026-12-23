@@ -67,9 +67,10 @@ export function DashboardGroupBrowser({
       <div className="dashboard-group-grid">
         {workspace.groups.map((group, index) => {
           const Icon = icons[index % icons.length];
-          const count = dashboards.filter(
+          const grouped = dashboards.filter(
             (dashboard) => dashboardGroup(dashboard)?.id === group.id,
-          ).length;
+          );
+          const count = grouped.length;
           return (
             <Link
               className="dashboard-group-card"
@@ -85,7 +86,9 @@ export function DashboardGroupBrowser({
               <h3>{group.name}</h3>
               <p>{group.description}</p>
               <span className="group-count">
-                {count} {count === 1 ? "dashboard" : "dashboards"}
+                {count === 1
+                  ? grouped[0].title
+                  : `${count} ${count === 1 ? "dashboard" : "dashboards"}`}
               </span>
             </Link>
           );

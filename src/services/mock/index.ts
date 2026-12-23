@@ -5,20 +5,15 @@ import type {
 } from "../contracts";
 import { dashboards, evidence } from "./data";
 import type { MetricSeries } from "../../types";
+import { parseRange } from "../../features/time/timeRange";
 export function seriesFor(
   expression: string,
   environment = "Production",
   range = "Last 6 hours",
   step = 30,
 ): MetricSeries[] {
-  const minutes =
-    range === "Last 1 hour"
-      ? 60
-      : range === "Last 24 hours"
-        ? 1440
-        : range === "Last 7 days"
-          ? 10080
-          : 360;
+  const window = parseRange(range);
+  const minutes = window.minutes;
   const count = Math.min(1001, Math.ceil((minutes * 60) / step) + 1);
   const isRestart = /restart|status_phase|condition/.test(expression);
   const isLatency = /duration|latency/.test(expression);
@@ -26,16 +21,20 @@ export function seriesFor(
   const isLag = /lag/.test(expression);
   const isSqlBlocking = /sqlserver_blocked_processes/.test(expression);
   const scale = environment === "Production" ? 1 : 0.72;
+  const instance = /\binstance="([^"]+)"/.exec(expression)?.[1];
+  const excluded = /\binstance!="([^"]+)"/.exec(expression)?.[1];
   return (
     isSqlBlocking
       ? ["sql-prod-02", "sql-prod-01", "sql-prod-03"]
       : ["worker-03", "worker-02", "worker-01"]
-  ).map((name, s) => ({
+  )
+    .map((name, s) => ({
     name,
     times: Array.from({ length: count }, (_, i) =>
       new Date(
-        Date.parse("2026-12-01T10:00:00Z") -
-          ((count - 1 - i) * minutes * 60000) / (count - 1),
+        window.start +
+          ((count === 1 ? 0 : i) * (window.end - window.start)) /
+            (count - 1 || 1),
       ).toISOString(),
     ),
     values: Array.from({ length: count }, (_, i) => {
@@ -65,7 +64,12 @@ export function seriesFor(
         (isLatency ? value * 5.2 : isLag ? value * 135 : value).toFixed(1),
       );
     }),
-  }));
+    }))
+    .filter(
+      (series) =>
+        (!instance || instance === series.name) &&
+        (!excluded || excluded !== series.name),
+    );
 }
 export const telemetryService: TelemetryService = {
   async query(query, environment, range) {
@@ -85,13 +89,18 @@ export const telemetryService: TelemetryService = {
       )
     )
       return [];
-    const instance = /\binstance="(worker-0[123])"/.exec(query.expression)?.[1];
+    const instance = /\binstance="([^"]+)"/.exec(query.expression)?.[1];
+    const excluded = /\binstance!="([^"]+)"/.exec(query.expression)?.[1];
     const result = seriesFor(
       query.expression,
       environment,
       range,
       query.step,
-    ).filter((series) => !instance || instance === series.name);
+    ).filter(
+      (series) =>
+        (!instance || instance === series.name) &&
+        (!excluded || excluded !== series.name),
+    );
     return query.mode === "instant"
       ? result.map((s) => ({
           ...s,

@@ -22,8 +22,14 @@ import {
 } from "echarts/components";
 import { CanvasRenderer } from "echarts/renderers";
 import { useStore } from "../../stores/useStore";
+import { formatPanelValue } from "../../features/dashboards/panelUnits";
 import { seriesFor } from "../../services/mock";
 import type { MetricSeries, Visualization } from "../../types";
+import {
+  formatAxisTime,
+  parseRange,
+  workspaceTimeZone,
+} from "../../features/time/timeRange";
 echarts.use([
   LineChart,
   BarChart,
@@ -57,6 +63,20 @@ export function TelemetryChart({
   connectGaps = false,
   onDrill,
   range: rangeOverride,
+  palette,
+  seriesColors,
+  xAxisLabel,
+  yAxisLabel,
+  yMin,
+  yMax,
+  showGrid = true,
+  xAxisRotate = 0,
+  lineWidth = 1.75,
+  fillOpacity = 0.12,
+  showPoints = false,
+  legendPlacement = "bottom",
+  unitOnAxis = true,
+  decimals = 1,
 }: {
   query?: string;
   series?: MetricSeries[];
@@ -71,23 +91,45 @@ export function TelemetryChart({
   connectGaps?: boolean;
   onDrill?: () => void;
   range?: string;
+  palette?: string[];
+  seriesColors?: Record<string, string>;
+  xAxisLabel?: string;
+  yAxisLabel?: string;
+  yMin?: number;
+  yMax?: number;
+  showGrid?: boolean;
+  xAxisRotate?: number;
+  lineWidth?: number;
+  fillOpacity?: number;
+  showPoints?: boolean;
+  legendPlacement?: "bottom" | "right" | "hidden";
+  unitOnAxis?: boolean;
+  decimals?: number;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const theme = useStore((s) => s.theme),
     environment = useStore((s) => s.environment),
-    globalRange = useStore((s) => s.range);
+    globalRange = useStore((s) => s.range),
+    settings = useStore((s) => s.settings);
   const range = rangeOverride || globalRange;
+  const data = series || seriesFor(query, environment, range);
+  const dark = theme !== "light";
+  const timeZone = workspaceTimeZone(settings);
+  const spanMs = parseRange(range).end - parseRange(range).start;
   useEffect(() => {
     if (!ref.current) return;
     const chart = echarts.init(ref.current);
-    const data = series || seriesFor(query, environment, range);
-    const colors = ["#7064e9", "#408ee3", "#13a58c"];
-    const text = theme === "dark" ? "#a5b3c9" : "#79869a";
-    const grid = theme === "dark" ? "#2a3548" : "#edf0f6";
+    const colors =
+      palette ??
+      (dark
+        ? ["#8b82f0", "#4ea0ea", "#3ecfad", "#e0b15a"]
+        : ["#5b52d6", "#2f7fd4", "#0f9a84", "#c4842a"]);
+    const text = dark ? "#93a0b5" : "#5d6b80";
+    const grid = dark ? "#2a3648" : "#d7dee8";
     const times = dashboardStyle
       ? [...new Set(data.flatMap((item) => item.times))].sort()
       : data[0]?.times || [];
-    const fontSize = dashboardStyle ? 13 : 11;
+    const fontSize = dashboardStyle ? 13 : 12;
     const latest = data.map((d) => ({
       name: d.name,
       value: d.values[d.values.length - 1] ?? 0,
@@ -95,20 +137,24 @@ export function TelemetryChart({
     let option: echarts.EChartsCoreOption = {
       animationDuration: 450,
       color: colors,
-      textStyle: { fontFamily: "Segoe UI, sans-serif" },
+      textStyle: { fontFamily: "IBM Plex Sans, Segoe UI, sans-serif" },
       tooltip: {
         trigger: "axis",
+        axisPointer: {
+          type: "cross",
+          label: { backgroundColor: dark ? "#1c2738" : "#172033" },
+        },
         renderMode: "richText",
         valueFormatter: (value: unknown) =>
           value == null || value === "-"
             ? "Missing sample"
-            : `${value}${unit ? ` ${unit}` : ""}`,
-        backgroundColor: theme === "dark" ? "#1e293d" : "#fff",
-        textStyle: { color: theme === "dark" ? "#eee" : "#18243a" },
+            : formatPanelValue(Number(value), unit, decimals),
+        backgroundColor: dark ? "#1c2738" : "#fff",
+        textStyle: { color: dark ? "#e8eef7" : "#172033" },
         borderColor: grid,
       },
       legend: {
-        show: legend,
+        show: false,
         bottom: 0,
         left: 10,
         textStyle: { color: text, fontSize },
@@ -118,16 +164,17 @@ export function TelemetryChart({
         itemHeight: 7,
       },
       grid: {
-        left: dashboardStyle ? 75 : 42,
-        right: 24,
-        top: 22,
-        bottom: legend ? 56 : 30,
+        left: dashboardStyle ? 8 : 42,
+        right: dashboardStyle ? 8 : 16,
+        top: dashboardStyle ? 10 : 18,
+        bottom: dashboardStyle ? 8 : 24,
+        containLabel: true,
       },
       xAxis: {
         type: "category",
         data: dashboardStyle
           ? times
-          : times.map((t) => new Date(t).toISOString().slice(11, 16)),
+          : times.map((t) => formatAxisTime(t, timeZone, spanMs)),
         boundaryGap: false,
         axisLine: { show: false },
         axisTick: { show: false },
@@ -135,31 +182,34 @@ export function TelemetryChart({
           color: text,
           fontSize,
           hideOverlap: true,
+          rotate: xAxisRotate,
           formatter: dashboardStyle
-            ? (value: string) =>
-                value
-                  .slice(
-                    range === "Last 7 days" || range === "Last 24 hours"
-                      ? 5
-                      : 11,
-                    16,
-                  )
-                  .replace("T", " ")
+            ? (value: string) => formatAxisTime(value, timeZone, spanMs)
             : undefined,
           interval: Math.max(
             0,
             Math.floor(times.length / (dashboardStyle ? 5 : 7)),
           ),
         },
+        name: xAxisLabel,
+        nameTextStyle: { color: text, fontSize },
       },
       yAxis: {
         type: "value",
+        min: yMin,
+        max: yMax,
+        name: yAxisLabel,
+        nameTextStyle: { color: text, fontSize },
         axisLabel: {
           color: text,
           fontSize,
-          formatter: unit ? `{value} ${unit}` : undefined,
+          formatter: (value: number) =>
+            formatPanelValue(value, unitOnAxis ? unit : "", decimals),
         },
-        splitLine: { lineStyle: { color: grid, type: "dashed" } },
+        splitLine: {
+          show: showGrid,
+          lineStyle: { color: grid, type: "solid" },
+        },
       },
       dataZoom: [{ type: "inside", filterMode: "none" }],
       series: data.map((d, i) => {
@@ -172,12 +222,22 @@ export function TelemetryChart({
           data: dashboardStyle
             ? times.map((time) => samples.get(time) ?? null)
             : d.values,
-          showSymbol: d.values.length === 1,
+          showSymbol: showPoints || d.values.length === 1,
           smooth: false,
           connectNulls: connectGaps,
-          lineStyle: { width: 2, join: "round", cap: "round" },
+          itemStyle: seriesColors?.[d.name]
+            ? { color: seriesColors[d.name] }
+            : undefined,
+          lineStyle: {
+            width: lineWidth,
+            join: "round",
+            cap: "round",
+            color: seriesColors?.[d.name],
+          },
           areaStyle:
-            type === "Area chart" || i === 0 ? { opacity: 0.08 } : undefined,
+            type === "Area chart" || i === 0
+              ? { opacity: fillOpacity }
+              : undefined,
           markLine:
             i === 0
               ? {
@@ -214,6 +274,9 @@ export function TelemetryChart({
           stack: type === "Stacked bar" ? "total" : undefined,
           data: d.values,
           barMaxWidth: 14,
+          itemStyle: seriesColors?.[d.name]
+            ? { color: seriesColors[d.name] }
+            : undefined,
         })),
       };
     if (type === "Pie" || type === "Donut")
@@ -264,7 +327,7 @@ export function TelemetryChart({
         ...option,
         xAxis: {
           type: "category",
-          data: times.map((t) => t.slice(11, 16)),
+          data: times.map((t) => formatAxisTime(t, timeZone, spanMs)),
           axisLabel: { show: false },
         },
         yAxis: {
@@ -336,7 +399,11 @@ export function TelemetryChart({
       option.series[0].markLine = {
         symbol: "none",
         silent: true,
-        label: { show: true, formatter: `${selectedTime} UTC`, color: text },
+        label: {
+          show: true,
+          formatter: `${selectedTime} UTC`,
+          color: text,
+        },
         lineStyle: { color: "#c98292", type: "dashed" },
         data: [
           { xAxis: nearest },
@@ -367,6 +434,8 @@ export function TelemetryChart({
     theme,
     environment,
     range,
+    timeZone,
+    spanMs,
     height,
     legend,
     threshold,
@@ -376,18 +445,97 @@ export function TelemetryChart({
     unit,
     connectGaps,
     onDrill,
+    data,
+    dark,
+    palette,
+    seriesColors,
+    xAxisLabel,
+    yAxisLabel,
+    yMin,
+    yMax,
+    showGrid,
+    xAxisRotate,
+    lineWidth,
+    fillOpacity,
+    showPoints,
+    legendPlacement,
+    unitOnAxis,
+    decimals,
   ]);
+  const showStats =
+    legend &&
+    legendPlacement !== "hidden" &&
+    ["Time series", "Area chart", "Bar chart", "Stacked bar"].includes(type);
   return (
     <div
-      ref={ref}
-      style={{
-        height,
-        width: "100%",
-        minWidth: 0,
-        minHeight: height === "100%" ? 130 : undefined,
-      }}
-      role="img"
-      aria-label={`${type} chart: ${query}. Scroll to zoom; hover for values.`}
-    />
+      className={`chart-frame${legendPlacement === "right" ? " legend-right" : ""}`}
+    >
+      <div
+        ref={ref}
+        style={{
+          height: height === "100%" ? undefined : height,
+          width: "100%",
+          minWidth: 0,
+          minHeight: height === "100%" ? 0 : height,
+          flex: height === "100%" ? 1 : "0 0 auto",
+        }}
+        role="img"
+        aria-label={`${type} chart: ${query}. Scroll to zoom; hover for values.`}
+      />
+      {showStats && (
+        <table className="chart-legend">
+          <thead>
+            <tr>
+              <th>Series</th>
+              <th>Last</th>
+              <th>Min</th>
+              <th>Max</th>
+              <th>Avg</th>
+            </tr>
+          </thead>
+          <tbody>
+            {data.map((item, index) => {
+              const values = item.values.filter(
+                (value): value is number => value !== null,
+              );
+              const format = (value: number | undefined) =>
+                value === undefined
+                  ? "—"
+                  : formatPanelValue(value, unit, decimals);
+              return (
+                <tr key={item.name}>
+                  <td>
+                    <i
+                      style={{
+                        background:
+                          seriesColors?.[item.name] ??
+                          (palette ??
+                            (dark
+                              ? ["#8b82f0", "#4ea0ea", "#3ecfad", "#e0b15a"]
+                              : ["#5b52d6", "#2f7fd4", "#0f9a84", "#c4842a"]))[
+                            index % 4
+                          ],
+                      }}
+                    />
+                    {item.name}
+                  </td>
+                  <td>{format(values[values.length - 1])}</td>
+                  <td>{format(values.length ? Math.min(...values) : undefined)}</td>
+                  <td>{format(values.length ? Math.max(...values) : undefined)}</td>
+                  <td>
+                    {format(
+                      values.length
+                        ? values.reduce((sum, value) => sum + value, 0) /
+                            values.length
+                        : undefined,
+                    )}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      )}
+    </div>
   );
 }

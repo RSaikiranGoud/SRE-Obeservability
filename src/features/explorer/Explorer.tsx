@@ -1,12 +1,11 @@
 import { useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import { LivePrometheus } from "./LivePrometheus";
 import { useQuery } from "@tanstack/react-query";
-import { Code2, Download, Play, Plus, Save, Sparkles } from "lucide-react";
+import { Download, Play, Plus, Sparkles } from "lucide-react";
 import {
   Badge,
   Button,
-  Empty,
   PageHeader,
   Panel,
   SearchInput,
@@ -14,10 +13,21 @@ import {
 } from "../../components/ui";
 import { TelemetryChart } from "../../components/charts/TelemetryChart";
 import { useStore } from "../../stores/useStore";
-import { defaultQuery, metrics } from "../../services/mock/data";
+import { defaultQuery, demoTime, metrics } from "../../services/mock/data";
 import { telemetryService } from "../../services/mock";
 import { csv, download } from "../../utils/export";
 import type { MetricQuery } from "../../types";
+import { QueryBuilder } from "./QueryBuilder";
+import {
+  formatAxisTime,
+  formatRangeLabel,
+  workspaceTimeZone,
+} from "../time/timeRange";
+import {
+  builderFromQuery,
+  buildPromql,
+  defaultBuilderState,
+} from "./promqlBuilder";
 export default function Explorer() {
   const [params] = useSearchParams();
   return params.get("view") === "live" ? <LivePrometheus /> : <DemoExplorer />;
@@ -26,7 +36,6 @@ export default function Explorer() {
 function DemoExplorer() {
   const [params] = useSearchParams();
   const store = useStore();
-  const view = params.get("view");
   const [expression, setExpression] = useState(
       params.get("metric") || defaultQuery,
     ),
@@ -34,14 +43,11 @@ function DemoExplorer() {
     [mode, setMode] = useState<"range" | "instant">("range"),
     [step, setStep] = useState("30"),
     [builder, setBuilder] = useState(false),
-    [metric, setMetric] = useState("node_memory_MemAvailable_bytes"),
-    [operator, setOperator] = useState("avg"),
-    [label, setLabel] = useState("All instances"),
+    [builderState, setBuilderState] = useState(defaultBuilderState),
     [search, setSearch] = useState(""),
     [tab, setTab] = useState("Time series"),
     [tabs, setTabs] = useState([defaultQuery]),
-    [active, setActive] = useState(0),
-    [notice, setNotice] = useState("");
+    [active, setActive] = useState(0);
   const [run, setRun] = useState<MetricQuery>({
     expression,
     mode: "range",
@@ -52,24 +58,21 @@ function DemoExplorer() {
     queryKey: ["metrics", run, store.environment, store.range],
     queryFn: () => telemetryService.query(run, store.environment, store.range),
     retry: false,
+    refetchInterval:
+      store.refresh === "Paused"
+        ? false
+        : store.refresh === "1m"
+          ? 60_000
+          : store.refresh === "10s"
+            ? 10_000
+            : 30_000,
   });
   function execute() {
-    const exp = builder
-      ? `${operator}(${metric}${label === "All instances" ? "" : `{instance="${label}"}`})`
-      : expression;
+    const exp = builder ? buildPromql(builderState) : expression;
     setExpression(exp);
     setRun({ expression: exp, source, mode, step: Number(step) });
-    store.set({
-      history: [exp, ...store.history.filter((q) => q !== exp)].slice(0, 40),
-    });
     void result.refetch();
   }
-  const list =
-    view === "saved"
-      ? store.savedQueries
-      : view === "history"
-        ? store.history
-        : [];
   return (
     <>
       <PageHeader
@@ -77,63 +80,16 @@ function DemoExplorer() {
         title="Metrics explorer"
         description="Compare signals, find deviations and preserve the evidence behind your investigation."
         actions={
-          <>
-            <Link className="btn btn-secondary" to="/explore?view=live">
-              Live Prometheus
-            </Link>
-            <Button
-              onClick={() => {
-                store.set({
-                  savedQueries: [
-                    expression,
-                    ...store.savedQueries.filter((q) => q !== expression),
-                  ],
-                });
-                setNotice("Query saved in this browser.");
-              }}
-            >
-              <Save size={15} /> Save query
-            </Button>
-            <Button
-              variant="default"
-              onClick={execute}
-              disabled={result.isFetching}
-            >
-              <Play size={14} />
-              {result.isFetching ? "Running…" : "Run query"}
-            </Button>
-          </>
+          <Button
+            variant="default"
+            onClick={execute}
+            disabled={result.isFetching}
+          >
+            <Play size={14} />
+            {result.isFetching ? "Running…" : "Run query"}
+          </Button>
         }
       />
-      {notice && (
-        <div className="notice" role="status">
-          {notice}
-        </div>
-      )}
-      {view && (
-        <Panel title={view === "saved" ? "Saved queries" : "Query history"}>
-          {list.length ? (
-            list.map((q, i) => (
-              <button
-                className="query-history-item"
-                key={i}
-                onClick={() => {
-                  setExpression(q);
-                  setRun({ expression: q, source, mode, step: Number(step) });
-                }}
-              >
-                <Code2 size={16} />
-                <code>{q}</code>
-              </button>
-            ))
-          ) : (
-            <Empty
-              title="No queries yet"
-              description="Execute a query or save one to find it here."
-            />
-          )}
-        </Panel>
-      )}
       <div className="explorer-layout">
         <Panel
           className="metric-browser"
@@ -154,7 +110,7 @@ function DemoExplorer() {
                 }
                 key={m}
                 onClick={() => {
-                  setMetric(m);
+                  setBuilderState((state) => ({ ...state, metric: m }));
                   setExpression(m);
                 }}
               >
@@ -167,124 +123,8 @@ function DemoExplorer() {
         </Panel>
         <div className="explorer-main">
           <Panel
-            title="Query workspace"
-            action={
-              <div className="row">
-                <Select
-                  label="Explorer data source"
-                  value={source}
-                  onChange={setSource}
-                  options={["Prometheus / prod", "Thanos"]}
-                />
-                <div className="segmented">
-                  <Button
-                    className={builder ? "selected" : ""}
-                    onClick={() => setBuilder(true)}
-                  >
-                    Builder
-                  </Button>
-                  <Button
-                    className={!builder ? "selected" : ""}
-                    onClick={() => setBuilder(false)}
-                  >
-                    PromQL
-                  </Button>
-                </div>
-              </div>
-            }
-          >
-            <div className="query-tabs">
-              {tabs.map((_, i) => (
-                <Button
-                  key={i}
-                  className={active === i ? "selected" : ""}
-                  onClick={() => {
-                    setTabs((t) =>
-                      t.map((q, j) => (j === active ? expression : q)),
-                    );
-                    setActive(i);
-                    setExpression(tabs[i]);
-                  }}
-                >
-                  Query {String.fromCharCode(65 + i)}
-                </Button>
-              ))}
-              <Button
-                aria-label="Add query tab"
-                onClick={() => {
-                  setTabs((t) => [...t, defaultQuery]);
-                  setActive(tabs.length);
-                  setExpression(defaultQuery);
-                }}
-              >
-                <Plus size={14} />
-              </Button>
-            </div>
-            {builder ? (
-              <div className="query-builder">
-                <Select
-                  label="Metric"
-                  value={metric}
-                  onChange={setMetric}
-                  options={metrics}
-                />
-                <Select
-                  label="Aggregation"
-                  value={operator}
-                  onChange={setOperator}
-                  options={["avg", "sum", "max", "min", "rate"]}
-                />
-                <Select
-                  label="Instance label"
-                  value={label}
-                  onChange={setLabel}
-                  options={[
-                    "All instances",
-                    "worker-03",
-                    "worker-02",
-                    "worker-01",
-                  ]}
-                />
-              </div>
-            ) : (
-              <textarea
-                rows={3}
-                className="code-input"
-                aria-label="PromQL expression"
-                value={expression}
-                onChange={(e) => setExpression(e.target.value)}
-              />
-            )}
-            <div className="query-meta">
-              <Badge tone="purple">PROMQL · DEMO EVALUATION</Badge>
-              <Select
-                label="Query mode"
-                value={mode}
-                onChange={(s) => setMode(s as "range" | "instant")}
-                options={["range", "instant"]}
-              />
-              <label>
-                Step{" "}
-                <Select
-                  label="Query step seconds"
-                  value={step}
-                  onChange={setStep}
-                  options={["15", "30", "60", "300"]}
-                />
-                <span>s</span>
-              </label>
-              <span>
-                3 series · simulated 84 ms · {step}s requested resolution
-              </span>
-            </div>
-            <p className="fine-print">
-              The demo recognises metric families; it does not run a full PromQL
-              engine.
-            </p>
-          </Panel>
-          <Panel
             title="Memory & resource signals"
-            subtitle={`${store.environment} · ${store.range} · Snapshot 10:00 UTC`}
+            subtitle={`${store.environment} · ${formatRangeLabel(store.range, workspaceTimeZone(store.settings))} · Snapshot ${formatAxisTime(demoTime, workspaceTimeZone(store.settings), 0)} ${workspaceTimeZone(store.settings)}`}
             action={
               <div className="row">
                 <div className="segmented">
@@ -380,6 +220,109 @@ function DemoExplorer() {
               <Badge tone="amber">2 missing samples on worker-01</Badge>
               <span>Baseline and anomaly scenario fixed to 01 Dec 2026.</span>
             </div>
+          </Panel>
+          <Panel
+            title="Query workspace"
+            action={
+              <div className="row">
+                <Select
+                  label="Explorer data source"
+                  value={source}
+                  onChange={setSource}
+                  options={["Prometheus / prod", "Thanos"]}
+                />
+                <div className="segmented">
+                  <Button
+                    className={builder ? "selected" : ""}
+                    onClick={() => {
+                      const next = builderFromQuery(expression);
+                      setBuilderState(next);
+                      setExpression(buildPromql(next));
+                      setBuilder(true);
+                    }}
+                  >
+                    Builder
+                  </Button>
+                  <Button
+                    className={!builder ? "selected" : ""}
+                    onClick={() => setBuilder(false)}
+                  >
+                    PromQL
+                  </Button>
+                </div>
+              </div>
+            }
+          >
+            <div className="query-tabs">
+              {tabs.map((_, i) => (
+                <Button
+                  key={i}
+                  className={active === i ? "selected" : ""}
+                  onClick={() => {
+                    setTabs((t) =>
+                      t.map((q, j) => (j === active ? expression : q)),
+                    );
+                    setActive(i);
+                    setExpression(tabs[i]);
+                  }}
+                >
+                  Query {String.fromCharCode(65 + i)}
+                </Button>
+              ))}
+              <Button
+                aria-label="Add query tab"
+                onClick={() => {
+                  setTabs((t) => [...t, defaultQuery]);
+                  setActive(tabs.length);
+                  setExpression(defaultQuery);
+                }}
+              >
+                <Plus size={14} />
+              </Button>
+            </div>
+            {builder ? (
+              <QueryBuilder
+                value={builderState}
+                onChange={(next) => {
+                  setBuilderState(next);
+                  setExpression(buildPromql(next));
+                }}
+              />
+            ) : (
+              <textarea
+                rows={3}
+                className="code-input"
+                aria-label="PromQL expression"
+                value={expression}
+                onChange={(e) => setExpression(e.target.value)}
+              />
+            )}
+            <div className="query-meta">
+              <Badge tone="purple">PROMQL · DEMO EVALUATION</Badge>
+              <Select
+                label="Query mode"
+                value={mode}
+                onChange={(s) => setMode(s as "range" | "instant")}
+                options={["range", "instant"]}
+              />
+              <label>
+                Step{" "}
+                <Select
+                  label="Query step seconds"
+                  value={step}
+                  onChange={setStep}
+                  options={["15", "30", "60", "300"]}
+                />
+                <span>s</span>
+              </label>
+              <span>
+                3 series · simulated 84 ms · {step}s requested resolution
+              </span>
+            </div>
+            <p className="fine-print">
+              The demo recognises metric families; it does not run a full PromQL
+              engine.
+            </p>
           </Panel>
           <div className="insight-strip">
             <Sparkles size={17} />

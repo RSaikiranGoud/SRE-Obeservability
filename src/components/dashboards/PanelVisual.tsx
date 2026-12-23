@@ -10,6 +10,17 @@ import type {
   Reduction,
 } from "../../types";
 import { useStore } from "../../stores/useStore";
+import {
+  applyOverrides,
+  overrideColors,
+  paletteColors,
+} from "../../features/dashboards/panelOptions";
+import { applyTransforms } from "../../features/dashboards/panelTransforms";
+import {
+  formatPanelValue,
+  unitLabel,
+  unitSuffix,
+} from "../../features/dashboards/panelUnits";
 import { seriesFor, telemetryService } from "../../services/mock";
 import {
   dashboardFixture,
@@ -31,7 +42,7 @@ export function usePanelData(
   panel: DashboardPanel | undefined,
   variables: DashboardVariable[],
 ) {
-  const { environment, range, sources } = useStore();
+  const { environment, range, sources, refresh } = useStore();
   const plan =
     panel && !panel.fixture
       ? panelRequests(panel, variables, sources, range)
@@ -62,6 +73,14 @@ export function usePanelData(
         )
       ).flat(),
     retry: false,
+    refetchInterval:
+      refresh === "Paused"
+        ? false
+        : refresh === "1m"
+          ? 60_000
+          : refresh === "10s"
+            ? 10_000
+            : 30_000,
   });
   let series: MetricSeries[] = [];
   if (panel?.targets) series = remote.data ?? [];
@@ -71,6 +90,8 @@ export function usePanelData(
     series = seriesFor(panel.query, environment, range);
   if (panel?.display?.displayName && series.length === 1)
     series = [{ ...series[0], name: panel.display.displayName }];
+  const colors = overrideColors(series, panel?.display?.overrides);
+  series = applyOverrides(series, panel?.display?.overrides);
   if (panel?.transform === "Rate of change")
     series = series.map((item) => ({
       ...item,
@@ -90,9 +111,11 @@ export function usePanelData(
       values: [reduceSeries(item, "latest").value],
       times: item.times.slice(-1),
     }));
+  series = applyTransforms(series, panel?.display?.transforms);
   return {
     ...plan,
     series,
+    colors,
     busy: remote.isFetching,
     error: remote.isError ? String(remote.error) : "",
     range,
@@ -123,6 +146,7 @@ export function PanelVisual({
   expanded?: boolean;
 }) {
   const data = usePanelData(panel, variables);
+  const theme = useStore((s) => s.theme);
   const [sort, setSort] = useState<{ column: number; descending: boolean }>();
   const display = panel.display ?? {};
   const type = panel.visualization;
@@ -134,7 +158,7 @@ export function PanelVisual({
       : display.mappings &&
           Object.prototype.hasOwnProperty.call(display.mappings, String(value))
         ? display.mappings[String(value)]
-        : `${value.toLocaleString(undefined, { minimumFractionDigits: panel.decimals, maximumFractionDigits: panel.decimals })}${unit === "%" ? "%" : unit ? ` ${unit}` : ""}`;
+        : formatPanelValue(value, unit, panel.decimals);
   const state = (value: number | null, stale = false) =>
     value === null
       ? "Missing"
@@ -204,12 +228,10 @@ export function PanelVisual({
     "Treemap",
     "Topology",
   ];
-  const header = (
-    <p className="panel-data-caption">
-      {panel.targets ? "Grafana query demo fixture · " : ""}
-      {reductions[reduction]}
-    </p>
-  );
+  const header =
+    reduction === "latest" ? null : (
+      <p className="panel-data-caption">{reductions[reduction]}</p>
+    );
   const composition = type === "Pie" || type === "Donut";
   const tableFixture =
     panel.fixture === "workloads-table" || panel.fixture === "sql-table";
@@ -259,7 +281,13 @@ export function PanelVisual({
             "Status",
           ]
         : ["Cluster", "Namespace", "Pod", "Restarts", "Last change", "Status"]
-      : ["Series", unit ? `Value (${unit})` : "Value", "Status"];
+      : [
+          "Series",
+          unitSuffix(unit) || unit
+            ? `Value (${unitSuffix(unit) || unit})`
+            : "Value",
+          "Status",
+        ];
     const records: readonly (readonly (string | number | null)[])[] =
       tableFixture
         ? sql
@@ -362,10 +390,29 @@ export function PanelVisual({
           height={expanded ? 400 : "100%"}
           dashboardStyle
           unit={unit}
-          legend={panel.legend}
-          threshold={panel.threshold}
+          legend={panel.legend && display.legendPlacement !== "hidden"}
+          threshold={display.showThresholds === false ? null : panel.threshold}
           connectGaps={display.connectGaps}
           selectedTime={display.eventTime}
+          palette={paletteColors(display.palette, theme)}
+          seriesColors={data.colors}
+          xAxisLabel={display.xAxisLabel}
+          yAxisLabel={
+            display.yAxisLabel ??
+            (display.unitOnAxis === false
+              ? undefined
+              : unitSuffix(unit) || unitLabel(unit) || undefined)
+          }
+          unitOnAxis={display.unitOnAxis !== false}
+          decimals={panel.decimals}
+          yMin={display.yMin}
+          yMax={display.yMax}
+          showGrid={display.showGrid !== false}
+          xAxisRotate={display.xAxisRotate}
+          lineWidth={display.lineWidth}
+          fillOpacity={display.fillOpacity}
+          showPoints={display.showPoints}
+          legendPlacement={display.legendPlacement ?? "right"}
         />
       </div>
     );
@@ -382,10 +429,13 @@ export function PanelVisual({
         </p>
       );
     let start = 0;
-    const colors = ["#6655db", "#119a87", "#dc8652", "#408ee3", "#cb5683"];
+    const palette = paletteColors(display.palette, theme);
+    const colors = rows.map(
+      (row, index) => data.colors[row.name] ?? palette[index % palette.length],
+    );
     const segments = rows.map((r, i) => {
       const end = start + (r.value! / total) * 100;
-      const segment = `${colors[i % colors.length]} ${start}% ${end}%`;
+      const segment = `${colors[i]} ${start}% ${end}%`;
       start = end;
       return segment;
     });
@@ -406,7 +456,7 @@ export function PanelVisual({
           <ul aria-label="Composition breakdown">
             {rows.map((r, i) => (
               <li key={i}>
-                <i style={{ background: colors[i % colors.length] }} />
+                <i style={{ background: colors[i] }} />
                 {r.name}
                 <strong>{format(r.value)}</strong>
               </li>
@@ -430,7 +480,7 @@ export function PanelVisual({
             const status = state(r.value, r.stale);
             return (
               <div key={i}>
-                <span>{r.name}</span>
+                {(type === "Gauge" || rows.length > 1) && <span>{r.name}</span>}
                 {type === "Gauge" && (
                   <meter
                     aria-label={r.name}
@@ -448,11 +498,7 @@ export function PanelVisual({
                     format(r.value)
                   ) : (
                     <>
-                      {r.value.toLocaleString(undefined, {
-                        minimumFractionDigits: panel.decimals,
-                        maximumFractionDigits: panel.decimals,
-                      })}
-                      <span className="stat-unit">{unit}</span>
+                      {format(r.value)}
                     </>
                   )}
                 </strong>
@@ -464,13 +510,6 @@ export function PanelVisual({
             );
           })}
         </div>
-        {type === "Gauge" && (
-          <p className="panel-data-caption">
-            Scale {format(min)}–{format(max)} · Warning ≥{" "}
-            {format(display.warning ?? 70)} · Critical ≥{" "}
-            {format(panel.threshold)}
-          </p>
-        )}
       </div>
     );
   }
@@ -518,12 +557,6 @@ export function PanelVisual({
           })}
         </div>
       )}
-      <p className="panel-data-caption">
-        Scale {format(min)}–{format(max)}
-        {type === "Bar gauge"
-          ? ` · Warning ≥ ${format(display.warning ?? 70)} · Critical ≥ ${format(panel.threshold)}`
-          : ""}
-      </p>
     </div>
   );
 }

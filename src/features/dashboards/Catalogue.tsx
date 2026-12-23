@@ -3,12 +3,9 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
   Copy,
   Download,
-  Folder,
-  FolderOpen,
   Grid2X2,
   List,
   Plus,
-  Search,
   Star,
   Upload,
   LayoutDashboard,
@@ -28,7 +25,10 @@ import {
 } from "../../components/ui";
 import { useStore } from "../../stores/useStore";
 import { download, uid } from "../../utils/export";
-import { dashboards as templates } from "../../services/mock/data";
+import {
+  dashboards as templates,
+  isUserDashboard,
+} from "../../services/mock/data";
 import type { Dashboard } from "../../types";
 import { GrafanaImport } from "./GrafanaImport";
 import { DashboardGroupBrowser } from "./DashboardGroupBrowser";
@@ -136,6 +136,55 @@ export const importSchema = z.object({
             mappings: z.record(z.string(), z.string()).optional(),
             eventTime: z.string().optional(),
             peakOnly: z.boolean().optional(),
+            xAxisLabel: z.string().optional(),
+            yAxisLabel: z.string().optional(),
+            yMin: z.number().optional(),
+            yMax: z.number().optional(),
+            showGrid: z.boolean().optional(),
+            xAxisRotate: z.number().optional(),
+            palette: z
+              .enum(["Sentinel", "Ocean", "Ember", "Spectrum", "Mono"])
+              .optional(),
+            lineWidth: z.number().optional(),
+            fillOpacity: z.number().optional(),
+            showPoints: z.boolean().optional(),
+            legendPlacement: z.enum(["bottom", "right", "hidden"]).optional(),
+            showThresholds: z.boolean().optional(),
+            unitOnAxis: z.boolean().optional(),
+            overrides: z
+              .array(
+                z.object({
+                  matcher: z.string(),
+                  color: z.string().optional(),
+                  displayName: z.string().optional(),
+                  unit: z.string().optional(),
+                }),
+              )
+              .optional(),
+            transforms: z
+              .array(
+                z.object({
+                  id: z.enum([
+                    "reduce",
+                    "rate",
+                    "labelsToFields",
+                    "fieldsToLabels",
+                    "hide",
+                    "groupBy",
+                    "merge",
+                    "sortBy",
+                    "limit",
+                    "rename",
+                  ]),
+                  field: z.string().optional(),
+                  matcher: z.string().optional(),
+                  displayName: z.string().optional(),
+                  reduction: z.enum(["latest", "average", "maximum"]).optional(),
+                  descending: z.boolean().optional(),
+                  count: z.number().optional(),
+                }),
+              )
+              .optional(),
           })
           .optional(),
         migration: z
@@ -168,7 +217,6 @@ export default function Catalogue() {
     dashboardWorkspaces.find((item) => item.id === params.get("workspace")) ??
     dashboardWorkspaces[0];
   const [search, setSearch] = useState(""),
-    [folder, setFolder] = useState("All dashboards"),
     [team, setTeam] = useState("All teams"),
     [source, setSource] = useState("All data sources"),
     [grid, setGrid] = useState(false),
@@ -188,7 +236,6 @@ export default function Catalogue() {
     view === "groups" &&
     !group &&
     !search.trim() &&
-    folder === "All dashboards" &&
     team === "All teams" &&
     source === "All data sources";
   const ownerOptions = [
@@ -201,10 +248,9 @@ export default function Catalogue() {
     (d) =>
       (view !== "favorites" || store.favorites.includes(d.id)) &&
       (view !== "recent" || store.recent.includes(d.id)) &&
-      (view !== "ungrouped" || !dashboardGroup(d)) &&
+      ((view !== "user" && view !== "ungrouped") || isUserDashboard(d)) &&
       (!group || dashboardGroup(d)?.id === group.id) &&
       (!teamArea || dashboardTechnologyTeam(d) === teamArea) &&
-      (folder === "All dashboards" || d.folder === folder) &&
       (team === "All teams" || d.owner === team) &&
       (source === "All data sources" || d.source === source) &&
       `${d.title} ${d.description} ${d.tags.join(" ")}`
@@ -302,91 +348,6 @@ export default function Catalogue() {
         </div>
       )}
       <div className="catalogue-layout">
-        <Panel className="folder-panel" title="Browse dashboards">
-          <Link
-            className={
-              browseGroups || group ? "folder-button active" : "folder-button"
-            }
-            to={`/dashboards?workspace=${workspace.id}`}
-            onClick={() => {
-              setFolder("All dashboards");
-              setSearch("");
-              setTeam("All teams");
-              setSource("All data sources");
-            }}
-          >
-            <Grid2X2 size={16} /> Browse groups
-          </Link>
-          <Link
-            className={
-              view === "all" && folder === "All dashboards"
-                ? "folder-button active"
-                : "folder-button"
-            }
-            to="/dashboards?view=all"
-            onClick={() => setFolder("All dashboards")}
-          >
-            <LayoutDashboard size={16} /> All dashboards{" "}
-            <span>{store.dashboards.length}</span>
-          </Link>
-          <Link
-            className={
-              view === "ungrouped" ? "folder-button active" : "folder-button"
-            }
-            to="/dashboards?view=ungrouped"
-            onClick={() => setFolder("All dashboards")}
-          >
-            <Folder size={16} /> Ungrouped{" "}
-            <span>
-              {
-                store.dashboards.filter(
-                  (dashboard) => !dashboardGroup(dashboard),
-                ).length
-              }
-            </span>
-          </Link>
-          <Link
-            className={
-              view === "favorites" ? "folder-button active" : "folder-button"
-            }
-            to="/dashboards?view=favorites"
-          >
-            <Star size={16} /> Favourites <span>{store.favorites.length}</span>
-          </Link>
-          <Link className="folder-button" to="/dashboards?view=recent">
-            <ClockIcon /> Recently opened
-          </Link>
-          <div className="divider" />
-          <div className="eyebrow">TEAM FOLDERS</div>
-          {folders.slice(1).map((f) => (
-            <NavLinkButton
-              active={folder === f}
-              key={f}
-              onClick={() => {
-                setFolder(f);
-                navigate("/dashboards?view=all");
-              }}
-            >
-              {folder === f ? <FolderOpen size={16} /> : <Folder size={16} />}{" "}
-              {f}
-            </NavLinkButton>
-          ))}
-          <div className="divider" />
-          <Link className="folder-button" to="/dashboards?view=templates">
-            <Grid2X2 size={16} /> Dashboard templates
-          </Link>
-          <div className="folder-tip">
-            <SparkIcon />
-            <strong>A view for every team</strong>
-            <p>
-              Start with a curated template, then make it yours in Dashboard
-              Studio.
-            </p>
-            <Link to="/dashboards?view=templates">
-              Explore templates <ChevronRight size={13} />
-            </Link>
-          </div>
-        </Panel>
         <div className="catalogue-main">
           {group && (
             <nav className="group-breadcrumb" aria-label="Dashboard group path">
@@ -465,9 +426,9 @@ export default function Catalogue() {
                     ? "Recently opened"
                     : view === "templates"
                       ? "Dashboard templates"
-                      : view === "ungrouped"
-                        ? "Ungrouped dashboards"
-                        : (group?.name ?? folder)
+                      : view === "user" || view === "ungrouped"
+                        ? "User dashboards"
+                        : (group?.name ?? "All dashboards")
               }
               action={<Badge tone="purple">{list.length} dashboards</Badge>}
             >
@@ -481,7 +442,9 @@ export default function Catalogue() {
                   description={
                     group
                       ? "Create or import a dashboard here, or move one using Dashboard details."
-                      : undefined
+                      : view === "user" || view === "ungrouped"
+                        ? "Create or import a dashboard to keep it with your user dashboards."
+                        : undefined
                   }
                 />
               ) : grid ? (
@@ -558,7 +521,8 @@ export default function Catalogue() {
                               {d.title}
                             </Link>
                             <small>
-                              {dashboardGroup(d)?.name ?? "Ungrouped"} ·{" "}
+                              {isUserDashboard(d) ? "User" : "Predefined"} ·{" "}
+                              {dashboardGroup(d)?.name ?? "No group"} ·{" "}
                               {dashboardTechnologyTeam(d) ?? d.folder} ·{" "}
                               {d.panels.length} panels
                             </small>
@@ -678,7 +642,7 @@ export default function Catalogue() {
                   setEdit({ ...edit, groupId: event.target.value || null })
                 }
               >
-                <option value="">Ungrouped</option>
+                <option value="">No group</option>
                 {dashboardWorkspaces.map((workspace) => (
                   <optgroup key={workspace.id} label={workspace.name}>
                     {workspace.groups.map((group) => (
@@ -725,28 +689,4 @@ export default function Catalogue() {
       </Modal>
     </>
   );
-}
-function NavLinkButton({
-  children,
-  active,
-  onClick,
-}: {
-  children: React.ReactNode;
-  active: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      className={`folder-button ${active ? "active" : ""}`}
-      onClick={onClick}
-    >
-      {children}
-    </button>
-  );
-}
-function ClockIcon() {
-  return <Search size={16} />;
-}
-function SparkIcon() {
-  return <LayoutDashboard size={22} />;
 }

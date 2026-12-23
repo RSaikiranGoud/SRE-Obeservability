@@ -1,9 +1,6 @@
 import type { DashboardVariable } from "../../types";
 
-export const rangeSeconds = (range: string) =>
-  ({ "Last 1 hour": 3600, "Last 24 hours": 86400, "Last 7 days": 604800 })[
-    range
-  ] ?? 21600;
+export { rangeSeconds } from "../time/timeRange";
 
 export function durationSeconds(value?: string): number | undefined {
   if (!value || !/^(?:\d+(?:ms|s|m|h|d|w|y))+$/.test(value)) return undefined;

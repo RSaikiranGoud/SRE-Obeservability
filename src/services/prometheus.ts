@@ -1,4 +1,5 @@
 import type { MetricSeries } from "../types";
+import { liveStep, parseRange } from "../features/time/timeRange";
 
 export const liveMetrics = [
   {
@@ -44,15 +45,17 @@ export const liveMetrics = [
 ] as const;
 export type LiveMetric = (typeof liveMetrics)[number]["id"];
 
-const resolution: Record<string, { seconds: number; step: number }> = {
-  "Last 1 hour": { seconds: 3600, step: 30 },
-  "Last 6 hours": { seconds: 21600, step: 60 },
-  "Last 24 hours": { seconds: 86400, step: 300 },
-  "Last 7 days": { seconds: 604800, step: 900 },
-};
-
 export function liveWindow(range: string, now = Date.now()) {
-  const { seconds, step } = resolution[range] ?? resolution["Last 6 hours"];
+  const window = parseRange(range, now);
+  const seconds = Math.max(1, Math.round((window.end - window.start) / 1000));
+  const step = liveStep(seconds);
+  if (window.custom) {
+    return {
+      start: Math.floor(window.start / 1000),
+      end: Math.floor(window.end / 1000),
+      step,
+    };
+  }
   const end = Math.floor(now / 1000 / step) * step;
   return { start: end - seconds, end, step };
 }

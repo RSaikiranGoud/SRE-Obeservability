@@ -148,5 +148,5 @@ export function groupPath(groupId: string) {
   const group = dashboardGroups.find((item) => item.id === groupId);
   return group
     ? `/dashboards?workspace=${group.workspace.id}&group=${group.id}`
-    : "/dashboards?view=ungrouped";
+    : "/dashboards?view=user";
 }

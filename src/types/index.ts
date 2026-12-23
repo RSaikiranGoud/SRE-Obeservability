@@ -14,6 +14,18 @@ export interface DashboardVariable {
   sourceMappings?: Record<string, string>;
 }
 export type Reduction = "latest" | "average" | "maximum";
+export type ColorPalette =
+  | "Sentinel"
+  | "Ocean"
+  | "Ember"
+  | "Spectrum"
+  | "Mono";
+export interface PanelOverride {
+  matcher: string;
+  color?: string;
+  displayName?: string;
+  unit?: string;
+}
 export interface PanelTarget {
   id: string;
   expression: string;
@@ -22,6 +34,25 @@ export interface PanelTarget {
   hidden: boolean;
   mode: "range" | "instant" | "both";
   minStep?: string;
+}
+export interface PanelTransform {
+  id:
+    | "reduce"
+    | "rate"
+    | "labelsToFields"
+    | "fieldsToLabels"
+    | "hide"
+    | "groupBy"
+    | "merge"
+    | "sortBy"
+    | "limit"
+    | "rename";
+  field?: string;
+  matcher?: string;
+  displayName?: string;
+  reduction?: Reduction;
+  descending?: boolean;
+  count?: number;
 }
 export interface PanelDisplay {
   min?: number;
@@ -36,6 +67,21 @@ export interface PanelDisplay {
   eventTime?: string;
   peakOnly?: boolean;
   mappings?: Record<string, string>;
+  xAxisLabel?: string;
+  yAxisLabel?: string;
+  yMin?: number;
+  yMax?: number;
+  showGrid?: boolean;
+  xAxisRotate?: number;
+  palette?: ColorPalette;
+  lineWidth?: number;
+  fillOpacity?: number;
+  showPoints?: boolean;
+  legendPlacement?: "bottom" | "right" | "hidden";
+  showThresholds?: boolean;
+  unitOnAxis?: boolean;
+  overrides?: PanelOverride[];
+  transforms?: PanelTransform[];
 }
 export type Visualization =
   | "Time series"

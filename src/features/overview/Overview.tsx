@@ -3,32 +3,71 @@ import {
   Activity,
   ChevronRight,
   CircleAlert,
-  Server,
+  Radar,
   ShieldCheck,
   TrendingUp,
   ArrowUpRight,
   MoreHorizontal,
   Globe2,
   Layers3,
+  Sparkles,
 } from "lucide-react";
-import { Badge, Button, PageHeader, Panel } from "../../components/ui";
+import { Badge, PageHeader, Panel } from "../../components/ui";
 import { TelemetryChart } from "../../components/charts/TelemetryChart";
-import { Briefing } from "../../components/intelligence/Intelligence";
 import { useStore } from "../../stores/useStore";
 import { seriesFor } from "../../services/mock";
+import { anomalies, events, evidence } from "../../services/mock/data";
+
+function sparkPoints(values: Array<number | null>) {
+  const samples = values.filter((value): value is number => value !== null);
+  const step = Math.max(1, Math.floor(samples.length / 11));
+  const points = samples.filter((_, index) => index % step === 0).slice(-11);
+  const min = Math.min(...points);
+  const max = Math.max(...points);
+  const span = max - min || 1;
+  return points
+    .map((value, index) => `${index * 10},${32 - ((value - min) / span) * 26}`)
+    .join(" ");
+}
+
+function lastValue(values: Array<number | null>) {
+  return [...values].reverse().find((value) => value !== null) ?? 0;
+}
+
 export default function Overview() {
   const store = useStore(),
     navigate = useNavigate();
   const active = store.incidents.filter((i) => i.status !== "Resolved");
+  const firing = store.alerts.filter((a) => a.state === "Firing");
+  const critical = firing.filter((a) => a.severity === "Critical").length;
+  const primary = active.find((i) => i.severity === "P1") ?? active[0];
+  const health = Math.max(
+    72,
+    100 - active.filter((i) => i.severity === "P1").length * 1.1 - critical * 0.4,
+  ).toFixed(1);
+  const snapshotRange = "Last 6 hours";
+  const memory = seriesFor(
+    "node_memory_MemAvailable_bytes",
+    store.environment,
+    snapshotRange,
+  );
+  const cpu = seriesFor(
+    "node_cpu_seconds_total",
+    store.environment,
+    snapshotRange,
+  );
+  const memoryNow = lastValue(memory[0].values);
+  const cpuNow = lastValue(cpu[0].values);
+  const ioNow = lastValue(cpu[2].values);
   return (
     <>
       <PageHeader
-        eyebrow="YOUR ESTATE, AT A GLANCE"
+        eyebrow="WHAT NEEDS ATTENTION NOW"
         title="Operations command centre"
-        description="Estate health, prioritised signals and the intelligence to act with confidence."
+        description="Start here for anomalies, incidents, likely cause and the next investigation step."
         actions={
-          <Link className="btn btn-secondary" to="/dashboards">
-            <LayoutIcon /> Browse dashboards
+          <Link className="btn btn-secondary" to="/incidents/INC-2041">
+            <ArrowUpRight size={15} /> Open INC-2041
           </Link>
         }
       />
@@ -37,33 +76,65 @@ export default function Overview() {
           <ShieldCheck size={22} />
           <div>
             <strong>
-              98.4<span>/ 100</span>
+              {health}
+              <span>/ 100</span>
             </strong>
             <small>Overall estate health</small>
           </div>
         </div>
         <div className="health-summary">
-          <strong>Operational, with areas requiring attention</strong>
+          <strong>
+            {primary
+              ? `${primary.severity} · ${primary.title}`
+              : "No active incidents"}
+          </strong>
           <span>
-            {active.length} active incidents across your production estate. Most
-            services are performing within their baseline.
+            {anomalies.length} anomalies, {firing.length} firing alerts and{" "}
+            {active.length} open incidents. Simulated intelligence is marked
+            throughout.
           </span>
         </div>
-        <Link to="/incidents">
-          Review incidents <ChevronRight size={16} />
+        <Link to={primary ? `/incidents/${primary.id}` : "/incidents"}>
+          Investigate <ChevronRight size={16} />
+        </Link>
+      </div>
+      <div className="situation-strip">
+        <Link to={primary ? `/incidents/${primary.id}` : "/incidents"}>
+          <span className="eyebrow">PRIMARY INCIDENT</span>
+          <strong>{primary ? primary.id : "None"}</strong>
+          <small>
+            {primary
+              ? `${primary.status} · ${primary.owner} · since ${primary.started}`
+              : "Estate is clear"}
+          </small>
+        </Link>
+        <Link to="/copilot?view=anomalies">
+          <span className="eyebrow">ANOMALY DETECTIONS</span>
+          <strong>{String(anomalies.length).padStart(2, "0")}</strong>
+          <small>Snapshot 10:00 UTC · worker-03 and elasticsearch-0</small>
+        </Link>
+        <Link to="/incidents/INC-2041">
+          <span className="eyebrow">LEADING RCA</span>
+          <strong>Elasticsearch RSS</strong>
+          <small>Moderate confidence · correlation, not causation</small>
+        </Link>
+        <Link to="/explore?metric=container_memory_working_set_bytes">
+          <span className="eyebrow">NEXT ACTION</span>
+          <strong>Check heap limits</strong>
+          <small>Compare RSS with the 09:34 UTC baseline</small>
         </Link>
       </div>
       <div className="kpi-grid">
         {[
           {
-            label: "SERVICE AVAILABILITY",
-            value: "99.98",
-            unit: "%",
-            detail: "+0.03% vs previous period",
-            icon: Activity,
-            tone: "green",
-            path: "/dashboards/dash-13",
-            spark: [2, 4, 3, 5, 4, 6, 5, 6, 7, 6, 8],
+            label: "ANOMALIES",
+            value: String(anomalies.length).padStart(2, "0"),
+            unit: "",
+            detail: "Detected in the current scenario",
+            icon: Radar,
+            tone: "amber",
+            path: "/copilot?view=anomalies",
+            spark: sparkPoints(memory[0].values),
           },
           {
             label: "ACTIVE INCIDENTS",
@@ -73,29 +144,27 @@ export default function Overview() {
             icon: CircleAlert,
             tone: "red",
             path: "/incidents",
-            spark: [2, 2, 3, 2, 3, 4, 3, 4, 4, 4, 4],
+            spark: sparkPoints(memory[0].values),
           },
           {
             label: "ALERTS FIRING",
-            value: String(
-              store.alerts.filter((a) => a.state === "Firing").length,
-            ).padStart(2, "0"),
+            value: String(firing.length).padStart(2, "0"),
             unit: "",
-            detail: `${store.alerts.filter((a) => a.state === "Firing" && a.severity === "Critical").length} critical · correlated into incidents`,
+            detail: `${critical} critical · ${firing.filter((a) => a.incidentId).length} linked to incidents`,
             icon: Activity,
             tone: "amber",
             path: "/alerts",
-            spark: [3, 5, 3, 6, 4, 8, 5, 6, 8, 7, 9],
+            spark: sparkPoints(cpu[0].values),
           },
           {
-            label: "MONITORED TARGETS",
-            value: "1,284",
-            unit: "",
-            detail: "99.7% reporting · 4 missing samples",
-            icon: Server,
+            label: "SERVICE AVAILABILITY",
+            value: "99.98",
+            unit: "%",
+            detail: "+0.03% vs previous period",
+            icon: Activity,
             tone: "green",
-            path: "/dashboards",
-            spark: [6, 6, 6, 7, 7, 6, 7, 7, 8, 8, 8],
+            path: "/dashboards/dash-13",
+            spark: sparkPoints(cpu[0].values),
           },
         ].map((k) => (
           <button
@@ -114,9 +183,7 @@ export default function Overview() {
               </strong>
               <svg viewBox="0 0 100 35" aria-hidden="true">
                 <polyline
-                  points={k.spark
-                    .map((v, i) => `${i * 10},${35 - v * 3}`)
-                    .join(" ")}
+                  points={k.spark}
                   fill="none"
                   stroke="currentColor"
                   strokeWidth="2"
@@ -129,6 +196,146 @@ export default function Overview() {
             </div>
           </button>
         ))}
+      </div>
+      <div className="insight-grid insight-lead">
+        <Panel
+          title="Anomaly detections"
+          subtitle="Deterministic deviations from the current demonstration scenario"
+          action={
+            <Link className="text-link" to="/copilot?view=anomalies">
+              View all <ChevronRight size={13} />
+            </Link>
+          }
+        >
+          <div className="anomaly-list">
+            {anomalies.map((anomaly, index) => (
+              <Link
+                key={anomaly.id}
+                to={`/explore?metric=${encodeURIComponent(anomaly.metric)}`}
+              >
+                <div>
+                  <strong>{evidence[index]?.title ?? anomaly.metric}</strong>
+                  <small>
+                    {anomaly.resource} · {anomaly.time} UTC
+                  </small>
+                </div>
+                <Badge tone="amber">{anomaly.deviation}</Badge>
+              </Link>
+            ))}
+          </div>
+        </Panel>
+        <Panel
+          className="briefing"
+          title={
+            <>
+              <Sparkles size={16} /> Root cause analysis
+            </>
+          }
+          action={<Badge tone="purple">SIMULATED</Badge>}
+        >
+          <div className="briefing-meta">
+            <span className="pulse-dot" /> INC-2041 · 10:00 UTC
+          </div>
+          <h3>Memory pressure on worker-03</h3>
+          <p>
+            Elasticsearch container RSS rose 34% before the node crossed 90%
+            memory. Search API and catalogue latency may follow.
+          </p>
+          <div className="confidence">
+            <Badge tone="amber">Moderate confidence</Badge>
+            <span>3 evidence links</span>
+          </div>
+          <div className="divider" />
+          <span className="eyebrow">MOST LIKELY CONTRIBUTOR</span>
+          <p className="strong">
+            Container RSS increased before the memory pressure alert.
+          </p>
+          <div className="evidence-links">
+            {evidence.map((item) => (
+              <Link
+                key={item.id}
+                to={`/explore?metric=${encodeURIComponent(item.metric)}`}
+              >
+                <span>{item.id}</span>
+                {item.title}
+              </Link>
+            ))}
+          </div>
+          <p className="fine-print">
+            CPU remains in range. No OOM-kill log or deployment event has been
+            verified. Correlation is not proof of causation.
+          </p>
+          <span className="eyebrow">RECOMMENDED NEXT STEPS</span>
+          <ol className="step-list">
+            <li>Compare heap and container limits.</li>
+            <li>Inspect workload changes around 09:34 UTC.</li>
+            <li>Review OOM and garbage collection logs.</li>
+          </ol>
+          <div className="actions">
+            <Link className="btn btn-primary" to="/incidents/INC-2041">
+              Open incident RCA
+            </Link>
+            <Link className="btn btn-secondary" to="/copilot">
+              Ask Sentinel
+            </Link>
+          </div>
+        </Panel>
+      </div>
+      <div className="insight-grid">
+        <Panel
+          title="Priority incidents"
+          subtitle="Issues with the greatest operational impact"
+          action={
+            <Link className="text-link" to="/incidents">
+              View all <ChevronRight size={13} />
+            </Link>
+          }
+        >
+          <div className="anomaly-list">
+            {active.slice(0, 4).map((i) => (
+              <Link key={i.id} to={`/incidents/${i.id}`}>
+                <div>
+                  <strong>{i.title}</strong>
+                  <small>
+                    {i.id} · {i.services[0]} · {i.status} · {i.owner} · since{" "}
+                    {i.started}
+                  </small>
+                </div>
+                <Badge
+                  tone={
+                    i.severity === "P1"
+                      ? "red"
+                      : i.severity === "P2"
+                        ? "amber"
+                        : "blue"
+                  }
+                >
+                  {i.severity}
+                </Badge>
+              </Link>
+            ))}
+          </div>
+        </Panel>
+        <Panel
+          title="Situation timeline"
+          subtitle="How the worker-03 scenario unfolded"
+        >
+          <div className="timeline command-timeline">
+            {events.map((event) => (
+              <Link key={event.time} to="/incidents/INC-2041">
+                <span className="timeline-time">
+                  {event.time}
+                  <small>UTC</small>
+                </span>
+                <span className="timeline-node" />
+                <div>
+                  <strong>{event.title}</strong>
+                  <p>{event.detail}</p>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </Panel>
       </div>
       <div className="overview-grid">
         <Panel
@@ -154,15 +361,19 @@ export default function Overview() {
               <span className="legend-dot purple" />
               Memory
               <strong>
-                92.8<span>%</span>
+                {memoryNow}
+                <span>%</span>
               </strong>
-              <small className="red-text">Above baseline</small>
+              <small className={memoryNow >= 90 ? "red-text" : undefined}>
+                {memoryNow >= 90 ? "Above baseline" : "Within range"}
+              </small>
             </div>
             <div>
               <span className="legend-dot blue" />
               CPU
               <strong>
-                64.2<span>%</span>
+                {cpuNow}
+                <span>%</span>
               </strong>
               <small>Within range</small>
             </div>
@@ -170,37 +381,17 @@ export default function Overview() {
               <span className="legend-dot teal" />
               I/O saturation
               <strong>
-                34.6<span>%</span>
+                {ioNow}
+                <span>%</span>
               </strong>
               <small>Within range</small>
             </div>
           </div>
           <TelemetryChart
             series={[
-              {
-                ...seriesFor(
-                  "node_memory_MemAvailable_bytes",
-                  store.environment,
-                  store.range,
-                )[0],
-                name: "Memory",
-              },
-              {
-                ...seriesFor(
-                  "node_cpu_seconds_total",
-                  store.environment,
-                  store.range,
-                )[0],
-                name: "CPU",
-              },
-              {
-                ...seriesFor(
-                  "node_cpu_seconds_total",
-                  store.environment,
-                  store.range,
-                )[2],
-                name: "I/O saturation",
-              },
+              { ...memory[0], name: "Memory" },
+              { ...cpu[0], name: "CPU" },
+              { ...cpu[2], name: "I/O saturation" },
             ]}
             query="node_memory_MemAvailable_bytes"
             type="Area chart"
@@ -215,101 +406,37 @@ export default function Overview() {
             </Link>
           </div>
         </Panel>
-        <Briefing />
         <Panel
-          title="Priority incidents"
-          subtitle="Issues with the greatest operational impact"
+          title="Firing alerts"
+          subtitle="Open signals, with incident links where correlated"
           action={
-            <Link className="text-link" to="/incidents">
-              View all <ChevronRight size={13} />
+            <Link className="text-link" to="/alerts">
+              Alert centre <ChevronRight size={13} />
             </Link>
           }
         >
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Severity</th>
-                  <th>Incident / affected resource</th>
-                  <th>Status</th>
-                  <th>Owner</th>
-                  <th />
-                </tr>
-              </thead>
-              <tbody>
-                {active.slice(0, 3).map((i) => (
-                  <tr key={i.id}>
-                    <td>
-                      <Badge
-                        tone={
-                          i.severity === "P1"
-                            ? "red"
-                            : i.severity === "P2"
-                              ? "amber"
-                              : "blue"
-                        }
-                      >
-                        {i.severity}
-                      </Badge>
-                    </td>
-                    <td>
-                      <Link className="table-title" to={`/incidents/${i.id}`}>
-                        {i.title}
-                      </Link>
-                      <small>
-                        {i.id} · {i.services[0]} · EU-West
-                      </small>
-                    </td>
-                    <td>
-                      <span className="status-label">
-                        <span className="status-dot amber" />
-                        {i.status}
-                      </span>
-                      <small>Since {i.started}</small>
-                    </td>
-                    <td>
-                      <span className="small-avatar">
-                        {i.owner
-                          .split(" ")
-                          .map((n) => n[0])
-                          .join("")
-                          .slice(0, 2)}
-                      </span>
-                    </td>
-                    <td>
-                      <Link
-                        to={`/incidents/${i.id}`}
-                        aria-label={`Investigate ${i.id}`}
-                      >
-                        <ChevronRight size={16} />
-                      </Link>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <div className="mini-metrics">
-            <Link to="/incidents">
-              <span>Mean time to acknowledge</span>
-              <strong>
-                3m 24s <span className="green-text">−18%</span>
-              </strong>
-            </Link>
-            <Link to="/incidents?view=history">
-              <span>Mean time to resolve</span>
-              <strong>
-                24m 12s <span className="green-text">−12%</span>
-              </strong>
-            </Link>
-            <Link to="/copilot?view=anomalies">
-              <span>Recent anomalies</span>
-              <strong>
-                03 <span className="muted">last 6h</span>
-              </strong>
-            </Link>
+          <div className="anomaly-list">
+            {firing.slice(0, 5).map((alert) => (
+              <Link
+                key={alert.id}
+                to={alert.incidentId ? `/incidents/${alert.incidentId}` : "/alerts"}
+              >
+                <div>
+                  <strong>{alert.name}</strong>
+                  <small>
+                    {alert.resource} · {alert.value} · {alert.firstSeen}
+                    {alert.incidentId ? ` · ${alert.incidentId}` : ""}
+                  </small>
+                </div>
+                <Badge tone={alert.severity === "Critical" ? "red" : "amber"}>
+                  {alert.severity}
+                </Badge>
+              </Link>
+            ))}
           </div>
         </Panel>
+      </div>
+      <div className="overview-grid">
         <Panel
           title="Service health"
           action={<Badge tone="green">97.9% healthy</Badge>}
@@ -343,8 +470,6 @@ export default function Overview() {
             </Link>
           </div>
         </Panel>
-      </div>
-      <div className="bottom-grid">
         <Panel title="Regional health" action={<Globe2 size={16} />}>
           <div className="region-grid">
             {[
@@ -362,12 +487,14 @@ export default function Overview() {
             ))}
           </div>
         </Panel>
+      </div>
+      <div className="bottom-grid">
         <Panel title="Resource availability" action={<Layers3 size={16} />}>
           <div className="resource-matrix">
             {Array.from({ length: 48 }, (_, i) => (
               <Link
                 key={i}
-                to={`/dashboards/dash-${(i % 14) + 1}`}
+                to={`/dashboards/dash-${(i % 23) + 1}`}
                 className={
                   i === 17 ? "critical" : i === 24 || i === 38 ? "warning" : ""
                 }
@@ -380,10 +507,16 @@ export default function Overview() {
             Grouped production targets · click to inspect a dashboard
           </p>
         </Panel>
+        <Panel title="Investigation shortcuts">
+          <div className="shortcut-list">
+            <Link to="/incidents/INC-2041">Open INC-2041 investigation</Link>
+            <Link to="/copilot?view=anomalies">Review anomaly intelligence</Link>
+            <Link to="/dashboards/dash-1">Kubernetes Operations dashboard</Link>
+            <Link to="/explore">Query fleet metrics</Link>
+            <Link to="/alerts">Acknowledge firing alerts</Link>
+          </div>
+        </Panel>
       </div>
     </>
   );
-}
-function LayoutIcon() {
-  return <ArrowUpRight size={15} />;
 }

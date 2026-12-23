@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   Link,
   useNavigate,
@@ -7,10 +7,13 @@ import {
 } from "react-router-dom";
 import GridLayout, { WidthProvider, type Layout } from "react-grid-layout";
 import {
-  Copy,
+  ArrowLeft,
   Download,
   GripVertical,
+  House,
   Maximize2,
+  Moon,
+  MoreVertical,
   Pencil,
   Plus,
   Redo2,
@@ -18,9 +21,8 @@ import {
   Share2,
   Sparkles,
   Star,
-  Trash2,
+  Sun,
   Undo2,
-  X,
   Eye,
 } from "lucide-react";
 import {
@@ -28,34 +30,138 @@ import {
   Button,
   Empty,
   Modal,
-  PageHeader,
   Panel,
   Select,
+  TimeRangeSelect,
 } from "../../components/ui";
 import {
   dashboardLink,
   PanelVisual,
-  reductions,
   usePanelData,
 } from "../../components/dashboards/PanelVisual";
 import { useStore } from "../../stores/useStore";
 import { VariableSelect } from "../../components/dashboards/VariableSelect";
-import {
-  defaultQuery,
-  makePanel,
-  visualizations,
-} from "../../services/mock/data";
+import { defaultQuery, makePanel } from "../../services/mock/data";
 import { csv, download, uid } from "../../utils/export";
 import type {
   Dashboard,
   DashboardPanel,
+  DashboardVariable,
   PanelDisplay,
-  Reduction,
   Visualization,
 } from "../../types";
 import { dashboardGroup, dashboardGroups, groupPath } from "./dashboardGroups";
+import { isKnownRange } from "../time/timeRange";
+import {
+  PanelDesign,
+  PanelEditorOverlay,
+  QueryDock,
+} from "./PanelEditor";
 
 const ResponsiveGrid = WidthProvider(GridLayout);
+const starterVariables: DashboardVariable[] = [
+  {
+    name: "Cluster",
+    values: ["All", "prod-eu-01", "prod-eu-02"],
+    selected: ["All"],
+    includeAll: true,
+  },
+  {
+    name: "Namespace",
+    values: ["All", "production", "search"],
+    selected: ["All"],
+    includeAll: true,
+  },
+];
+function useDetailsMenu() {
+  const root = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    const details = root.current;
+    if (!details) return;
+    const close = (event: PointerEvent) => {
+      if (details.open && !details.contains(event.target as Node))
+        details.open = false;
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") details.open = false;
+    };
+    const onToggle = () => {
+      if (!details.open) return;
+      document
+        .querySelectorAll<HTMLDetailsElement>(
+          "details.panel-menu[open], details.variable-select[open]",
+        )
+        .forEach((node) => {
+          if (node !== details) node.open = false;
+        });
+    };
+    document.addEventListener("pointerdown", close);
+    document.addEventListener("keydown", onKey);
+    details.addEventListener("toggle", onToggle);
+    return () => {
+      document.removeEventListener("pointerdown", close);
+      document.removeEventListener("keydown", onKey);
+      details.removeEventListener("toggle", onToggle);
+    };
+  }, []);
+  return root;
+}
+function PanelMenu({
+  title,
+  children,
+}: {
+  title: string;
+  children: ReactNode;
+}) {
+  const root = useDetailsMenu();
+  return (
+    <details className="panel-menu" ref={root}>
+      <summary aria-label={`Panel menu ${title}`}>
+        <MoreVertical size={14} />
+      </summary>
+      <div
+        className="panel-menu-options"
+        onClick={() => {
+          if (root.current) root.current.open = false;
+        }}
+      >
+        {children}
+      </div>
+    </details>
+  );
+}
+function LinksMenu({ links }: { links: string[] }) {
+  const root = useDetailsMenu();
+  return (
+    <details className="variable-select dashboard-links" ref={root}>
+      <summary aria-label="Dashboard links">
+        <span>Links</span>
+        <strong>{links.length}</strong>
+      </summary>
+      <div
+        className="variable-options"
+        onClick={() => {
+          if (root.current) root.current.open = false;
+        }}
+      >
+        {links.map((href) => (
+          <Link key={href} to={href}>
+            {canvasLinkLabel(href)}
+          </Link>
+        ))}
+      </div>
+    </details>
+  );
+}
+function canvasLinkLabel(href: string) {
+  const path = href.split(/[?#]/)[0] ?? href;
+  if (path.startsWith("/incidents/"))
+    return `Incident ${path.slice("/incidents/".length)}`;
+  if (path.startsWith("/explore")) return "Metrics explorer";
+  if (path.startsWith("/alerts")) return "Alerts";
+  if (path.startsWith("/overview")) return "Command centre";
+  return path;
+}
 export default function DashboardWorkspace({
   editing = false,
 }: {
@@ -70,7 +176,12 @@ export default function DashboardWorkspace({
     existing
       ? {
           ...existing,
-          variables: existing.variables.map((variable) => {
+          variables: (existing.variables.length
+            ? existing.variables
+            : editing
+              ? starterVariables
+              : []
+          ).map((variable) => {
             const fromLink = params
               .getAll(`var-${variable.name}`)
               .filter((value) => variable.values.includes(value));
@@ -94,7 +205,7 @@ export default function DashboardWorkspace({
           status: "Healthy",
           modified: "01 Dec 2026",
           panels: [makePanel("p-1")],
-          variables: [],
+          variables: starterVariables,
           groupId: dashboardGroups.find(
             (group) => group.id === params.get("group"),
           )?.id,
@@ -107,7 +218,9 @@ export default function DashboardWorkspace({
     [future, setFuture] = useState<Dashboard[]>([]),
     [notice, setNotice] = useState(""),
     [aiSuggestion, setAiSuggestion] = useState(false),
-    [queryResult, setQueryResult] = useState("");
+    [queryResult, setQueryResult] = useState(""),
+    [editorOpen, setEditorOpen] = useState(false),
+    [focusQuery, setFocusQuery] = useState(false);
   const isEdit = editing && !preview;
   const active = draft.panels.find((p) => p.id === selected);
   const group = dashboardGroup(draft);
@@ -119,16 +232,23 @@ export default function DashboardWorkspace({
         ?.collapsed,
   );
   function updateDisplay(patch: PanelDisplay) {
-    if (active) updatePanel({ display: { ...active.display, ...patch } });
+    setPast((history) => [...history.slice(-29), draft]);
+    setFuture([]);
+    setDraft((current) => ({
+      ...current,
+      panels: current.panels.map((panel) =>
+        panel.id === selected
+          ? { ...panel, display: { ...panel.display, ...patch } }
+          : panel,
+      ),
+    }));
   }
   useEffect(() => {
     if (existing) store.visit(existing.id);
     const range = params.get("range");
     if (
       range &&
-      ["Last 1 hour", "Last 6 hours", "Last 24 hours", "Last 7 days"].includes(
-        range,
-      )
+      isKnownRange(range)
     )
       store.set({ range });
   }, [id]);
@@ -138,12 +258,14 @@ export default function DashboardWorkspace({
     setDraft(next);
   }
   function updatePanel(patch: Partial<DashboardPanel>) {
-    change({
-      ...draft,
-      panels: draft.panels.map((p) =>
-        p.id === selected ? { ...p, ...patch } : p,
+    setPast((history) => [...history.slice(-29), draft]);
+    setFuture([]);
+    setDraft((current) => ({
+      ...current,
+      panels: current.panels.map((panel) =>
+        panel.id === selected ? { ...panel, ...patch } : panel,
       ),
-    });
+    }));
   }
   function undo() {
     const prev = past[past.length - 1];
@@ -193,126 +315,167 @@ export default function DashboardWorkspace({
   }
   if (!existing && id !== "new")
     return (
-      <Empty
-        title="Dashboard not found"
-        description="Return to the catalogue to choose an available dashboard."
-      />
+      <div className="dashboard-workspace">
+        <div className="dashboard-chrome-bar">
+          <Link className="btn btn-secondary" to="/dashboards">
+            <ArrowLeft size={15} /> Back
+          </Link>
+          <Link className="btn btn-secondary" to="/overview">
+            <House size={15} /> Home
+          </Link>
+        </div>
+        <Empty
+          title="Dashboard not found"
+          description="Return to the catalogue to choose an available dashboard."
+        />
+      </div>
     );
+  const backTo = group ? groupPath(group.id) : "/dashboards";
+  const dashboardLinks = [
+    ...new Set(
+      draft.panels
+        .map((panel) => dashboardLink(panel.link, store.range, draft.variables))
+        .filter((href): href is string => Boolean(href)),
+    ),
+  ];
   return (
     <div className="dashboard-workspace">
-      {group && (
-        <nav className="group-breadcrumb" aria-label="Dashboard group path">
-          <Link to={`/dashboards?workspace=${group.workspace.id}`}>
-            {group.workspace.name}
+      <div className="dashboard-chrome">
+        <div className="dashboard-chrome-bar">
+          <Link className="btn btn-secondary" to={backTo}>
+            <ArrowLeft size={15} /> Back
           </Link>
-          <span aria-hidden="true">/</span>
-          <Link to={groupPath(group.id)}>{group.name}</Link>
-        </nav>
-      )}
-      <PageHeader
-        eyebrow={editing ? "DASHBOARD STUDIO" : "DASHBOARD WORKSPACE"}
-        title={editing ? "Dashboard Studio" : draft.title}
-        description={
-          editing
-            ? "Build a clear operational story. Arrange panels, refine queries and save your view."
-            : draft.description
-        }
-        actions={
-          editing ? (
-            <>
-              <Button
-                aria-label="Undo dashboard change"
-                disabled={!past.length}
-                onClick={undo}
-              >
-                <Undo2 size={16} />
-              </Button>
-              <Button
-                aria-label="Redo dashboard change"
-                disabled={!future.length}
-                onClick={redo}
-              >
-                <Redo2 size={16} />
-              </Button>
-              <Button onClick={() => setPreview(!preview)}>
-                <Eye size={15} />
-                {preview ? "Back to editor" : "Preview"}
-              </Button>
-              <Button
-                onClick={() =>
-                  navigate(
-                    existing ? `/dashboards/${existing.id}` : "/dashboards",
-                  )
-                }
-              >
-                Cancel
-              </Button>
-              <Button variant="default" onClick={save}>
-                <Save size={15} /> Save dashboard
-              </Button>
-            </>
-          ) : (
-            <>
-              <Button
-                aria-label="Favourite dashboard"
-                onClick={() => store.favorite(draft.id)}
-              >
-                <Star
-                  size={16}
-                  className={
-                    store.favorites.includes(draft.id) ? "starred" : ""
-                  }
-                />
-              </Button>
-              <Button
-                onClick={() => {
-                  void navigator.clipboard
-                    ?.writeText(location.href)
-                    .then(() =>
-                      setNotice(
-                        "Dashboard link copied. This link opens your local demo workspace.",
-                      ),
+          <Link className="btn btn-secondary" to="/overview">
+            <House size={15} /> Home
+          </Link>
+          <h1>{editing ? draft.title || "Dashboard Studio" : draft.title}</h1>
+          {editing && <Badge tone="purple">Studio</Badge>}
+          <div className="dashboard-chrome-actions">
+            <Button
+              variant="ghost"
+              aria-label="Toggle theme"
+              title="Toggle light and dark theme"
+              onClick={() =>
+                store.set({ theme: store.theme === "light" ? "dark" : "light" })
+              }
+            >
+              {store.theme === "light" ? <Moon size={17} /> : <Sun size={17} />}
+            </Button>
+            {editing ? (
+              <>
+                <Button
+                  aria-label="Undo dashboard change"
+                  disabled={!past.length}
+                  onClick={undo}
+                >
+                  <Undo2 size={16} />
+                </Button>
+                <Button
+                  aria-label="Redo dashboard change"
+                  disabled={!future.length}
+                  onClick={redo}
+                >
+                  <Redo2 size={16} />
+                </Button>
+                <Button onClick={() => setPreview(!preview)}>
+                  <Eye size={15} />
+                  {preview ? "Back to editor" : "Preview"}
+                </Button>
+                <Button
+                  onClick={() =>
+                    navigate(
+                      existing ? `/dashboards/${existing.id}` : "/dashboards",
                     )
-                    .catch(() => setNotice(location.href));
-                }}
-              >
-                <Share2 size={15} /> Share
-              </Button>
-              <Button
-                onClick={() =>
-                  download(
-                    `${draft.title}.json`,
-                    JSON.stringify(draft, null, 2),
-                  )
-                }
-              >
-                <Download size={15} /> Export
-              </Button>
-              <Button
-                aria-label="Full screen dashboard"
-                onClick={() => {
-                  if (document.fullscreenElement)
-                    void document.exitFullscreen();
-                  else
-                    void document.documentElement
-                      .requestFullscreen()
-                      .catch(() =>
-                        setNotice("Fullscreen is unavailable in this browser."),
-                      );
-                }}
-              >
-                <Maximize2 size={15} />
-              </Button>
-              <Link
-                className="btn btn-primary"
-                to={`/dashboards/${draft.id}/edit`}
-              >
-                <Pencil size={15} /> Edit dashboard
-              </Link>
-            </>
-          )
-        }
-      />
+                  }
+                >
+                  Cancel
+                </Button>
+                <Button variant="default" onClick={save}>
+                  <Save size={15} /> Save dashboard
+                </Button>
+              </>
+            ) : (
+              <>
+                <Button
+                  aria-label="Favourite dashboard"
+                  onClick={() => store.favorite(draft.id)}
+                >
+                  <Star
+                    size={16}
+                    className={
+                      store.favorites.includes(draft.id) ? "starred" : ""
+                    }
+                  />
+                </Button>
+                <Button
+                  onClick={() => {
+                    void navigator.clipboard
+                      ?.writeText(location.href)
+                      .then(() =>
+                        setNotice(
+                          "Dashboard link copied. This link opens your local demo workspace.",
+                        ),
+                      )
+                      .catch(() => setNotice(location.href));
+                  }}
+                >
+                  <Share2 size={15} /> Share
+                </Button>
+                <Button
+                  onClick={() =>
+                    download(
+                      `${draft.title}.json`,
+                      JSON.stringify(draft, null, 2),
+                    )
+                  }
+                >
+                  <Download size={15} /> Export
+                </Button>
+                <Button
+                  aria-label="Full screen dashboard"
+                  onClick={() => {
+                    if (document.fullscreenElement)
+                      void document.exitFullscreen();
+                    else
+                      void document.documentElement
+                        .requestFullscreen()
+                        .catch(() =>
+                          setNotice(
+                            "Fullscreen is unavailable in this browser.",
+                          ),
+                        );
+                  }}
+                >
+                  <Maximize2 size={15} />
+                </Button>
+                <Link
+                  className="btn btn-primary"
+                  to={`/dashboards/${draft.id}/edit`}
+                >
+                  <Pencil size={15} /> Edit dashboard
+                </Link>
+              </>
+            )}
+            <Button
+              className={store.aiOpen ? "ai-toggle active" : "ai-toggle"}
+              aria-pressed={store.aiOpen}
+              onClick={() => store.set({ aiOpen: !store.aiOpen })}
+            >
+              <Sparkles size={15} /> AI Mode{" "}
+              <span className="toggle-indicator" />
+            </Button>
+            <Select
+              label="Auto refresh"
+              value={store.refresh}
+              onChange={(refresh) => store.set({ refresh })}
+              options={["Paused", "10s", "30s", "1m"]}
+            />
+            <TimeRangeSelect
+              value={store.range}
+              onChange={(range) => store.set({ range })}
+            />
+          </div>
+        </div>
       {notice && (
         <div className="notice" role="status">
           {notice}
@@ -338,23 +501,7 @@ export default function DashboardWorkspace({
           onChange={(source) => change({ ...draft, source })}
           options={["Prometheus / prod", "Thanos"]}
         />
-        {(draft.variables.length
-          ? draft.variables
-          : [
-              {
-                name: "Cluster",
-                values: ["All", "prod-eu-01", "prod-eu-02"],
-                selected: ["All"],
-                includeAll: true,
-              },
-              {
-                name: "Namespace",
-                values: ["All", "production", "search"],
-                selected: ["All"],
-                includeAll: true,
-              },
-            ]
-        ).map((v) => (
+        {(draft.variables.length ? draft.variables : starterVariables).map((v) => (
           <VariableSelect
             key={v.name}
             variable={v}
@@ -378,6 +525,7 @@ export default function DashboardWorkspace({
             }}
           />
         ))}
+        {dashboardLinks.length > 0 && <LinksMenu links={dashboardLinks} />}
         {editing && (
           <>
             <Button
@@ -436,6 +584,80 @@ export default function DashboardWorkspace({
           </>
         )}
       </div>
+      {isEdit && (
+        <div className="variable-editor">
+          <strong>Edit variables</strong>
+          {draft.variables.length === 0 && (
+            <span className="muted">Add a variable to filter this dashboard.</span>
+          )}
+          {draft.variables.map((variable, index) => (
+            <div className="variable-editor-row" key={`${index}-${variable.name}`}>
+              <input
+                aria-label={`Variable ${index + 1} name`}
+                value={variable.name}
+                onChange={(e) => {
+                  const name = e.target.value;
+                  setPast((history) => [...history.slice(-29), draft]);
+                  setFuture([]);
+                  setDraft((current) => ({
+                    ...current,
+                    variables: current.variables.map((item, itemIndex) =>
+                      itemIndex === index ? { ...item, name } : item,
+                    ),
+                  }));
+                }}
+              />
+              <input
+                aria-label={`Variable ${variable.name} values`}
+                defaultValue={variable.values.join(", ")}
+                onChange={(e) => {
+                  const values = e.target.value
+                    .split(",")
+                    .map((value) => value.trim())
+                    .filter(Boolean);
+                  setPast((history) => [...history.slice(-29), draft]);
+                  setFuture([]);
+                  setDraft((current) => ({
+                    ...current,
+                    variables: current.variables.map((item, itemIndex) => {
+                      if (itemIndex !== index) return item;
+                      const selected = item.selected.filter((value) =>
+                        values.includes(value),
+                      );
+                      return {
+                        ...item,
+                        values,
+                        selected: selected.length
+                          ? selected
+                          : values.includes("All")
+                            ? ["All"]
+                            : values.slice(0, 1),
+                        includeAll: values.includes("All"),
+                      };
+                    }),
+                  }));
+                }}
+              />
+              <Button
+                aria-label={`Remove variable ${variable.name}`}
+                onClick={() => {
+                  setPast((history) => [...history.slice(-29), draft]);
+                  setFuture([]);
+                  setDraft((current) => ({
+                    ...current,
+                    variables: current.variables.filter(
+                      (_, itemIndex) => itemIndex !== index,
+                    ),
+                  }));
+                }}
+              >
+                Remove
+              </Button>
+            </div>
+          ))}
+        </div>
+      )}
+      </div>
       {(draft.id === "dash-1" || draft.id === "dash-5") && (
         <div className="insight-strip">
           <Sparkles size={16} />
@@ -452,6 +674,7 @@ export default function DashboardWorkspace({
         </div>
       )}
       <div className={`studio-layout ${isEdit ? "editing" : ""}`}>
+        <div className="studio-main">
         <div className="grid-workspace">
           {draft.panels.length === 0 && (
             <Empty
@@ -462,8 +685,8 @@ export default function DashboardWorkspace({
           <ResponsiveGrid
             className="dashboard-canvas"
             cols={12}
-            rowHeight={65}
-            margin={[14, 14]}
+            rowHeight={76}
+            margin={[8, 8]}
             containerPadding={[0, 0]}
             isDraggable={isEdit}
             isResizable={isEdit}
@@ -526,14 +749,6 @@ export default function DashboardWorkspace({
                       <>
                         <Button
                           variant="ghost"
-                          title="Inspect data"
-                          aria-label={`Inspect ${p.title}`}
-                          onClick={() => setInspect({ panel: p, mode: "data" })}
-                        >
-                          <Eye size={14} />
-                        </Button>
-                        <Button
-                          variant="ghost"
                           title="Expand panel"
                           aria-label={`Expand ${p.title}`}
                           onClick={() =>
@@ -542,39 +757,105 @@ export default function DashboardWorkspace({
                         >
                           <Maximize2 size={14} />
                         </Button>
-                      </>
-                    )}
-                    {isEdit && (
-                      <>
-                        <Button
-                          variant="ghost"
-                          title="Duplicate panel"
-                          aria-label={`Duplicate panel ${p.title}`}
-                          onClick={() =>
-                            change({
-                              ...draft,
-                              panels: [
-                                ...draft.panels,
-                                { ...p, id: uid("panel"), y: p.y + p.h },
-                              ],
-                            })
-                          }
-                        >
-                          <Copy size={14} />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          title="Remove panel"
-                          aria-label={`Remove panel ${p.title}`}
-                          onClick={() =>
-                            change({
-                              ...draft,
-                              panels: draft.panels.filter((x) => x.id !== p.id),
-                            })
-                          }
-                        >
-                          <Trash2 size={14} />
-                        </Button>
+                        <PanelMenu title={p.title}>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setInspect({ panel: p, mode: "data" })
+                            }
+                          >
+                            Inspect data
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setInspect({ panel: p, mode: "query" })
+                            }
+                          >
+                            Inspect query
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSelected(p.id);
+                              store.set({ aiOpen: true });
+                            }}
+                          >
+                            Ask AI
+                          </button>
+                          {dashboardLink(
+                            p.link,
+                            store.range,
+                            draft.variables,
+                          ) && (
+                            <Link
+                              to={dashboardLink(
+                                p.link,
+                                store.range,
+                                draft.variables,
+                              )}
+                            >
+                              Explore
+                            </Link>
+                          )}
+                          {isEdit ? (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setSelected(p.id);
+                                  setFocusQuery(true);
+                                }}
+                              >
+                                Query
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setSelected(p.id);
+                                  setEditorOpen(true);
+                                }}
+                              >
+                                Edit
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  change({
+                                    ...draft,
+                                    panels: [
+                                      ...draft.panels,
+                                      {
+                                        ...p,
+                                        id: uid("panel"),
+                                        y: p.y + p.h,
+                                      },
+                                    ],
+                                  })
+                                }
+                              >
+                                Duplicate
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  change({
+                                    ...draft,
+                                    panels: draft.panels.filter(
+                                      (x) => x.id !== p.id,
+                                    ),
+                                  })
+                                }
+                              >
+                                Remove
+                              </button>
+                            </>
+                          ) : (
+                            <Link to={`/dashboards/${draft.id}/edit`}>
+                              Edit
+                            </Link>
+                          )}
+                        </PanelMenu>
                       </>
                     )}
                   </div>
@@ -582,447 +863,54 @@ export default function DashboardWorkspace({
                 {!p.migration?.row && (
                   <PanelVisual panel={p} variables={draft.variables} />
                 )}
-                {!p.migration?.row && (
-                  <div className="panel-bottom">
-                    <button
-                      onClick={() => setInspect({ panel: p, mode: "query" })}
-                    >
-                      Inspect query
-                    </button>
-                    <button
-                      onClick={() => {
-                        setSelected(p.id);
-                        store.set({ aiOpen: true });
-                      }}
-                    >
-                      Ask AI
-                    </button>
-                    {dashboardLink(p.link, store.range, draft.variables) && (
-                      <Link
-                        to={dashboardLink(p.link, store.range, draft.variables)}
-                      >
-                        Explore
-                      </Link>
-                    )}
-                  </div>
-                )}
               </div>
             ))}
           </ResponsiveGrid>
         </div>
-        {isEdit && (
+        {isEdit && !editorOpen && (
+          <QueryDock
+            panel={active}
+            sources={store.sources.map((source) => source.name)}
+            queryResult={queryResult}
+            onQueryResult={setQueryResult}
+            onChange={updatePanel}
+            onEdit={() => setEditorOpen(true)}
+            focusQuery={focusQuery}
+          />
+        )}
+        </div>
+        {isEdit && !editorOpen && (
           <Panel
             className="panel-config"
-            title="Panel configuration"
+            title="Design"
             action={<Badge tone="purple">LIVE PREVIEW</Badge>}
           >
             {active ? (
-              <>
-                <label>
-                  Panel title
-                  <input
-                    value={active.title}
-                    onChange={(e) => updatePanel({ title: e.target.value })}
-                  />
-                </label>
-                <label>
-                  Description
-                  <textarea
-                    value={active.description}
-                    onChange={(e) =>
-                      updatePanel({ description: e.target.value })
-                    }
-                  />
-                </label>
-                <label>
-                  Visualisation
-                  <Select
-                    label="Visualization type"
-                    value={active.visualization}
-                    onChange={(visualization) =>
-                      updatePanel({
-                        visualization: visualization as Visualization,
-                      })
-                    }
-                    options={visualizations}
-                  />
-                </label>
-                <label>
-                  Data source
-                  <Select
-                    label="Panel source"
-                    value={active.source}
-                    onChange={(source) => updatePanel({ source })}
-                    options={["Prometheus / prod", "Thanos"]}
-                  />
-                </label>
-                <div className="divider" />
-                {active.fixture ? (
-                  <div className="form-stack">
-                    <p>This panel uses a bundled demo fixture.</p>
-                    <Button
-                      onClick={() =>
-                        updatePanel({
-                          fixture: undefined,
-                          query: active.query || defaultQuery,
-                        })
-                      }
-                    >
-                      Switch to PromQL
-                    </Button>
-                  </div>
-                ) : active.targets ? (
-                  <div className="form-stack">
-                    <h3>Grafana query targets</h3>
-                    {active.targets.map((target, index) => (
-                      <div key={index}>
-                        <label>
-                          PromQL {target.id}
-                          <textarea
-                            className="code-input"
-                            value={target.expression}
-                            onChange={(event) => {
-                              const targets = active.targets!.map((item, i) =>
-                                i === index
-                                  ? { ...item, expression: event.target.value }
-                                  : item,
-                              );
-                              updatePanel({
-                                targets,
-                                query: targets[0]?.expression ?? "",
-                              });
-                            }}
-                          />
-                        </label>
-                        <label>
-                          Source for {target.id}
-                          <Select
-                            label={`Source for ${target.id}`}
-                            value={target.source}
-                            options={[
-                              ...new Set([
-                                target.source,
-                                ...store.sources.map((source) => source.name),
-                              ]),
-                            ]}
-                            onChange={(source) =>
-                              updatePanel({
-                                targets: active.targets!.map((item, i) =>
-                                  i === index ? { ...item, source } : item,
-                                ),
-                              })
-                            }
-                          />
-                        </label>
-                        <label>
-                          Alias for {target.id}
-                          <input
-                            value={target.alias}
-                            onChange={(event) =>
-                              updatePanel({
-                                targets: active.targets!.map((item, i) =>
-                                  i === index
-                                    ? { ...item, alias: event.target.value }
-                                    : item,
-                                ),
-                              })
-                            }
-                          />
-                        </label>
-                        <label>
-                          Mode for {target.id}
-                          <Select
-                            label={`Mode for ${target.id}`}
-                            value={target.mode}
-                            options={["range", "instant", "both"]}
-                            onChange={(mode) =>
-                              updatePanel({
-                                targets: active.targets!.map((item, i) =>
-                                  i === index
-                                    ? {
-                                        ...item,
-                                        mode: mode as typeof target.mode,
-                                      }
-                                    : item,
-                                ),
-                              })
-                            }
-                          />
-                        </label>
-                        <label className="checkbox-label">
-                          <input
-                            type="checkbox"
-                            checked={target.hidden}
-                            onChange={(event) =>
-                              updatePanel({
-                                targets: active.targets!.map((item, i) =>
-                                  i === index
-                                    ? { ...item, hidden: event.target.checked }
-                                    : item,
-                                ),
-                              })
-                            }
-                          />{" "}
-                          Hide {target.id}
-                        </label>
-                      </div>
-                    ))}
-                    {!active.targets.length && (
-                      <Button
-                        onClick={() =>
-                          updatePanel({
-                            targets: [
-                              {
-                                id: "A",
-                                expression: "",
-                                alias: "",
-                                source: store.sources[0]?.name ?? "",
-                                mode: "range",
-                                hidden: false,
-                              },
-                            ],
-                          })
-                        }
-                      >
-                        Add PromQL target
-                      </Button>
-                    )}
-                  </div>
-                ) : (
-                  <>
-                    <h3>
-                      Query A <Badge>PromQL</Badge>
-                    </h3>
-                    <textarea
-                      className="code-input"
-                      aria-label="Panel query"
-                      rows={4}
-                      value={active.query}
-                      onChange={(e) => updatePanel({ query: e.target.value })}
-                    />
-                    <Button
-                      onClick={() =>
-                        setQueryResult(
-                          active.query.trim()
-                            ? "Demo query complete · 3 series · 30s resolution"
-                            : "Enter a query first.",
-                        )
-                      }
-                    >
-                      Run query
-                    </Button>
-                    {queryResult && <small role="status">{queryResult}</small>}
-                  </>
-                )}
-                <div className="divider" />
-                <h3>Display settings</h3>
-                <div className="form-two">
-                  <label>
-                    Units
-                    <input
-                      aria-label="Units"
-                      value={active.unit}
-                      onChange={(event) =>
-                        updatePanel({ unit: event.target.value })
-                      }
-                    />
-                  </label>
-                  <label>
-                    Decimals
-                    <input
-                      type="number"
-                      min={0}
-                      max={5}
-                      value={active.decimals}
-                      onChange={(e) =>
-                        updatePanel({ decimals: Number(e.target.value) })
-                      }
-                    />
-                  </label>
-                </div>
-                {[
-                  "Stat",
-                  "Gauge",
-                  "Bar gauge",
-                  "Bar chart",
-                  "Table",
-                  "Pie",
-                  "Donut",
-                ].includes(active.visualization) && (
-                  <label>
-                    Series reduction
-                    <Select
-                      label="Series reduction"
-                      value={reductions[active.display?.reduction ?? "latest"]}
-                      options={Object.values(reductions)}
-                      onChange={(label) =>
-                        updateDisplay({
-                          reduction: (
-                            Object.keys(reductions) as Reduction[]
-                          ).find((key) => reductions[key] === label),
-                        })
-                      }
-                    />
-                  </label>
-                )}
-                {["Gauge", "Bar gauge", "Bar chart"].includes(
-                  active.visualization,
-                ) && (
-                  <div className="form-two">
-                    <label>
-                      Minimum
-                      <input
-                        type="number"
-                        value={active.display?.min ?? 0}
-                        onChange={(event) =>
-                          updateDisplay({ min: Number(event.target.value) })
-                        }
-                      />
-                    </label>
-                    <label>
-                      Maximum
-                      <input
-                        type="number"
-                        value={active.display?.max ?? 100}
-                        onChange={(event) =>
-                          updateDisplay({ max: Number(event.target.value) })
-                        }
-                      />
-                    </label>
-                    <label>
-                      Warning threshold
-                      <input
-                        type="number"
-                        value={active.display?.warning ?? 70}
-                        onChange={(event) =>
-                          updateDisplay({ warning: Number(event.target.value) })
-                        }
-                      />
-                    </label>
-                  </div>
-                )}
-                {active.visualization === "Stat" && (
-                  <label>
-                    Baseline (optional)
-                    <input
-                      type="number"
-                      value={active.display?.baseline ?? ""}
-                      onChange={(event) =>
-                        updateDisplay({
-                          baseline:
-                            event.target.value === ""
-                              ? undefined
-                              : Number(event.target.value),
-                        })
-                      }
-                    />
-                  </label>
-                )}
-                {["Bar chart", "Bar gauge"].includes(active.visualization) && (
-                  <label>
-                    Ranking
-                    <Select
-                      label="Ranking"
-                      value={
-                        active.display?.descending === undefined
-                          ? "Series order"
-                          : active.display.descending
-                            ? "Highest first"
-                            : "Lowest first"
-                      }
-                      options={[
-                        "Series order",
-                        "Highest first",
-                        "Lowest first",
-                      ]}
-                      onChange={(value) =>
-                        updateDisplay({
-                          descending:
-                            value === "Series order"
-                              ? undefined
-                              : value === "Highest first",
-                        })
-                      }
-                    />
-                  </label>
-                )}
-                {active.visualization === "Bar chart" && (
-                  <label className="checkbox-label">
-                    <input
-                      type="checkbox"
-                      checked={active.display?.horizontal ?? false}
-                      onChange={(event) =>
-                        updateDisplay({ horizontal: event.target.checked })
-                      }
-                    />{" "}
-                    Horizontal bars
-                  </label>
-                )}
-                {["Time series", "Area chart"].includes(
-                  active.visualization,
-                ) && (
-                  <label className="checkbox-label">
-                    <input
-                      type="checkbox"
-                      checked={active.display?.connectGaps ?? false}
-                      onChange={(event) =>
-                        updateDisplay({ connectGaps: event.target.checked })
-                      }
-                    />{" "}
-                    Connect missing samples
-                  </label>
-                )}
-                <label className="checkbox-label">
-                  <input
-                    type="checkbox"
-                    checked={active.legend}
-                    onChange={(e) => updatePanel({ legend: e.target.checked })}
-                  />{" "}
-                  Show legend
-                </label>
-                <label>
-                  Critical threshold
-                  <input
-                    type="number"
-                    value={active.threshold}
-                    onChange={(e) =>
-                      updatePanel({ threshold: Number(e.target.value) })
-                    }
-                  />
-                </label>
-                <label>
-                  Transformation
-                  <Select
-                    label="Data transformation"
-                    value={active.transform}
-                    onChange={(transform) => updatePanel({ transform })}
-                    options={["None", "Reduce to last value", "Rate of change"]}
-                  />
-                </label>
-                <label>
-                  Drill-down link
-                  <input
-                    value={active.link}
-                    onChange={(e) => updatePanel({ link: e.target.value })}
-                  />
-                </label>
-                <div className="divider" />
-                <h3 className="purple-text">
-                  <Sparkles size={15} /> AI assistance
-                </h3>
-                <p className="muted">
-                  Review a simulated query and layout suggestion.
-                </p>
-                <Button onClick={() => setAiSuggestion(true)}>
-                  <Sparkles size={14} /> Suggest query & layout
-                </Button>
-              </>
+              <PanelDesign
+                panel={active}
+                onChange={updatePanel}
+                onDisplay={updateDisplay}
+                onSuggest={() => setAiSuggestion(true)}
+              />
             ) : (
               <p>Select a panel to configure it.</p>
             )}
           </Panel>
         )}
       </div>
+      {isEdit && editorOpen && active && (
+        <PanelEditorOverlay
+          panel={active}
+          variables={draft.variables}
+          sources={store.sources.map((source) => source.name)}
+          queryResult={queryResult}
+          onQueryResult={setQueryResult}
+          onChange={updatePanel}
+          onDisplay={updateDisplay}
+          onSuggest={() => setAiSuggestion(true)}
+          onClose={() => setEditorOpen(false)}
+        />
+      )}
       <Modal
         open={!!inspect}
         onClose={() => setInspect(undefined)}

@@ -7,11 +7,12 @@ import { Badge, Button, Empty, PageHeader, Panel } from "../../components/ui";
 import { liveMetrics, queryLivePrometheus } from "../../services/prometheus";
 import { useStore } from "../../stores/useStore";
 import { csv, download } from "../../utils/export";
+import { workspaceTimeZone } from "../time/timeRange";
 
 export function LivePrometheus() {
   const [params, setParams] = useSearchParams();
   const [showTable, setShowTable] = useState(false);
-  const { range, refresh } = useStore();
+  const { range, refresh, settings } = useStore();
   const metric =
     liveMetrics.find((item) => item.id === params.get("metric")) ??
     liveMetrics[0];
@@ -129,7 +130,8 @@ export function LivePrometheus() {
                 </div>
                 <div className="filterbar">
                   <span>
-                    {range} · {result.data?.window.step}s step · UTC
+                    {range} · {result.data?.window.step}s step ·{" "}
+                    {workspaceTimeZone(settings)}
                   </span>
                   <Button onClick={() => setShowTable(!showTable)}>
                     {showTable ? "Show chart" : "Show samples"}

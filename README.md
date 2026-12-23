@@ -33,11 +33,11 @@ Open http://localhost:8080. Nginx supports direct SPA routes.
 
 ## Workspaces
 
-- Command centre: estate health, actionable KPIs, fleet saturation, priority incidents, service health, regional health and resource matrix.
-- Dashboards: browse Technology, Operations and Business workspaces, open a use-case group and filter the dashboards inside it. Technology groups also offer team-area filters. New dashboards and imports inherit the open group. Move existing dashboards using Dashboard details. Group assignments can be exported with Sentinel JSON and are saved in the current browser.
-- The catalogue also includes 14 templates, team folders, search, favourites, recent views, grid/table layouts, import/export, duplication and rename.
+- Command centre: estate health, anomaly detections, priority incidents, simulated root-cause analysis, situation timeline, firing alerts, fleet saturation, service health, regional health and resource matrix.
+- Dashboards: browse Technology, Operations and Business workspaces, open a use-case group and filter the dashboards inside it. Each group includes at least one predefined dashboard. Technology groups also offer team-area filters. New dashboards and imports inherit the open group and appear under User dashboards. Move existing dashboards using Dashboard details. Group assignments can be exported with Sentinel JSON and are saved in the current browser.
+- The catalogue also includes 23 templates, team folders, search, favourites, recent views, grid/table layouts, import/export, duplication and rename.
 - Viewer and Studio: React Grid Layout drag/resize, panel duplication/removal, rows, undo/redo, preview/cancel/save, variables, panel/query configuration, data inspector, CSV export and reviewable simulated AI suggestions.
-- Explorer: metric discovery, builder/PromQL modes, query tabs, range/instant results, saved queries/history, comparison, missing-data warning and CSV export.
+- Explorer: metric discovery, builder/PromQL modes, query tabs, range/instant results, comparison, missing-data warning and CSV export.
 - Alerts: severity/state filtering, grouping, details, acknowledgement, owner assignment, incident links, local silences, validated rule form and notification policy simulation.
 - Incidents: lifecycle and owner controls, timeline-linked chart, hypotheses, evidence and uncertainty, related alerts, notes, resolution summary and report export.
 - Copilot: deterministic investigations, conversation history, saved investigations, anomalies, evidence links, inline charts and export. Global contextual AI drawer can collapse and resize.
@@ -94,4 +94,4 @@ Grafana migration is available under **Dashboard catalogue → Import dashboard 
 
 The compatibility report flags unsupported plugins, transformations, field overrides and link differences. Layout is projected from Grafana's 24-column grid onto Sentinel's 12-column grid. Imported dashboard settings are included in Sentinel JSON exports. No Grafana credentials are migrated.
 
-The demo query adapter recognises metric families and validates basic syntax. Builder, chart baseline and intelligence responses are simulated. Some advanced panel controls, including transformation pipelines, field overrides, multi-query composition and Markdown rendering, remain simplified. This repository contains the frontend and its Docker and Kubernetes deployment files.
+The demo query adapter recognises metric families and validates basic syntax. Builder, chart baseline and intelligence responses are simulated. Dashboard Studio includes standard units, axis and graph defaults, colour palettes, and a transformation list for labels, hide, group by, merge, sort and limit. Field overrides, multi-query composition and Markdown rendering remain simplified. This repository contains the frontend and its Docker and Kubernetes deployment files.

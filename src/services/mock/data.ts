@@ -58,9 +58,9 @@ export const makePanel = (
   query: defaultQuery,
   visualization: "Time series",
   x: (n % 2) * 6,
-  y: Math.floor(n / 2) * 4,
+  y: Math.floor(n / 2) * 6,
   w: 6,
-  h: 4,
+  h: 6,
   unit: "%",
   decimals: 1,
   threshold: 90,
@@ -173,7 +173,7 @@ function referencePanels(sql: boolean): DashboardPanel[] {
     threshold = 1000,
     warning = 500,
   ) =>
-    panel(id, title, "Stat", x, 0, 4, 3, {
+    panel(id, title, "Stat", x, 0, 4, 2, {
       fixture: id,
       query: "",
       unit,
@@ -186,19 +186,19 @@ function referencePanels(sql: boolean): DashboardPanel[] {
         stat("reporting-sql", "Reporting instances", 0, "instances"),
         stat("blocked-sql", "Blocked sessions", 4, "sessions", 8, 4),
         stat("total-sql", "Total SQL load", 8, "load units"),
-        panel("sql-load", "Highest-load instances", "Bar chart", 0, 3, 5, 4, {
+        panel("sql-load", "Highest-load instances", "Bar chart", 0, 2, 5, 2, {
           fixture: "sql-load",
           query: "",
           unit: "load units",
           display: { horizontal: true, descending: true },
         }),
-        panel("sql-trend", "Blocking over time", "Time series", 5, 3, 7, 4, {
+        panel("sql-trend", "Blocking over time", "Time series", 5, 2, 7, 4, {
           query: "sqlserver_blocked_processes",
           unit: "sessions",
           threshold: 8,
           display: { eventTime: "09:30" },
         }),
-        panel("sql-table", "Instances to investigate", "Table", 0, 7, 12, 4, {
+        panel("sql-table", "Instances to investigate", "Table", 0, 6, 12, 4, {
           fixture: "sql-table",
           query: "",
           link: "/explore?metric=sqlserver_blocked_processes",
@@ -227,9 +227,9 @@ function referencePanels(sql: boolean): DashboardPanel[] {
           "Peak node memory utilization",
           "Gauge",
           0,
-          3,
+          2,
           4,
-          4,
+          2,
           {
             fixture: "node-capacity",
             display: { min: 0, max: 100, warning: 75, peakOnly: true },
@@ -240,9 +240,9 @@ function referencePanels(sql: boolean): DashboardPanel[] {
           "Memory utilization by node",
           "Bar gauge",
           4,
-          3,
+          2,
           8,
-          4,
+          2,
           {
             fixture: "node-capacity",
             display: { min: 0, max: 100, warning: 75, descending: true },
@@ -253,9 +253,9 @@ function referencePanels(sql: boolean): DashboardPanel[] {
           "Memory pressure over time",
           "Time series",
           0,
-          7,
-          12,
           4,
+          12,
+          7,
           { display: { eventTime: "09:42" }, link: "/incidents/INC-2041" },
         ),
         panel("workloads-table", "Affected workloads", "Table", 0, 11, 12, 4, {
@@ -265,7 +265,7 @@ function referencePanels(sql: boolean): DashboardPanel[] {
         }),
       ];
 }
-export const dashboards = originalDashboards.map((dashboard, index) => {
+const bundledDashboards = originalDashboards.map((dashboard, index) => {
   if (index === 0 || index === 4)
     return { ...dashboard, panels: referencePanels(index === 4) };
   if (index === 12)
@@ -291,20 +291,281 @@ export const dashboards = originalDashboards.map((dashboard, index) => {
     };
   return dashboard;
 });
+const groupStat = (
+  id: string,
+  title: string,
+  x: number,
+  unit: string,
+  decimals = 0,
+): DashboardPanel => ({
+  ...makePanel(id, title),
+  visualization: "Stat",
+  x,
+  y: 0,
+  w: 4,
+  h: 2,
+  fixture: id,
+  query: "",
+  unit,
+  decimals,
+  threshold: 1000,
+});
+const groupChart = (
+  id: string,
+  title: string,
+  visualization: Visualization,
+  unit: string,
+  max: number,
+): DashboardPanel => ({
+  ...makePanel(id, title),
+  visualization,
+  x: 0,
+  y: 2,
+  w: 12,
+  h: 2,
+  fixture: id,
+  query: "",
+  unit,
+  decimals: 1,
+  display: { horizontal: true, descending: true, max },
+});
+const groupDashboard = (
+  id: string,
+  title: string,
+  description: string,
+  groupId: string,
+  folder: string,
+  owner: string,
+  tags: string[],
+  panels: DashboardPanel[],
+  technologyTeam?: Dashboard["technologyTeam"],
+): Dashboard => ({
+  id,
+  title,
+  description,
+  folder,
+  source: "Prometheus / prod",
+  owner,
+  tags,
+  status: "Healthy",
+  modified: "01 Dec 2026, 09:42 UTC",
+  panels,
+  variables: [],
+  groupId,
+  technologyTeam,
+});
+const groupDashboards: Dashboard[] = [
+  groupDashboard(
+    "dash-15",
+    "Technology Budget Overview",
+    "Demonstration view of technology budget, spend and remaining funds.",
+    "budget-monitoring",
+    "Platform engineering",
+    "IT Heads",
+    ["budget", "technology"],
+    [
+      groupStat("budget-total", "Annual budget", 0, "£m", 1),
+      groupStat("budget-spend", "Spend to date", 4, "£m", 1),
+      groupStat("budget-remaining", "Remaining", 8, "£m", 1),
+      groupChart("budget-domains", "Spend by domain", "Bar chart", "£m", 4),
+    ],
+    "IT Heads",
+  ),
+  groupDashboard(
+    "dash-16",
+    "Project Delivery",
+    "Demonstration view of active projects, delivery risk and milestone progress.",
+    "project-governance",
+    "Platform engineering",
+    "IT Heads",
+    ["projects", "governance"],
+    [
+      groupStat("projects-active", "Active projects", 0, "projects"),
+      groupStat("projects-risk", "At risk", 4, "projects"),
+      groupStat("projects-ontrack", "On track", 8, "projects"),
+      groupChart("projects-delivery", "Milestone progress", "Bar gauge", "%", 100),
+    ],
+    "IT Heads",
+  ),
+  groupDashboard(
+    "dash-17",
+    "Vendor Performance",
+    "Demonstration view of supplier coverage, SLA breaches and upcoming renewals.",
+    "vendor-management",
+    "Infrastructure",
+    "IT Heads",
+    ["vendors", "suppliers"],
+    [
+      groupStat("vendors-active", "Active suppliers", 0, "suppliers"),
+      groupStat("vendors-sla", "SLA breaches", 4, "breaches"),
+      groupStat("vendors-renewals", "Renewals in 90 days", 8, "contracts"),
+      groupChart("vendors-score", "Supplier score", "Bar chart", "score", 100),
+    ],
+    "IT Heads",
+  ),
+  groupDashboard(
+    "dash-18",
+    "CMDB Inventory",
+    "Demonstration view of configuration items, stale records and ownership gaps.",
+    "it-inventory",
+    "Infrastructure",
+    "Platform SRE",
+    ["cmdb", "inventory"],
+    [
+      groupStat("cmdb-items", "Configuration items", 0, "items"),
+      groupStat("cmdb-stale", "Stale records", 4, "items"),
+      groupStat("cmdb-unowned", "Unowned items", 8, "items"),
+      groupChart("cmdb-classes", "Items by class", "Bar chart", "items", 500),
+    ],
+    "Infra & Security",
+  ),
+  groupDashboard(
+    "dash-19",
+    "Asset Lifecycle",
+    "Demonstration view of tracked assets, refresh demand and lifecycle state.",
+    "it-asset-management",
+    "Infrastructure",
+    "Platform SRE",
+    ["assets", "lifecycle"],
+    [
+      groupStat("assets-total", "Tracked assets", 0, "assets"),
+      groupStat("assets-due", "Refresh due", 4, "assets"),
+      groupStat("assets-spare", "Spare stock", 8, "assets"),
+      groupChart("assets-lifecycle", "Assets by state", "Bar chart", "assets", 900),
+    ],
+    "Infra & Security",
+  ),
+  groupDashboard(
+    "dash-20",
+    "CAB Queue",
+    "Demonstration view of pending, approved and rejected change reviews.",
+    "cab-approvals",
+    "Platform engineering",
+    "Platform SRE",
+    ["cab", "change"],
+    [
+      groupStat("cab-pending", "Pending changes", 0, "changes"),
+      groupStat("cab-approved", "Approved this week", 4, "changes"),
+      groupStat("cab-rejected", "Rejected", 8, "changes"),
+      groupChart("cab-queue", "Queue by change type", "Bar chart", "changes", 5),
+    ],
+    "IT Operations",
+  ),
+  groupDashboard(
+    "dash-21",
+    "Audit Controls",
+    "Demonstration view of control coverage, open findings and evidence readiness.",
+    "it-audit",
+    "Infrastructure",
+    "IT Heads",
+    ["audit", "compliance"],
+    [
+      groupStat("audit-controls", "Controls in scope", 0, "controls"),
+      groupStat("audit-open", "Open findings", 4, "findings"),
+      groupStat("audit-evidence", "Evidence packs ready", 8, "packs"),
+      groupChart("audit-status", "Control status", "Bar chart", "controls", 60),
+    ],
+    "IT Heads",
+  ),
+  groupDashboard(
+    "dash-22",
+    "Operations Scorecard",
+    "Demonstration view of service delivery, availability and completed change.",
+    "operational-reporting",
+    "Application services",
+    "Application team",
+    ["operations", "reporting"],
+    [
+      groupStat("ops-incidents", "Open incidents", 0, "incidents"),
+      groupStat("ops-availability", "Service availability", 4, "%", 2),
+      groupStat("ops-changes", "Completed changes", 8, "changes"),
+      groupChart("ops-delivery", "Availability by service", "Bar gauge", "%", 100),
+    ],
+  ),
+  groupDashboard(
+    "dash-23",
+    "Business Plan Tracker",
+    "Demonstration view of funded initiatives, deferred work and plan progress.",
+    "business-planning",
+    "Application services",
+    "Application team",
+    ["planning", "business"],
+    [
+      groupStat("plan-initiatives", "Plan initiatives", 0, "initiatives"),
+      groupStat("plan-funded", "Funded", 4, "initiatives"),
+      groupStat("plan-deferred", "Deferred", 8, "initiatives"),
+      groupChart("plan-progress", "Initiative progress", "Bar gauge", "%", 100),
+    ],
+  ),
+];
+export const dashboards = [...bundledDashboards, ...groupDashboards];
+export const bundledDashboardIds = new Set(
+  dashboards.map((dashboard) => dashboard.id),
+);
+export function isUserDashboard(dashboard: Dashboard) {
+  return !bundledDashboardIds.has(dashboard.id);
+}
 
 export function upgradeBundledDashboards(saved: Dashboard[]) {
-  return saved.map((dashboard) => {
+  const upgraded = saved.map((dashboard) => {
     const original = originalDashboards.find(
       (item) => item.id === dashboard.id,
     );
     const replacement = dashboards.find((item) => item.id === dashboard.id);
-    return original &&
+    if (
+      original &&
       replacement &&
       dashboard.modified === original.modified &&
       JSON.stringify(dashboard.panels) === JSON.stringify(original.panels)
-      ? { ...dashboard, panels: replacement.panels }
-      : dashboard;
+    )
+      return { ...dashboard, panels: replacement.panels };
+    if (
+      replacement &&
+      !original &&
+      dashboard.modified === replacement.modified
+    )
+      return { ...dashboard, panels: replacement.panels };
+    if (replacement) {
+      const panels = dashboard.panels.map((panel) => {
+        const fresh = replacement.panels.find((item) => item.id === panel.id);
+        if (
+          fresh &&
+          panel.visualization === fresh.visualization &&
+          panel.h < fresh.h &&
+          panel.y === fresh.y
+        )
+          return { ...panel, h: fresh.h };
+        if (fresh && panel.y < fresh.y && panel.h === fresh.h)
+          return { ...panel, y: fresh.y };
+        if (
+          fresh &&
+          panel.visualization === "Stat" &&
+          panel.h === 3 &&
+          fresh.h === 2 &&
+          panel.y === fresh.y
+        )
+          return { ...panel, h: 2 };
+        if (fresh && panel.y === fresh.y + 1 && panel.h === fresh.h)
+          return { ...panel, y: fresh.y };
+        if (fresh && panel.h === fresh.h + 1 && panel.y === fresh.y)
+          return { ...panel, h: fresh.h };
+        if (
+          fresh &&
+          panel.h === fresh.h + 1 &&
+          panel.y === fresh.y + 1
+        )
+          return { ...panel, h: fresh.h, y: fresh.y };
+        return panel;
+      });
+      return { ...dashboard, panels };
+    }
+    return dashboard;
   });
+  const ids = new Set(upgraded.map((dashboard) => dashboard.id));
+  return [
+    ...upgraded,
+    ...dashboards.filter((dashboard) => !ids.has(dashboard.id)),
+  ];
 }
 export const incidents: Incident[] = [
   {
@@ -502,8 +763,8 @@ export const anomalies: Anomaly[] = evidence.map((e, i) => ({
   id: e.id,
   metric: e.metric,
   resource: i === 0 ? "worker-03" : "elasticsearch-0",
-  deviation: i === 0 ? "+22%" : i === 1 ? "+34%" : "+3",
-  time: events[i].time,
+  deviation: i === 0 ? "−22%" : i === 1 ? "+34%" : "+3",
+  time: i === 0 ? "09:42" : i === 1 ? "09:34" : "09:44",
 }));
 export const sources: DataSource[] = [
   {

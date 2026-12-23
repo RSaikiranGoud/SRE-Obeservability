@@ -113,6 +113,7 @@ export function Select({
     </select>
   );
 }
+export { TimeRangeSelect } from "./TimeRangeSelect";
 export function SearchInput({
   value,
   onChange,

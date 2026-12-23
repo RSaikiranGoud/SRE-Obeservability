@@ -50,7 +50,7 @@ interface State {
 export const useStore = create<State>()(
   persist(
     (set, get) => ({
-      theme: "light",
+      theme: "dark",
       collapsed: false,
       aiOpen: false,
       environment: "Production",
@@ -125,13 +125,23 @@ export const useStore = create<State>()(
     }),
     {
       name: "aurowise-sentinel-v1",
-      version: 2,
+      version: 3,
       migrate: (persisted) => {
         const previous = persisted as Partial<State>;
         return {
           ...previous,
           dashboards: upgradeBundledDashboards(
             previous.dashboards ?? dashboards,
+          ),
+        };
+      },
+      merge: (persisted, current) => {
+        const previous = persisted as Partial<State>;
+        return {
+          ...current,
+          ...previous,
+          dashboards: upgradeBundledDashboards(
+            previous.dashboards ?? current.dashboards,
           ),
         };
       },

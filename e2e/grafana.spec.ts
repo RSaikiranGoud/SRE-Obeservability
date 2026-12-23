@@ -68,6 +68,7 @@ test("review, map, inspect and round-trip a Grafana dashboard", async ({
     .filter({
       has: page.getByRole("heading", { name: "Imported timeseries" }),
     });
+  await trend.getByLabel("Panel menu Imported timeseries").click();
   await trend.getByRole("button", { name: "Inspect query" }).click();
   await expect(page.getByText(/instance="worker-02"/)).toBeVisible();
   await expect(page.getByText(/retained_hidden_metric/)).toBeVisible();
@@ -119,9 +120,9 @@ test("dashboard readability at both requested widths and themes", async ({
       await expect(
         page.locator(".headline-values strong").first(),
       ).toContainText("36");
-      await expect(page.locator(".sidebar .nav-row > a").first()).toHaveCSS(
+      await expect(page.locator(".dashboard-chrome-bar h1")).toHaveCSS(
         "font-size",
-        "14px",
+        "20px",
       );
       await expect
         .poll(() =>
