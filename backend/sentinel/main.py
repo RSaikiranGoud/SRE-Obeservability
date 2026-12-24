@@ -17,6 +17,7 @@ from .investigation_models import catalogue
 from .prometheus import Prometheus
 from .telemetry_query import catalogue_payload, execute_query
 from .alertmanager import Alertmanager, AlertmanagerError, normalise_alerts
+from .inventory import InventoryError, collect as collect_inventory, incident_relationships
 
 
 class InvestigateRequest(BaseModel):
@@ -29,7 +30,7 @@ DATABASE_RETRY_INITIAL_SECONDS = 1
 DATABASE_RETRY_MAX_SECONDS = 30
 
 
-def create_app(settings=None, collector=None, store=None, investigator=None, alertmanager=None):
+def create_app(settings=None, collector=None, store=None, investigator=None, alertmanager=None, kubernetes=None):
     s = settings or Settings.from_env()
     db = store or Store(s.database_url)
     owned_client = None if collector else Prometheus(s)
@@ -37,6 +38,7 @@ def create_app(settings=None, collector=None, store=None, investigator=None, ale
     engine = Engine(s, collector, db, investigator)
     telemetry_client = getattr(collector, "client", None) or Prometheus(s)
     alertmanager = alertmanager or Alertmanager(s)
+    kubernetes = kubernetes or engine.kubernetes
     state = {"database": False, "startup_error": None}
 
     async def initialize_database():
@@ -181,6 +183,17 @@ def create_app(settings=None, collector=None, store=None, investigator=None, ale
             incidents = await asyncio.to_thread(db.list, 200, 0, "open")
         items = normalise_alerts(payload, s, incidents)
         return {"status": "ok" if items else "empty", "environment": s.cluster, "items": items, "total": len(items)}
+
+    @app.get("/api/v1/inventory", dependencies=[Depends(authenticate)])
+    async def inventory(request: Request):
+        try:
+            return await collect_inventory(s, kubernetes, dict(request.query_params))
+        except PermissionError as exc:
+            raise HTTPException(503, str(exc)) from None
+        except ValueError as exc:
+            raise HTTPException(400, str(exc)) from None
+        except InventoryError as exc:
+            raise HTTPException(503, str(exc)) from None
 
     @app.post("/api/v1/incidents/{incident_id}/investigate", dependencies=[Depends(authenticate), Depends(storage_ready)])
     async def investigate(incident_id: str, request: Request):

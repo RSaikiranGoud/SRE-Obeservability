@@ -23,6 +23,7 @@ class Settings:
     telemetry_query_enabled: bool = False
     alertmanager_url: str = ""
     alertmanager_query_enabled: bool = False
+    inventory_query_enabled: bool = False
     database_url: str = field(default="", repr=False)
     api_token: str = field(default="", repr=False)
     litellm_url: str = ""

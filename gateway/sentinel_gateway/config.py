@@ -37,6 +37,7 @@ class GatewaySettings:
     telemetry_proxy_enabled: bool = False
     telemetry_query_enabled: bool = False
     alertmanager_query_enabled: bool = False
+    inventory_query_enabled: bool = False
     live_investigate_enabled: bool = False
     api_token: str = field(default="", repr=False)
     backend_url: str = "http://sentinel.sentinel-ai-sre.svc.cluster.local:8000"
@@ -99,6 +100,7 @@ class GatewaySettings:
             telemetry_proxy_enabled=os.getenv("SENTINEL_TELEMETRY_PROXY_ENABLED", "false").lower() == "true",
             telemetry_query_enabled=os.getenv("SENTINEL_TELEMETRY_QUERY_ENABLED", "false").lower() == "true",
             alertmanager_query_enabled=os.getenv("SENTINEL_ALERTMANAGER_QUERY_ENABLED", "false").lower() == "true",
+            inventory_query_enabled=os.getenv("SENTINEL_INVENTORY_QUERY_ENABLED", "false").lower() == "true",
             live_investigate_enabled=os.getenv("SENTINEL_LIVE_INVESTIGATE_ENABLED", "false").lower() == "true",
             api_token=os.getenv("SENTINEL_API_TOKEN", ""),
             backend_url=os.getenv(

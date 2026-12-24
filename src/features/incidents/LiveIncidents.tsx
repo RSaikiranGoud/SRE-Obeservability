@@ -32,6 +32,7 @@ import { StoredInvestigation } from "../../components/investigation/StoredInvest
 import { InvestigateControls } from "../../components/investigation/InvestigateControls";
 import { LiveId, ResourceLabel } from "../../components/live/LiveLabels";
 import { LIVE_API_ENABLED } from "../../services/live/access";
+import { loadLiveInventory } from "../../services/inventory/live";
 import { download } from "../../utils/export";
 
 function liveErrorMessage(error: unknown): { title: string; description: string } {
@@ -102,6 +103,14 @@ export default function LiveIncidents() {
     queryKey: ["live-investigation", id],
     queryFn: () => loadLiveInvestigation(id!),
     enabled: Boolean(id) && detailQuery.isSuccess,
+    retry: false,
+  });
+  const inventoryNamespace = detailQuery.data?.anomaly.resource.namespace;
+  const inventoryResource = detailQuery.data?.resourceCompact;
+  const inventoryQuery = useQuery({
+    queryKey: ["live-inventory", inventoryNamespace, inventoryResource],
+    queryFn: () => loadLiveInventory(inventoryNamespace!, inventoryResource!),
+    enabled: Boolean(inventoryNamespace && inventoryResource),
     retry: false,
   });
 
@@ -328,6 +337,37 @@ export default function LiveIncidents() {
             incidentStatus={incident.status}
             hasRevision={Boolean(investigation && investigation.status !== "not_investigated")}
           />
+          <Panel title="Related resources" subtitle="Read-only inventory relationships">
+            {inventoryQuery.isLoading ? (
+              <LoadingState label="Loading related resources" bars={false} />
+            ) : inventoryQuery.isError ? (
+              <Empty
+                title="Inventory unavailable"
+                description="The Kubernetes inventory request failed or is disabled. Simulated resources were not loaded."
+              />
+            ) : inventoryQuery.data ? (
+              <ul className="step-list">
+                <li>Node {inventoryQuery.data.node || "Unavailable"}</li>
+                <li>
+                  Workload{" "}
+                  {inventoryQuery.data.workload
+                    ? `${inventoryQuery.data.workload.kind}/${inventoryQuery.data.workload.name}`
+                    : "Unavailable"}
+                </li>
+                <li>
+                  Services{" "}
+                  {inventoryQuery.data.services.length
+                    ? inventoryQuery.data.services.join(", ")
+                    : "None established"}
+                </li>
+              </ul>
+            ) : (
+              <Empty
+                title="No established relationships"
+                description="The inventory did not establish a node, workload or service relationship for this pod."
+              />
+            )}
+          </Panel>
           <Panel title="Investigation status">
             <p>Lifecycle: {incident.status}</p>
             <p>Diagnosis: {incident.diagnosisStatus ?? "none"}</p>

@@ -253,6 +253,19 @@ export const liveBackendService = {
       fetcher,
       liveApiEnabled,
     ),
+  inventory: async (
+    params: Record<string, string> = {},
+    session?: LiveSession,
+    fetcher?: Fetcher,
+    liveApiEnabled?: boolean,
+  ) =>
+    liveRequest(
+      Object.keys(params).length ? `/api/v1/inventory?${new URLSearchParams(params)}` : "/api/v1/inventory",
+      {},
+      session,
+      fetcher,
+      liveApiEnabled,
+    ),
   alerts: async (
     session?: LiveSession,
     fetcher?: Fetcher,

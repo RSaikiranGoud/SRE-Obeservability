@@ -60,6 +60,9 @@ class KubernetesEvidence:
             if self.s.collect_log_signals:
                 logs = (await self.get(base + "/pods/" + quote(pod, safe="") + "/log", {"tailLines": 50, "limitBytes": 8192, "sinceSeconds": 3600, "timestamps": "true"})).decode(errors="replace")
                 result["log_signal_counts"] = {"out_of_memory": len(re.findall(r"out of memory|OOM", logs, re.I)), "connection_refused": len(re.findall(r"connection refused", logs, re.I)), "timeout": len(re.findall(r"timed? ?out|timeout", logs, re.I))}
+            if self.s.inventory_query_enabled:
+                from .inventory import correlate_resource
+                result["inventory"] = await correlate_resource(self.s, self, anomaly.resource)
             return result
         except (OSError, ValueError, TypeError, httpx.HTTPError):
             return {**result, "error": "kubernetes_evidence_unavailable"}
@@ -174,6 +177,9 @@ class KubernetesEvidence:
                     result["log_signal_counts"] = self.log_signals(logs)
                 except (OSError, ValueError, httpx.HTTPError):
                     result["log_signals_error"] = "current_logs_unavailable"
+            if self.s.inventory_query_enabled:
+                from .inventory import correlate_resource
+                result["inventory"] = await correlate_resource(self.s, self, anomaly.resource)
             return result
         except (OSError, ValueError, TypeError, KeyError, httpx.HTTPError):
             return {**result, "error": "kubernetes_evidence_unavailable"}

@@ -14,6 +14,7 @@ const GET_PATHS = [
   /^\/api\/v1\/telemetry\/catalogue$/,
   /^\/api\/v1\/telemetry\/query$/,
   /^\/api\/v1\/alerts$/,
+  /^\/api\/v1\/inventory$/,
 ];
 
 const POST_PATHS = [
@@ -32,7 +33,15 @@ export function splitLivePath(path: string): { pathname: string; query: string }
 
 function queryAllowed(pathname: string, query: string): boolean {
   if (!query) return true;
-  if (pathname === "/api/v1/telemetry/catalogue") return query === "";
+  if (pathname === "/api/v1/telemetry/catalogue" || pathname === "/api/v1/alerts") return query === "";
+  if (pathname === "/api/v1/inventory") {
+    const params = new URLSearchParams(query);
+    const allowed = new Set(["kind", "namespace", "name"]);
+    for (const key of params.keys()) {
+      if (!allowed.has(key)) return false;
+    }
+    return true;
+  }
   if (pathname === "/api/v1/telemetry/query") {
     const params = new URLSearchParams(query);
     const allowed = new Set(["id", "source", "mode", "start", "end", "step", "time", "environment"]);

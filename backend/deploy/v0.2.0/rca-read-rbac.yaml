@@ -5,7 +5,7 @@ metadata:
   name: sentinel-investigator-read
 rules:
   - apiGroups: [""]
-    resources: ["pods", "events", "services", "nodes", "persistentvolumeclaims", "persistentvolumes"]
+    resources: ["pods", "events", "services", "nodes", "namespaces", "persistentvolumeclaims", "persistentvolumes"]
     verbs: ["get", "list"]
   - apiGroups: ["apps"]
     resources: ["deployments", "replicasets", "statefulsets", "daemonsets"]
