@@ -148,10 +148,8 @@ export function fromDateTimeLocal(value: string, timeZone: string) {
 }
 
 export function liveStep(seconds: number) {
-  if (seconds <= 900) return 15;
   if (seconds <= 3600) return 30;
   if (seconds <= 21600) return 60;
   if (seconds <= 86400) return 300;
-  if (seconds <= 604800) return 900;
-  return 1800;
+  return 900;
 }

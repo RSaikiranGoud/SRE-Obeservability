@@ -107,6 +107,7 @@ data:
   SENTINEL_COOKIE_SECURE: "true"
   SENTINEL_LIVE_PROXY_ENABLED: "true"
   SENTINEL_TELEMETRY_PROXY_ENABLED: "false"
+  SENTINEL_TELEMETRY_QUERY_ENABLED: "false"
   SENTINEL_BACKEND_URL: "http://sentinel.sentinel-ai-sre.svc.cluster.local:8000"
   SENTINEL_PROMETHEUS_URL: "http://monitoring-kube-prometheus-prometheus.monitoring.svc.cluster.local:9090"
   SENTINEL_TLS_CA_FILE: "/etc/sentinel-tls/ca.crt"

@@ -81,13 +81,13 @@ class Prometheus:
             raise QueryError("invalid_series") from None
         return result
 
-    async def instant(self, query, at=None):
+    async def instant(self, query, at=None, base=None):
         params = {"query": query, "timeout": f"{self.settings.query_timeout}s"}
         if at is not None:
             params["time"] = at
-        return self.parse(await self.get("/api/v1/query", params))
+        return self.parse(await self.get("/api/v1/query", params, base=base))
 
-    async def range(self, query, start, end, step=None):
+    async def range(self, query, start, end, step=None, base=None):
         step = step or self.settings.resolution
         if end < start or step <= 0:
             raise ValueError("invalid range")
@@ -98,7 +98,7 @@ class Prometheus:
         total = 0
         while cursor <= end:
             stop = min(end, cursor + chunk_span)
-            rows = self.parse(await self.get("/api/v1/query_range", {"query": query, "start": cursor, "end": stop, "step": step, "timeout": f"{self.settings.query_timeout}s"}))
+            rows = self.parse(await self.get("/api/v1/query_range", {"query": query, "start": cursor, "end": stop, "step": step, "timeout": f"{self.settings.query_timeout}s"}, base=base))
             for row in rows:
                 key = tuple(sorted(row.labels.items()))
                 merged.setdefault(key, {}).update(row.points)

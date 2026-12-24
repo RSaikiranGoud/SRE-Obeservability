@@ -19,6 +19,8 @@ class Settings:
     prometheus_username: str = field(default="", repr=False)
     prometheus_password: str = field(default="", repr=False)
     prometheus_ca: str = ""
+    thanos_url: str = ""
+    telemetry_query_enabled: bool = False
     alertmanager_url: str = ""
     database_url: str = field(default="", repr=False)
     api_token: str = field(default="", repr=False)
@@ -68,7 +70,7 @@ class Settings:
     scheduler_enabled: bool = True
 
     def __post_init__(self):
-        for name in ("prometheus_url", "alertmanager_url", "litellm_url", "kubernetes_url", "loki_url"):
+        for name in ("prometheus_url", "thanos_url", "alertmanager_url", "litellm_url", "kubernetes_url", "loki_url"):
             object.__setattr__(self, name, validate_url(getattr(self, name), name))
         for name in ("scan_interval", "baseline_days", "resolution", "baseline_resolution", "concurrency", "max_series", "max_samples", "max_cache_samples", "max_response_bytes", "llm_max_tokens", "llm_input_bytes", "kubernetes_max_investigations", "investigation_max_requests", "manual_investigation_interval"):
             if getattr(self, name) <= 0:

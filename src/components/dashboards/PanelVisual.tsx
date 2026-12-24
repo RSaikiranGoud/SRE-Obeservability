@@ -22,6 +22,11 @@ import {
   unitSuffix,
 } from "../../features/dashboards/panelUnits";
 import { seriesFor, telemetryService } from "../../services/mock";
+import { liveIncidentMode } from "../../services/boundary";
+import {
+  KUBERNETES_PANEL_QUERIES,
+  queryLiveTelemetry,
+} from "../../services/telemetry/live";
 import {
   dashboardFixture,
   sqlRows,
@@ -47,13 +52,24 @@ export function usePanelData(
     panel && !panel.fixture
       ? panelRequests(panel, variables, sources, range)
       : { issues: [], requests: [] };
+  const liveCatalogueId =
+    liveIncidentMode() && panel?.title
+      ? KUBERNETES_PANEL_QUERIES[panel.title]
+      : undefined;
   const remote = useQuery({
-    queryKey: ["dashboard-targets", plan.requests, environment, range],
+    queryKey: ["dashboard-targets", plan.requests, environment, range, liveCatalogueId],
     enabled: Boolean(
-      panel?.targets && plan.requests.length && !panel.migration?.unsupported,
+      liveCatalogueId ||
+        (panel?.targets && plan.requests.length && !panel.migration?.unsupported),
     ),
-    queryFn: async () =>
-      (
+    queryFn: async () => {
+      if (liveCatalogueId) {
+        const live = await queryLiveTelemetry(liveCatalogueId, range, {
+          source: panel?.source?.toLowerCase().includes("thanos") ? "thanos" : "prometheus",
+        });
+        return live.series;
+      }
+      return (
         await Promise.all(
           plan.requests.map(async (request) => {
             const series = await telemetryService.query(
@@ -71,7 +87,8 @@ export function usePanelData(
             }));
           }),
         )
-      ).flat(),
+      ).flat();
+    },
     retry: false,
     refetchInterval:
       refresh === "Paused"
@@ -83,7 +100,10 @@ export function usePanelData(
             : 30_000,
   });
   let series: MetricSeries[] = [];
-  if (panel?.targets) series = remote.data ?? [];
+  if (liveCatalogueId) series = remote.data ?? [];
+  else if (liveIncidentMode() && (panel?.query.trim() || panel?.targets))
+    series = [];
+  else if (panel?.targets) series = remote.data ?? [];
   else if (panel?.fixture)
     series = dashboardFixture(panel.fixture, range) ?? [];
   else if (panel?.query.trim())

@@ -14,6 +14,8 @@ from .storage import Store
 from .engine import Engine
 from . import __version__
 from .investigation_models import catalogue
+from .prometheus import Prometheus
+from .telemetry_query import catalogue_payload, execute_query
 
 
 class InvestigateRequest(BaseModel):
@@ -32,6 +34,7 @@ def create_app(settings=None, collector=None, store=None, investigator=None):
     owned_client = None if collector else Prometheus(s)
     collector = collector or Collector(owned_client)
     engine = Engine(s, collector, db, investigator)
+    telemetry_client = getattr(collector, "client", None) or Prometheus(s)
     state = {"database": False, "startup_error": None}
 
     async def initialize_database():
@@ -73,6 +76,8 @@ def create_app(settings=None, collector=None, store=None, investigator=None):
                     await task
             if owned_client:
                 await owned_client.close()
+            elif telemetry_client is not getattr(collector, "client", None):
+                await telemetry_client.close()
             await asyncio.to_thread(db.close)
 
     app = FastAPI(title="Aurowise Sentinel", version=__version__, lifespan=lifespan)
@@ -143,6 +148,21 @@ def create_app(settings=None, collector=None, store=None, investigator=None):
     @app.get("/api/v1/investigation/models", dependencies=[Depends(authenticate)])
     async def investigation_models():
         return catalogue(s)
+
+    @app.get("/api/v1/telemetry/catalogue", dependencies=[Depends(authenticate)])
+    async def telemetry_catalogue():
+        return catalogue_payload(s)
+
+    @app.get("/api/v1/telemetry/query", dependencies=[Depends(authenticate)])
+    async def telemetry_query(request: Request):
+        try:
+            return await execute_query(s, telemetry_client, dict(request.query_params))
+        except PermissionError as exc:
+            raise HTTPException(503, str(exc)) from None
+        except ValueError as exc:
+            raise HTTPException(400, str(exc)) from None
+        except RuntimeError as exc:
+            raise HTTPException(503, str(exc)) from None
 
     @app.post("/api/v1/incidents/{incident_id}/investigate", dependencies=[Depends(authenticate), Depends(storage_ready)])
     async def investigate(incident_id: str, request: Request):

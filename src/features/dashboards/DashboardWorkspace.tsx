@@ -42,6 +42,7 @@ import {
   usePanelData,
 } from "../../components/dashboards/PanelVisual";
 import { useStore } from "../../stores/useStore";
+import { liveIncidentMode } from "../../services/boundary";
 import { VariableSelect } from "../../components/dashboards/VariableSelect";
 import { defaultQuery, makePanel } from "../../services/mock/data";
 import { csv, download, uid } from "../../utils/export";
@@ -572,7 +573,9 @@ export default function DashboardWorkspace({
               ? "Eight blocked sessions on sql-prod-02. Check the LCK_M_X wait and the 09:30 UTC onset."
               : "Memory pressure on worker-03. Three restarts correlate with a 34% increase in Elasticsearch RSS."}
           </span>
-          <Badge tone="purple">SIMULATED</Badge>
+          <Badge tone={liveIncidentMode() ? "amber" : "purple"}>
+            {liveIncidentMode() ? "UNAVAILABLE" : "SIMULATED"}
+          </Badge>
           <Button variant="ghost" onClick={() => store.set({ aiOpen: true })}>
             Inspect context
           </Button>

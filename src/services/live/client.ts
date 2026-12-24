@@ -241,4 +241,29 @@ export const liveBackendService = {
       fetcher,
       liveApiEnabled,
     ),
+  telemetryCatalogue: async (
+    session?: LiveSession,
+    fetcher?: Fetcher,
+    liveApiEnabled?: boolean,
+  ) =>
+    liveRequest(
+      "/api/v1/telemetry/catalogue",
+      {},
+      session,
+      fetcher,
+      liveApiEnabled,
+    ),
+  telemetryQuery: async (
+    params: Record<string, string>,
+    session?: LiveSession,
+    fetcher?: Fetcher,
+    liveApiEnabled?: boolean,
+  ) =>
+    liveRequest(
+      `/api/v1/telemetry/query?${new URLSearchParams(params)}`,
+      {},
+      session,
+      fetcher,
+      liveApiEnabled,
+    ),
 };

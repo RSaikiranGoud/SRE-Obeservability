@@ -11,6 +11,8 @@ const GET_PATHS = [
   new RegExp(`^/api/v1/incidents/${UUID}$`),
   new RegExp(`^/api/v1/incidents/${UUID}/investigation$`),
   /^\/api\/v1\/investigation\/models$/,
+  /^\/api\/v1\/telemetry\/catalogue$/,
+  /^\/api\/v1\/telemetry\/query$/,
 ];
 
 const POST_PATHS = [
@@ -29,6 +31,15 @@ export function splitLivePath(path: string): { pathname: string; query: string }
 
 function queryAllowed(pathname: string, query: string): boolean {
   if (!query) return true;
+  if (pathname === "/api/v1/telemetry/catalogue") return query === "";
+  if (pathname === "/api/v1/telemetry/query") {
+    const params = new URLSearchParams(query);
+    const allowed = new Set(["id", "source", "mode", "start", "end", "step", "time", "environment"]);
+    for (const key of params.keys()) {
+      if (!allowed.has(key)) return false;
+    }
+    return Boolean(params.get("id"));
+  }
   if (pathname !== "/api/v1/anomalies" && pathname !== "/api/v1/incidents")
     return false;
   const params = new URLSearchParams(query);

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { LivePrometheus } from "./LivePrometheus";
+import { LiveCatalogueExplorer } from "./LiveCatalogueExplorer";
 import { useQuery } from "@tanstack/react-query";
 import { Download, Play, Plus, Sparkles } from "lucide-react";
 import {
@@ -38,7 +39,8 @@ import { liveIncidentMode } from "../../services/boundary";
 
 export default function Explorer() {
   const [params] = useSearchParams();
-  return params.get("view") === "live" ? <LivePrometheus /> : <DemoExplorer />;
+  if (params.get("view") === "live") return <LivePrometheus />;
+  return liveIncidentMode() ? <LiveCatalogueExplorer /> : <DemoExplorer />;
 }
 
 function DemoExplorer() {

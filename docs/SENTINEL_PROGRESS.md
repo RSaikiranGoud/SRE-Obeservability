@@ -134,7 +134,7 @@ Preserved artifacts:
 - `backend/artifacts/evaluation/phase3b5-grok-regrade/`
 - `backend/artifacts/evaluation/phase3b5-flash-lite-regrade/`
 
-Record: [SENTINEL_INTEGRATION_PHASE3B.md](SENTINEL_INTEGRATION_PHASE3B.md), [SENTINEL_INTEGRATION_PHASE3C.md](SENTINEL_INTEGRATION_PHASE3C.md), [SENTINEL_INTEGRATION_PHASE3C_RELEASE.md](SENTINEL_INTEGRATION_PHASE3C_RELEASE.md), [SENTINEL_COMMAND_CENTRE_RESTORE.md](SENTINEL_COMMAND_CENTRE_RESTORE.md).
+Record: [SENTINEL_INTEGRATION_PHASE3B.md](SENTINEL_INTEGRATION_PHASE3B.md), [SENTINEL_INTEGRATION_PHASE3C.md](SENTINEL_INTEGRATION_PHASE3C.md), [SENTINEL_INTEGRATION_PHASE3C_RELEASE.md](SENTINEL_INTEGRATION_PHASE3C_RELEASE.md), [SENTINEL_COMMAND_CENTRE_RESTORE.md](SENTINEL_COMMAND_CENTRE_RESTORE.md), [SENTINEL_TELEMETRY_CATALOGUE.md](SENTINEL_TELEMETRY_CATALOGUE.md).
 
 ## Current lab behaviour
 
@@ -168,7 +168,8 @@ Default local configuration remains `SERVICE_MODE=demo` and `LIVE_API_ENABLED=fa
 - Continuous live Grok 4.7 investigations
 - Production model routing
 - Production Investigator or LiteLLM model change
-- Dashboard, Explorer or alerts live backend connection
+- Dashboard, Explorer or alerts live backend connection in the deployed lab
+- Local telemetry catalogue activation (`SENTINEL_TELEMETRY_QUERY_ENABLED`)
 - Autonomous remediation
 - Live Prometheus browser validation marked as passed
 
