@@ -74,4 +74,4 @@ Playwright live screenshots were captured at `test-results/stage4-overview.png`,
 
 ## Stop
 
-Stage 4 live incident and anomaly activation is complete. Do not start AI investigation implementation, enable the live telemetry proxy, or connect dashboards and Explorer to backend incident data until a later approval.
+Stage 4 live incident and anomaly activation is complete. The later login and brand deployment is recorded in `docs/SENTINEL_INTEGRATION_PHASE2D_BRAND.md`. Do not start AI investigation implementation, enable the live telemetry proxy, or connect dashboards and Explorer to backend incident data until a later approval.

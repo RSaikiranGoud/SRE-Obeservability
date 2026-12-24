@@ -17,7 +17,7 @@ Run `npm ci` with Node 22.12 or later, then `npm run dev` and open `http://127.0
 | Live Prometheus | [Live Explorer](src/features/explorer/LivePrometheus.tsx), [query adapter](src/services/prometheus.ts), [Kubernetes route](k8s/deployment.yaml) |
 | Backend contracts and live boundary | [API contracts](docs/SENTINEL_API_CONTRACTS.md), [adapters](src/services/backend/adapters.ts), [live client](src/services/live/client.ts), [demo/live boundary](src/services/boundary.ts) |
 | OIDC authentication gateway | [Gateway](gateway/sentinel_gateway/main.py), [Phase 2B implementation](docs/SENTINEL_INTEGRATION_PHASE2B_IMPLEMENTATION.md) |
-| Login and SSO | [Login](src/features/auth/Login.tsx), [session client](src/services/auth/session.ts), [Phase 2C readiness](docs/SENTINEL_INTEGRATION_PHASE2C.md) |
+| Login and SSO | [Login](src/features/auth/Login.tsx), [session client](src/services/auth/session.ts), [Phase 2C readiness](docs/SENTINEL_INTEGRATION_PHASE2C.md), [brand deployment](docs/SENTINEL_INTEGRATION_PHASE2D_BRAND.md) |
 | Demo fixtures and browser persistence | [Demo data](src/services/mock/data.ts), [services](src/services/mock/index.ts), [Zustand store](src/stores/useStore.ts) |
 | Types, shared UI and visual styles | [Types](src/types/index.ts), [UI primitives](src/components/ui/index.tsx), [global styles](src/styles/globals.css), [dashboard styles](src/styles/dashboard.css), [Sentinel UI skill](.cursor/skills/sentinel-ui/SKILL.md), [design system](docs/SENTINEL_UI_DESIGN_SYSTEM.md) |
 | Verification and deployment | [Unit test sources](src/tests), [Playwright workflows](e2e), [Dockerfile](Dockerfile), [Kubernetes manifest](k8s/deployment.yaml) |

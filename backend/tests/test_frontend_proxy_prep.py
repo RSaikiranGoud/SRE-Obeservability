@@ -14,7 +14,7 @@ class FrontendProxyPreparationTests(unittest.TestCase):
         docker_nginx = (ROOT / "nginx.conf").read_text(encoding="utf-8")
         gateway = (ROOT / "k8s" / "auth-gateway.prepared.yaml").read_text(encoding="utf-8")
         self.assertIn("name: sentinel-frontend-nginx-auth", deployment)
-        self.assertIn("sha256:1846fc5189c1c23ad80d504b3d0686c55333912e66b397bed3190db2bda4f941", deployment)
+        self.assertIn("sha256:ae829c63b4f695c28e9d89b12d193ec00a8331a6dacdc36eb46d2e14ece97187", deployment)
         self.assertIn("location = /api/v1/incidents", nginx)
         self.assertIn("location = /api/sentinel/session", nginx)
         self.assertIn("auth_request /internal/sentinel-auth", nginx)
