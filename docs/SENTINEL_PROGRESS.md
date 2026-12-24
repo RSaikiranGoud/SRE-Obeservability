@@ -124,7 +124,7 @@ Phase 3B measures the existing RCA engine with synthetic fixtures. Ground truth 
 | 3B.4 | Grok 4.7 evaluation completed locally. Original 42-call result: 41/42 pass, fallback 21, consistency 12/13, `probable` 8, `insufficient_evidence` 34. The single miss was a forbidden-phrase false positive on an explicit denial. Original artifacts are preserved. |
 | 3B.5 | Assertion-aware grading implemented. Stored Grok and Flash-Lite answers regraded under identical current rules. Both regrades: final RCA 41/42, deterministic 42/42, model improvement over deterministic 0, consistency 12/13. Grounding was not weakened. Additional Grok charges remain unverified. Phase 3B is closed at `18b6480`. |
 | 3C | Investigate/Reinvestigate workflow checkpointed at `52de0de`. Release preparation reviewed provider flags, RBAC, grounding and rollback. Live investigation activation stays disabled. Live Command Centre layout restored at `85b7d5b` for visual review. |
-| Overnight 1–6 | Command Centre restore `85b7d5b`, Phase 3C release prep `84daafc`, telemetry catalogue `b492030`, Alertmanager adapter `f37b3a6`, Kubernetes inventory `87c38c2`. Local Loki adapter implemented with query flag still false. |
+| Overnight 1–7 | Command Centre restore `85b7d5b`, Phase 3C release prep `84daafc`, telemetry catalogue `b492030`, Alertmanager adapter `f37b3a6`, Kubernetes inventory `87c38c2`, Loki adapter `6a0eba3`. Real-world evaluation catalogue and fault-namespace design prepared without faults or paid model calls. |
 
 Preserved artifacts:
 
@@ -135,7 +135,7 @@ Preserved artifacts:
 - `backend/artifacts/evaluation/phase3b5-grok-regrade/`
 - `backend/artifacts/evaluation/phase3b5-flash-lite-regrade/`
 
-Record: [SENTINEL_INTEGRATION_PHASE3B.md](SENTINEL_INTEGRATION_PHASE3B.md), [SENTINEL_INTEGRATION_PHASE3C.md](SENTINEL_INTEGRATION_PHASE3C.md), [SENTINEL_INTEGRATION_PHASE3C_RELEASE.md](SENTINEL_INTEGRATION_PHASE3C_RELEASE.md), [SENTINEL_COMMAND_CENTRE_RESTORE.md](SENTINEL_COMMAND_CENTRE_RESTORE.md), [SENTINEL_TELEMETRY_CATALOGUE.md](SENTINEL_TELEMETRY_CATALOGUE.md), [SENTINEL_ALERTMANAGER_ADAPTER.md](SENTINEL_ALERTMANAGER_ADAPTER.md), [SENTINEL_KUBERNETES_INVENTORY.md](SENTINEL_KUBERNETES_INVENTORY.md), [SENTINEL_LOKI_ADAPTER.md](SENTINEL_LOKI_ADAPTER.md).
+Record: [SENTINEL_INTEGRATION_PHASE3B.md](SENTINEL_INTEGRATION_PHASE3B.md), [SENTINEL_INTEGRATION_PHASE3C.md](SENTINEL_INTEGRATION_PHASE3C.md), [SENTINEL_INTEGRATION_PHASE3C_RELEASE.md](SENTINEL_INTEGRATION_PHASE3C_RELEASE.md), [SENTINEL_COMMAND_CENTRE_RESTORE.md](SENTINEL_COMMAND_CENTRE_RESTORE.md), [SENTINEL_TELEMETRY_CATALOGUE.md](SENTINEL_TELEMETRY_CATALOGUE.md), [SENTINEL_ALERTMANAGER_ADAPTER.md](SENTINEL_ALERTMANAGER_ADAPTER.md), [SENTINEL_KUBERNETES_INVENTORY.md](SENTINEL_KUBERNETES_INVENTORY.md), [SENTINEL_LOKI_ADAPTER.md](SENTINEL_LOKI_ADAPTER.md), [SENTINEL_REALWORLD_EVALUATION.md](SENTINEL_REALWORLD_EVALUATION.md), [SENTINEL_FAULT_NAMESPACE_DESIGN.md](SENTINEL_FAULT_NAMESPACE_DESIGN.md).
 
 ## Current lab behaviour
 

@@ -1,0 +1,29 @@
+# Prepared only. Do not apply without explicit deployment approval.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: sentinel-fault-lab
+  labels:
+    sentinel.aurowise.com/purpose: fault-testing
+    pod-security.kubernetes.io/enforce: restricted
+---
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: sentinel-fault-lab-quota
+  namespace: sentinel-fault-lab
+spec:
+  hard:
+    requests.cpu: "2"
+    requests.memory: 2Gi
+    pods: "10"
+    persistentvolumeclaims: "5"
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny
+  namespace: sentinel-fault-lab
+spec:
+  podSelector: {}
+  policyTypes: ["Ingress", "Egress"]
