@@ -35,6 +35,7 @@ class GatewaySettings:
     cookie_secure: bool = True
     live_proxy_enabled: bool = False
     telemetry_proxy_enabled: bool = False
+    live_investigate_enabled: bool = False
     api_token: str = field(default="", repr=False)
     backend_url: str = "http://sentinel.sentinel-ai-sre.svc.cluster.local:8000"
     prometheus_url: str = "http://monitoring-kube-prometheus-prometheus.monitoring.svc.cluster.local:9090"
@@ -94,6 +95,7 @@ class GatewaySettings:
             cookie_secure=os.getenv("SENTINEL_COOKIE_SECURE", "true").lower() == "true",
             live_proxy_enabled=os.getenv("SENTINEL_LIVE_PROXY_ENABLED", "false").lower() == "true",
             telemetry_proxy_enabled=os.getenv("SENTINEL_TELEMETRY_PROXY_ENABLED", "false").lower() == "true",
+            live_investigate_enabled=os.getenv("SENTINEL_LIVE_INVESTIGATE_ENABLED", "false").lower() == "true",
             api_token=os.getenv("SENTINEL_API_TOKEN", ""),
             backend_url=os.getenv(
                 "SENTINEL_BACKEND_URL",

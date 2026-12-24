@@ -54,6 +54,10 @@ export type StoredInvestigationView = {
   verificationSteps: string[];
   executedActions: unknown[];
   revisions: StoredRevision[];
+  provider: string | null;
+  modelName: string | null;
+  durationMs: number | null;
+  tokenUsage: { prompt?: number; completion?: number; total?: number } | null;
 };
 
 const DIAGNOSIS_STATUSES = new Set<DiagnosisStatus>([
@@ -189,6 +193,16 @@ export function mapStoredInvestigation(
       rca?.recommended_remediation ?? diagnosis?.remediation_recommendations ?? [],
     verificationSteps: rca?.verification_steps ?? [],
     executedActions: diagnosis?.executed_actions ?? rca?.executed_actions ?? [],
+    provider: diagnosis?.provider ?? investigation.model_source ?? null,
+    modelName: diagnosis?.model_name ?? null,
+    durationMs: diagnosis?.duration_ms ?? null,
+    tokenUsage: diagnosis?.token_usage
+      ? {
+          prompt: diagnosis.token_usage.prompt_tokens,
+          completion: diagnosis.token_usage.completion_tokens,
+          total: diagnosis.token_usage.total_tokens,
+        }
+      : null,
     revisions: investigation.revisions.map((revision) => ({
       id: revision.id,
       revision: revision.revision,

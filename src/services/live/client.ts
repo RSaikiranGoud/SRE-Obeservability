@@ -46,10 +46,20 @@ async function readJson(response: Response): Promise<unknown> {
   }
 }
 
-function browserHeaders(initHeaders: HeadersInit | undefined): Headers {
+function csrfToken(): string | null {
+  if (typeof document === "undefined") return null;
+  const match = document.cookie.match(/(?:^|; )sentinel_csrf=([^;]+)/);
+  return match ? decodeURIComponent(match[1]) : null;
+}
+
+function browserHeaders(initHeaders: HeadersInit | undefined, method: string): Headers {
   const headers = new Headers(initHeaders);
   headers.delete("Authorization");
   headers.set("Accept", "application/json");
+  if (method !== "GET") {
+    const csrf = csrfToken();
+    if (csrf) headers.set("X-CSRF-Token", csrf);
+  }
   return headers;
 }
 
@@ -75,7 +85,7 @@ export async function liveRequest(
     ...init,
     method,
     credentials: "same-origin",
-    headers: browserHeaders(init.headers),
+    headers: browserHeaders(init.headers, method),
   });
   const body = await readJson(response);
   if (!response.ok) {
@@ -201,6 +211,7 @@ export const liveBackendService = {
     ),
   investigate: async (
     id: string,
+    selection?: { provider?: string; model?: string },
     session?: LiveSession,
     fetcher?: Fetcher,
     liveApiEnabled?: boolean,
@@ -208,10 +219,26 @@ export const liveBackendService = {
     adaptInvestigation(
       await liveRequest(
         `/api/v1/incidents/${id}/investigate`,
-        { method: "POST" },
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(selection ?? {}),
+        },
         session,
         fetcher,
         liveApiEnabled,
       ),
+    ),
+  investigationModels: async (
+    session?: LiveSession,
+    fetcher?: Fetcher,
+    liveApiEnabled?: boolean,
+  ) =>
+    liveRequest(
+      "/api/v1/investigation/models",
+      {},
+      session,
+      fetcher,
+      liveApiEnabled,
     ),
 };

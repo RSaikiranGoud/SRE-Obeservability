@@ -78,6 +78,20 @@ export function StoredInvestigation({
               ? "Unavailable"
               : `${Math.round(investigation.confidence * 100)}%`}
           </dd>
+          <dt>Model</dt>
+          <dd>{investigation.modelName ?? investigation.provider ?? "Unavailable"}</dd>
+          <dt>Duration</dt>
+          <dd>
+            {investigation.durationMs == null
+              ? "Unavailable"
+              : `${Math.round(investigation.durationMs)} ms`}
+          </dd>
+          <dt>Token usage</dt>
+          <dd>
+            {investigation.tokenUsage?.total == null
+              ? "Unavailable"
+              : `${investigation.tokenUsage.total} tokens`}
+          </dd>
         </dl>
         {investigation.rootCause && (
           <>

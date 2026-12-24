@@ -1,7 +1,7 @@
 # Integration Phase 3 — Real AI investigation and root cause analysis
 
 **Date:** 24 December 2026  
-**Status:** Phase 3A stored RCA is deployed on frontend `1.7.0`. Phase 3B.2 is checkpointed at `fa6ce53`. Phase 3B.4 Grok 4.7 evaluation is complete and the original results are preserved. Phase 3B.5 offline regrade and comparison are complete locally and documented in `docs/SENTINEL_INTEGRATION_PHASE3B.md`. A fresh Flash-Lite run against the current grounded prompt is proposed and not executed. Phase 3C is not started.  
+**Status:** Phase 3A stored RCA is deployed on frontend `1.7.0`. Phase 3B is closed at `18b6480`. Phase 3C is implemented locally and documented in `docs/SENTINEL_INTEGRATION_PHASE3C.md`. Live investigation activation and deployment are not started.  
 **Prerequisite:** Frontend `1.6.0` login and brand deployment is approved. The UI and branding programme is closed.  
 **Live writes:** `POST /api/v1/incidents/{uuid}/investigate` and `POST /api/v1/analysis/run` remain blocked with 503 `live_api_disabled`.
 
@@ -136,4 +136,4 @@ Acceptance criteria:
 
 ## Stop
 
-Phase 3B.5 is complete locally. Do not start Phase 3C, the proposed Flash-Lite grounded rerun, continuous Grok investigation or on-demand AI investigation until that work is approved.
+Phase 3C is implemented locally. Do not deploy or enable live investigation activation until that work is approved.

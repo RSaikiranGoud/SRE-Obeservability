@@ -1,7 +1,7 @@
 # Integration Phase 3B — AI investigation evaluation framework
 
 **Date:** 24 December 2026  
-**Status:** Phase 3B.2 is checkpointed at `fa6ce53`. Phase 3B.3 evidence grounding is complete locally. Phase 3B.4 Grok 4.7 evaluation is complete and the original results are preserved. Phase 3B.5 assertion-aware grading, offline regrade and comparison are complete locally. Frontend, gateway, backend image and live investigation writes were not changed. Phase 3C is not started.  
+**Status:** Phase 3B is closed and checkpointed at `18b6480`. Flash-Lite and Grok 4.7 baselines are preserved. Synthetic evaluation limitations are recorded in `docs/SENTINEL_INTEGRATION_PHASE3C.md`. Phase 3C is implemented locally with live activation disabled.  
 **Prerequisite:** Phase 3A stored RCA is approved and closed on frontend `1.7.0`.  
 **Live writes:** `POST /api/v1/incidents/{uuid}/investigate` and `POST /api/v1/analysis/run` remain blocked with 503 `live_api_disabled`.
 

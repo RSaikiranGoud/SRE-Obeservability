@@ -29,6 +29,7 @@ import {
 } from "../../services/incidents/mapping";
 import { mapStoredInvestigation } from "../../services/incidents/investigationView";
 import { StoredInvestigation } from "../../components/investigation/StoredInvestigation";
+import { InvestigateControls } from "../../components/investigation/InvestigateControls";
 import { LIVE_API_ENABLED } from "../../services/live/access";
 import { download } from "../../utils/export";
 
@@ -312,6 +313,11 @@ export default function LiveIncidents({ embedded = false }: { embedded?: boolean
           </Panel>
         </div>
         <div>
+          <InvestigateControls
+            incidentId={incident.id}
+            incidentStatus={incident.status}
+            hasRevision={Boolean(investigation && investigation.status !== "not_investigated")}
+          />
           <Panel title="Investigation status">
             <p>Lifecycle: {incident.status}</p>
             <p>Diagnosis: {incident.diagnosisStatus ?? "none"}</p>

@@ -25,6 +25,9 @@ class Settings:
     litellm_url: str = ""
     litellm_key: str = field(default="", repr=False)
     litellm_model: str = ""
+    investigation_provider: str = "litellm"
+    lab_grok_enabled: bool = False
+    grok_model: str = "grok-4.7"
     kubernetes_url: str = ""
     kubernetes_ca: str = "/var/run/secrets/kubernetes.io/serviceaccount/ca.crt"
     kubernetes_token_file: str = "/var/run/secrets/kubernetes.io/serviceaccount/token"
@@ -74,6 +77,8 @@ class Settings:
             raise ValueError("invalid timeout, retries or model call budget")
         if not 0 < self.cpu_saturation <= 1 or not 0 < self.disk_warning <= 1 or self.cpu_spike_ratio <= 1 or self.memory_growth_ratio <= 0:
             raise ValueError("invalid detector thresholds")
+        if self.investigation_provider not in {"litellm", "grok", "deterministic"}:
+            raise ValueError("investigation_provider must be litellm, grok or deterministic")
         if self.prometheus_token and self.prometheus_username:
             raise ValueError("choose bearer or basic authentication")
         # Injected label selectors are not accepted; these are server-controlled settings.

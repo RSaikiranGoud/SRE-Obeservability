@@ -49,6 +49,9 @@ describe("stored investigation UI", () => {
     expect(screen.getByText("Inspect allocation profile")).toBeVisible();
     expect(screen.getAllByText(/advisory/i).length).toBeGreaterThan(0);
     expect(screen.getByText("Executed actions: none")).toBeVisible();
+    expect(screen.getByText("Model")).toBeVisible();
+    expect(screen.getByText("Duration")).toBeVisible();
+    expect(screen.getByText("Token usage")).toBeVisible();
     expect(screen.queryByText("INC-2041")).not.toBeInTheDocument();
     expect(screen.queryByText("SIMULATED")).not.toBeInTheDocument();
   });

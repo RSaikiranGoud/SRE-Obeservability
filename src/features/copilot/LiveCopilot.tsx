@@ -10,6 +10,7 @@ import {
   StaleBanner,
 } from "../../components/ui";
 import { StoredInvestigation } from "../../components/investigation/StoredInvestigation";
+import { InvestigateControls } from "../../components/investigation/InvestigateControls";
 import { ContractError, LiveApiError } from "../../services/backend/errors";
 import {
   loadLiveIncident,
@@ -181,6 +182,16 @@ export default function LiveCopilot() {
                   Open incident
                 </Link>
               </div>
+            )}
+            {(selected || incidentQuery.data) && (
+              <InvestigateControls
+                incidentId={(selected ?? incidentQuery.data)!.id}
+                incidentStatus={(selected ?? incidentQuery.data)!.status}
+                hasRevision={Boolean(
+                  investigationQuery.data &&
+                    investigationQuery.data.status !== "not_investigated",
+                )}
+              />
             )}
             {investigationQuery.data ? (
               <StoredInvestigation

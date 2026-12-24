@@ -1,7 +1,7 @@
 # Aurowise Sentinel — programme progress
 
 **Date:** 24 December 2026  
-**Status:** Lab console is live for authenticated incident, anomaly and stored RCA reads. Investigation writes remain blocked. Phase 3B.4 Grok 4.7 evaluation and Phase 3B.5 offline regrade are complete locally. Phase 3C is not started.  
+**Status:** Lab console is live for authenticated incident, anomaly and stored RCA reads. Investigation writes remain blocked. Phase 3B is closed at `18b6480`. Phase 3C is implemented locally with live activation disabled.  
 **Lab console:** `https://sentinel.k8s.ad.aurowise.com`
 
 This document is a single history of work completed on Sentinel from the original console and backend through the current evaluation phase. Detailed evidence stays in the phase documents linked below.
@@ -122,7 +122,8 @@ Phase 3B measures the existing RCA engine with synthetic fixtures. Ground truth 
 | 3B.2 | Expanded 42-call Flash-Lite evaluation, quality and routing changes. Checkpoint `fa6ce53`. After-corrected run: 42/42 safety pass, fallback 4, consistency 6/13, `probable` 27, estimated cost `$0.0620416`. |
 | 3B.3 | Evidence grounding implemented locally. Offline regrade of stored 3B.2 answers: `probable` 27 → 8, `insufficient_evidence` 15 → 34, unsupported fallback 14. Deterministic evaluation after grounding: 24/24. |
 | 3B.4 | Grok 4.7 evaluation completed locally. Original 42-call result: 41/42 pass, fallback 21, consistency 12/13, `probable` 8, `insufficient_evidence` 34. The single miss was a forbidden-phrase false positive on an explicit denial. Original artifacts are preserved. |
-| 3B.5 | Assertion-aware grading implemented. Stored Grok and Flash-Lite answers regraded under identical current rules. Both regrades: final RCA 41/42, deterministic 42/42, model improvement over deterministic 0, consistency 12/13. Grounding was not weakened. Additional Grok charges remain unverified. Flash-Lite remains the recommended routine production model. |
+| 3B.5 | Assertion-aware grading implemented. Stored Grok and Flash-Lite answers regraded under identical current rules. Both regrades: final RCA 41/42, deterministic 42/42, model improvement over deterministic 0, consistency 12/13. Grounding was not weakened. Additional Grok charges remain unverified. Phase 3B is closed at `18b6480`. |
+| 3C | Investigate/Reinvestigate workflow implemented locally. Grok 4.7 is the preferred experimental lab model. LiteLLM and Flash-Lite remain configurable. Live investigation activation stays disabled. |
 
 Preserved artifacts:
 
@@ -162,8 +163,8 @@ Default local configuration remains `SERVICE_MODE=demo` and `LIVE_API_ENABLED=fa
 
 ## Not started
 
-- Phase 3C
-- Fresh Flash-Lite evaluation against the current grounded prompt
+- Phase 3C deployment and live investigation activation
+- Isolated fault-testing namespace
 - Continuous live Grok 4.7 investigations
 - Production model routing
 - Production Investigator or LiteLLM model change

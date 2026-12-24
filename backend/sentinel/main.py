@@ -4,13 +4,22 @@ import contextlib
 import secrets
 import time
 from contextlib import asynccontextmanager
-from fastapi import FastAPI, Depends, HTTPException, Query
+from fastapi import FastAPI, Depends, HTTPException, Query, Request
+from pydantic import BaseModel, ConfigDict, Field
+from typing import Literal
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from .config import Settings
 from .prometheus import Prometheus, Collector
 from .storage import Store
 from .engine import Engine
 from . import __version__
+from .investigation_models import catalogue
+
+
+class InvestigateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    provider: Literal["deterministic", "litellm", "grok"] | None = None
+    model: str | None = Field(default=None, max_length=64)
 
 
 DATABASE_RETRY_INITIAL_SECONDS = 1
@@ -131,9 +140,19 @@ def create_app(settings=None, collector=None, store=None, investigator=None):
             raise HTTPException(404, "incident_not_found")
         return result
 
+    @app.get("/api/v1/investigation/models", dependencies=[Depends(authenticate)])
+    async def investigation_models():
+        return catalogue(s)
+
     @app.post("/api/v1/incidents/{incident_id}/investigate", dependencies=[Depends(authenticate), Depends(storage_ready)])
-    async def investigate(incident_id: str):
-        result = await engine.investigate_incident(incident_id)
+    async def investigate(incident_id: str, request: Request):
+        payload = {}
+        if request.headers.get("content-type", "").startswith("application/json"):
+            payload = InvestigateRequest.model_validate(await request.json()).model_dump(exclude_none=True)
+        try:
+            result = await engine.investigate_incident(incident_id, payload or None)
+        except ValueError as exc:
+            raise HTTPException(400, str(exc)) from exc
         if result.get("status") == "not_found":
             raise HTTPException(404, "incident_not_found")
         if result.get("status") in {"already_running", "incident_not_open"}:

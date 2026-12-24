@@ -73,6 +73,16 @@ export const diagnosisSchema = z
     evidence_version: z.number().int().optional(),
     facts_hash: z.string().optional(),
     recommendation_policy: z.string().optional(),
+    provider: z.string().optional(),
+    model_name: z.string().nullable().optional(),
+    duration_ms: z.number().nonnegative().optional(),
+    token_usage: z
+      .object({
+        prompt_tokens: z.number().int().nonnegative().optional(),
+        completion_tokens: z.number().int().nonnegative().optional(),
+        total_tokens: z.number().int().nonnegative().optional(),
+      })
+      .optional(),
     investigation_group: z
       .strictObject({
         id: z.string().min(1),

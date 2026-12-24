@@ -279,7 +279,9 @@ def create_app(
             return no_store(Response(upstream.content, status_code=upstream.status_code, media_type="application/json"))
         if not settings.live_proxy_enabled:
             return no_store(JSONResponse({"detail": "live_api_disabled"}, status_code=503))
-        if request.method.upper() != "GET":
+        method = request.method.upper()
+        investigate_post = method == "POST" and path.endswith("/investigate")
+        if method != "GET" and not (investigate_post and settings.live_investigate_enabled):
             return no_store(JSONResponse({"detail": "live_api_disabled"}, status_code=503))
         if not settings.api_token:
             return no_store(JSONResponse({"detail": "api_auth_not_configured"}, status_code=503))
@@ -292,7 +294,11 @@ def create_app(
         if request.url.query:
             url = f"{url}?{request.url.query}"
         headers = {"Accept": "application/json", "Authorization": f"Bearer {settings.api_token}"}
-        upstream = http.request(request.method, url, headers=headers)
+        body = await request.body() if investigate_post else None
+        if body:
+            headers["Content-Type"] = request.headers.get("content-type") or "application/json"
+        timeout = 120.0 if investigate_post else 10.0
+        upstream = http.request(method, url, headers=headers, content=body, timeout=timeout)
         return no_store(
             Response(upstream.content, status_code=upstream.status_code, media_type="application/json")
         )
@@ -303,6 +309,7 @@ def create_app(
         "/api/v1/metrics/status",
         "/api/v1/anomalies",
         "/api/v1/incidents",
+        "/api/v1/investigation/models",
         "/api/v1/analysis/run",
         "/api/telemetry/live",
     ):
