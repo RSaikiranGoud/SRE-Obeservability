@@ -6,7 +6,7 @@ import time
 from urllib.parse import parse_qs, urlparse
 
 from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from joserfc import jwt
 from joserfc.jwk import RSAKey
 
@@ -51,8 +51,18 @@ class MockIdentityProvider:
             params = dict(request.query_params)
             if params.get("code_challenge_method") != "S256" or not params.get("code_challenge"):
                 return JSONResponse({"error": "invalid_request"}, status_code=400)
+            accept = request.headers.get("accept", "")
+            if not params.get("login_hint") and "text/html" in accept:
+                query = str(request.url.query)
+                return HTMLResponse(
+                    "<!doctype html><title>Mock OIDC</title>"
+                    "<h1>Mock identity provider</h1>"
+                    f"<p><a href='/authorize?{query}&login_hint=user-1'>Continue as Operator</a></p>"
+                    f"<p><a href='/authorize?{query}&login_hint=none-1'>Continue as unmapped identity</a></p>"
+                )
             code = f"code-{params.get('state', 'missing')}"
-            sub = params.get("login_hint") or "user-1"
+            hint = params.get("login_hint") or "user-1"
+            sub = hint if hint in provider.groups_by_sub else "user-1"
             provider.codes[code] = {
                 "challenge": params["code_challenge"],
                 "nonce": params.get("nonce", ""),
@@ -90,12 +100,18 @@ class MockIdentityProvider:
                 "exp": now + 300,
                 "nonce": record["nonce"],
                 "groups": provider.groups_by_sub.get(record["sub"], []),
+                "name": record["sub"],
+                "preferred_username": record["sub"],
             }
             token = jwt.encode({"alg": "RS256", "kid": "test-key"}, claims, provider.key)
             return {"token_type": "Bearer", "id_token": token, "expires_in": 300}
 
         @self.app.get("/logout")
-        def logout():
+        def logout(request: Request):
+            target = request.query_params.get("post_logout_redirect_uri", "")
+            parsed = urlparse(target)
+            if parsed.scheme in {"http", "https"} and parsed.hostname in {"127.0.0.1", "localhost", "testserver"}:
+                return RedirectResponse(target, status_code=302)
             return {"status": "logged_out"}
 
     def expire_token(self, claims_update: dict) -> str:

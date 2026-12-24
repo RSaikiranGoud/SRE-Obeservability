@@ -9,6 +9,9 @@ import {
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Shell } from "../components/layout/Shell";
 import { Button, ErrorState, Skeleton } from "../components/ui";
+import { AuthProvider } from "../features/auth/AuthContext";
+import { AuthGate } from "../features/auth/AuthGate";
+const Login = lazy(() => import("../features/auth/Login"));
 const Overview = lazy(() => import("../features/overview/Overview"));
 const Catalogue = lazy(() => import("../features/dashboards/Catalogue"));
 const DashboardWorkspace = lazy(
@@ -65,9 +68,12 @@ export default function App() {
     <ErrorBoundary>
       <QueryClientProvider client={queryClient}>
         <BrowserRouter>
-          <Suspense fallback={<Skeleton />}>
-            <Routes>
-              <Route element={<Shell />}>
+          <AuthProvider>
+            <Suspense fallback={<Skeleton />}>
+              <Routes>
+                <Route path="login" element={<Login />} />
+                <Route element={<AuthGate />}>
+                  <Route element={<Shell />}>
                 <Route index element={<Navigate to="/overview" replace />} />
                 <Route path="overview" element={<Overview />} />
                 <Route path="dashboards" element={<Catalogue />} />
@@ -103,9 +109,11 @@ export default function App() {
                     </div>
                   }
                 />
-              </Route>
-            </Routes>
-          </Suspense>
+                  </Route>
+                </Route>
+              </Routes>
+            </Suspense>
+          </AuthProvider>
         </BrowserRouter>
       </QueryClientProvider>
     </ErrorBoundary>

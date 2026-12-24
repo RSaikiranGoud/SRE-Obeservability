@@ -26,6 +26,11 @@ Existing architecture is authoritative. Use `.cursor/skills/security-review/SKIL
 - Fail closed on missing auth configuration (`api_auth_not_configured`)
 - Redact tokens, connection strings and model keys from logs and API errors
 - Keep CORS closed unless an approved design requires it
+- Browser identity comes from the gateway session cookie. Ignore caller identity headers.
+- Session cookies stay `HttpOnly`, `Secure` and `SameSite=Lax`, with idle and absolute expiry.
+- POST routes require CSRF and a matching Origin. Logout clears the session cookie.
+- Restore only validated internal redirect paths after SSO. Do not store access tokens in browser storage.
+- Email sign-in may send a validated login hint to the identity provider. Do not collect or store passwords.
 
 ## Do not
 

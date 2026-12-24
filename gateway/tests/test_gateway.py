@@ -100,6 +100,16 @@ class GatewayAuthTests(unittest.TestCase):
         }
         self.assertIsNone(map_groups(["other"], mapping))
         self.assertEqual(map_groups(["sentinel-viewers", "sentinel-operators"], mapping), "Operator")
+        from sentinel_gateway.roles import safe_next_path
+
+        self.assertEqual(safe_next_path("/incidents/abc"), "/incidents/abc")
+        self.assertEqual(safe_next_path("https://evil.example"), "/overview")
+        self.assertEqual(safe_next_path("//evil.example"), "/overview")
+        from sentinel_gateway.roles import safe_login_hint
+
+        self.assertEqual(safe_login_hint("alex.morgan@aurowise.com"), "alex.morgan@aurowise.com")
+        self.assertIsNone(safe_login_hint("https://evil.example"))
+        self.assertIsNone(safe_login_hint("not-an-email"))
         self.assertEqual(required_role("GET", "/api/v1/incidents"), "Viewer")
         self.assertEqual(required_role("POST", "/api/v1/incidents/3fa85f64-5717-4562-b3fc-2c963f66afa6/investigate"), "Operator")
         self.assertEqual(required_role("POST", "/api/v1/analysis/run"), "Administrator")
@@ -110,6 +120,11 @@ class GatewayAuthTests(unittest.TestCase):
         session = self.client.get("/api/sentinel/session")
         self.assertEqual(session.status_code, 401)
         self.assertEqual(session.json()["detail"], "unauthenticated")
+        config = self.client.get("/api/sentinel/auth-config")
+        self.assertEqual(config.status_code, 200)
+        self.assertEqual(config.json()["configured"], True)
+        self.assertEqual(config.json()["loginPath"], "/oauth2/start")
+        self.assertNotIn("secret", config.text.lower())
         self.assertEqual(session.headers["cache-control"], "no-store")
         incidents = self.client.get("/api/v1/incidents")
         self.assertEqual(incidents.status_code, 401)
@@ -137,6 +152,16 @@ class GatewayAuthTests(unittest.TestCase):
         self.assertEqual(session.status_code, 401)
 
     def test_login_sets_session_and_returns_verified_role(self):
+        hinted = self.client.get("/oauth2/start?next=/incidents&login_hint=alex.morgan@aurowise.com")
+        self.assertEqual(hinted.status_code, 302)
+        self.assertIn("login_hint=alex.morgan%40aurowise.com", hinted.headers["location"])
+        start = self.client.get("/oauth2/start?next=/incidents")
+        self.assertEqual(start.status_code, 302)
+        idp_response = self.http.get(start.headers["location"] + "&login_hint=user-1")
+        finished = self.client.get(idp_response.headers["location"].replace("http://testserver", ""))
+        self.assertEqual(finished.status_code, 302)
+        self.assertEqual(finished.headers["location"], "/incidents")
+        self.client.cookies.clear()
         finished = self.login("user-1")
         self.assertEqual(finished.status_code, 302)
         self.assertIn(SESSION_COOKIE, finished.cookies)
@@ -144,7 +169,13 @@ class GatewayAuthTests(unittest.TestCase):
         self.assertEqual(session.status_code, 200)
         self.assertEqual(
             session.json(),
-            {"authenticated": True, "authorised": True, "role": "Operator"},
+            {
+                "authenticated": True,
+                "authorised": True,
+                "role": "Operator",
+                "subject": "user-1",
+                "name": "user-1",
+            },
         )
         self.assertNotIn("token", session.text.lower())
         live = self.client.get("/api/v1/incidents")
@@ -159,7 +190,8 @@ class GatewayAuthTests(unittest.TestCase):
 
     def test_user_without_mapped_role_is_denied(self):
         finished = self.login("none-1")
-        self.assertEqual(finished.status_code, 403)
+        self.assertEqual(finished.status_code, 302)
+        self.assertEqual(finished.headers["location"], "/login?error=unauthorised")
         self.assertEqual(self.client.get("/api/sentinel/session").status_code, 401)
 
     def test_viewer_cannot_investigate_or_run_analysis(self):
@@ -229,7 +261,8 @@ class GatewayAuthTests(unittest.TestCase):
         parsed = urlparse(idp_response.headers["location"])
         query = parse_qs(parsed.query)
         bad = self.client.get(f"/oauth2/callback?code={query['code'][0]}&state=wrong")
-        self.assertEqual(bad.status_code, 401)
+        self.assertEqual(bad.status_code, 302)
+        self.assertEqual(bad.headers["location"], "/login?error=failed")
         expired = self.idp.expire_token({"nonce": "n"})
         with self.assertRaises(Exception):
             self.oidc.validate_id_token(expired, "n")

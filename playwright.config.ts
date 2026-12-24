@@ -16,4 +16,8 @@ export default defineConfig({
     timeout: 30000,
   },
   reporter: "list",
+  projects: [
+    { name: "app", testIgnore: /login\.spec\.ts/ },
+    { name: "login", testMatch: /login\.spec\.ts/, dependencies: ["app"] },
+  ],
 });

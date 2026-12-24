@@ -25,6 +25,7 @@ import {
 import { Badge, Button, Modal, Select, StaleBanner, TimeRangeSelect } from "../ui";
 import { useStore } from "../../stores/useStore";
 import { ContextualAI } from "../intelligence/Intelligence";
+import { useAuth } from "../../features/auth/AuthContext";
 const groups = [
   {
     label: "Overview",
@@ -99,6 +100,7 @@ export function Shell() {
   const store = useStore();
   const location = useLocation(),
     navigate = useNavigate();
+  const auth = useAuth();
   const live =
     location.pathname === "/explore" &&
     new URLSearchParams(location.search).get("view") === "live";
@@ -426,38 +428,61 @@ export function Shell() {
                 aria-label="User profile"
                 onClick={() => setMenu(menu === "profile" ? "" : "profile")}
               >
-                AM
+                {(auth.session?.name || auth.session?.subject || "AM")
+                  .split(/\s+/)
+                  .map((part) => part[0])
+                  .join("")
+                  .slice(0, 2)
+                  .toUpperCase()}
               </button>
               {menu === "profile" && (
                 <div className="popover">
-                  <h3>Alex Morgan</h3>
-                  <p>Platform SRE · Demo administrator</p>
-                  <label>
-                    Organization
-                    <Select
-                      label="Organization"
-                      value={store.organization}
-                      onChange={(organization) => store.set({ organization })}
-                      options={["Aurowise", "Acme Demo"]}
-                    />
-                  </label>
-                  <button
-                    onClick={() => navigate("/administration/users-and-teams")}
-                  >
-                    <Settings size={15} /> Manage local profile
-                  </button>
-                  <button
-                    onClick={() => {
-                      store.set({
-                        theme: "dark",
-                        range: "Last 6 hours",
-                        environment: "Production",
-                      });
-                      setMenu("");
-                    }}
-                  >
-                    <LogOut size={15} /> Reset session preferences
-                  </button>
+                  {auth.session ? (
+                    <>
+                      <h3>{auth.session.name || auth.session.subject}</h3>
+                      <p>{auth.session.role} · Authenticated</p>
+                      <button onClick={() => { window.location.href = "/oauth2/sign_out"; }}>
+                        <LogOut size={15} /> Sign out
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <h3>Alex Morgan</h3>
+                      <p>Platform SRE · Demo administrator</p>
+                      <label>
+                        Organization
+                        <Select
+                          label="Organization"
+                          value={store.organization}
+                          onChange={(organization) => store.set({ organization })}
+                          options={["Aurowise", "Acme Demo"]}
+                        />
+                      </label>
+                      <button
+                        onClick={() => navigate("/administration/users-and-teams")}
+                      >
+                        <Settings size={15} /> Manage local profile
+                      </button>
+                      <button onClick={() => navigate("/login")}>
+                        Sign in with SSO
+                      </button>
+                      <button
+                        onClick={() => {
+                          store.set({
+                            theme: "dark",
+                            range: "Last 6 hours",
+                            environment: "Production",
+                          });
+                          setMenu("");
+                        }}
+                      >
+                        Reset session preferences
+                      </button>
+                      <button onClick={() => navigate("/login")}>
+                        <LogOut size={15} /> Sign out
+                      </button>
+                    </>
+                  )}
                 </div>
               )}
             </div>

@@ -10,7 +10,7 @@ import httpx
 
 from .config import GatewaySettings
 from .oidc import OidcClient, pkce_pair
-from .roles import map_groups, required_role, role_allows
+from .roles import map_groups, required_role, role_allows, safe_login_hint, safe_next_path
 from .session import UNTRUSTED_HEADERS, SessionManager
 
 SESSION_COOKIE = "sentinel_session"
@@ -63,6 +63,11 @@ def create_app(
     def unauthorised() -> JSONResponse:
         return no_store(JSONResponse({"detail": "unauthorised"}, status_code=403))
 
+    def login_redirect(error: str) -> RedirectResponse:
+        response = RedirectResponse(f"/login?error={error}", status_code=302)
+        response.delete_cookie(LOGIN_COOKIE, path="/")
+        return no_store(response)
+
     def read_session(request: Request):
         return sessions.load(request.cookies.get(SESSION_COOKIE))
 
@@ -102,17 +107,48 @@ def create_app(
     def healthz():
         return {"status": "alive"}
 
+    @app.get("/api/sentinel/auth-config")
+    def auth_config():
+        provider = settings.oidc_provider_name
+        if not provider and settings.oidc_issuer:
+            provider = settings.oidc_issuer.split("://", 1)[-1].split("/", 1)[0]
+        return no_store(
+            JSONResponse(
+                {
+                    "configured": settings.configured,
+                    "providerName": provider or "Identity provider",
+                    "loginPath": "/oauth2/start",
+                }
+            )
+        )
+
     @app.get("/oauth2/start")
-    def login_start():
+    def login_start(next: str | None = None, login_hint: str | None = None):
         if not settings.configured:
-            return no_store(JSONResponse({"detail": "auth_not_configured"}, status_code=503))
+            return login_redirect("unavailable")
         verifier, challenge = pkce_pair()
         state = secrets.token_urlsafe(32)
         nonce = secrets.token_urlsafe(32)
-        response = RedirectResponse(oidc.authorization_url(state, nonce, challenge), status_code=302)
+        try:
+            authorize = oidc.authorization_url(
+                state,
+                nonce,
+                challenge,
+                safe_login_hint(login_hint),
+            )
+        except Exception:
+            return login_redirect("unavailable")
+        response = RedirectResponse(authorize, status_code=302)
         response.set_cookie(
             LOGIN_COOKIE,
-            sessions.dump_login({"state": state, "nonce": nonce, "verifier": verifier}),
+            sessions.dump_login(
+                {
+                    "state": state,
+                    "nonce": nonce,
+                    "verifier": verifier,
+                    "next": safe_next_path(next),
+                }
+            ),
             max_age=600,
             **cookie_args(),
         )
@@ -122,20 +158,24 @@ def create_app(
     def login_callback(request: Request, code: str | None = None, state: str | None = None):
         login = sessions.load_login(request.cookies.get(LOGIN_COOKIE))
         if not settings.configured or not login or not code or not state or state != login["state"]:
-            return unauthenticated()
+            return login_redirect("failed")
         try:
             tokens = oidc.exchange_code(code, login["verifier"])
             claims = oidc.validate_id_token(tokens["id_token"], login["nonce"])
         except Exception:
-            return unauthenticated()
+            return login_redirect("failed")
         role = map_groups(oidc.groups_from_claims(claims), settings.role_mapping)
         if role is None:
-            response = unauthorised()
-            response.delete_cookie(LOGIN_COOKIE, path="/")
-            return response
-        session = sessions.create(str(claims["sub"]), role)
-        response = RedirectResponse("/", status_code=302)
-        response.set_cookie(SESSION_COOKIE, sessions.dump(session), **cookie_args())
+            return login_redirect("unauthorised")
+        display_name = str(claims.get("name") or claims.get("preferred_username") or claims["sub"])
+        session = sessions.create(str(claims["sub"]), role, display_name)
+        response = RedirectResponse(safe_next_path(login.get("next")), status_code=302)
+        response.set_cookie(
+            SESSION_COOKIE,
+            sessions.dump(session),
+            max_age=settings.session_absolute_seconds,
+            **cookie_args(),
+        )
         response.set_cookie(
             CSRF_COOKIE,
             session.csrf,
@@ -173,9 +213,20 @@ def create_app(
             return unauthorised()
         refreshed = sessions.dump(session)
         response = JSONResponse(
-            {"authenticated": True, "authorised": True, "role": session.role}
+            {
+                "authenticated": True,
+                "authorised": True,
+                "role": session.role,
+                "subject": session.sub,
+                "name": session.name or session.sub,
+            }
         )
-        response.set_cookie(SESSION_COOKIE, refreshed, **cookie_args())
+        response.set_cookie(
+            SESSION_COOKIE,
+            refreshed,
+            max_age=settings.session_absolute_seconds,
+            **cookie_args(),
+        )
         return no_store(response)
 
     @app.get("/internal/sentinel-auth")

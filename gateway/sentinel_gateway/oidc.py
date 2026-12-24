@@ -47,19 +47,26 @@ class OidcClient:
             self._jwks = response.json()
         return self._jwks
 
-    def authorization_url(self, state: str, nonce: str, challenge: str) -> str:
-        query = urlencode(
-            {
-                "response_type": "code",
-                "client_id": self.settings.oidc_client_id,
-                "redirect_uri": self.settings.oidc_redirect_url,
-                "scope": self.settings.oidc_scopes,
-                "state": state,
-                "nonce": nonce,
-                "code_challenge": challenge,
-                "code_challenge_method": "S256",
-            }
-        )
+    def authorization_url(
+        self,
+        state: str,
+        nonce: str,
+        challenge: str,
+        login_hint: str | None = None,
+    ) -> str:
+        params = {
+            "response_type": "code",
+            "client_id": self.settings.oidc_client_id,
+            "redirect_uri": self.settings.oidc_redirect_url,
+            "scope": self.settings.oidc_scopes,
+            "state": state,
+            "nonce": nonce,
+            "code_challenge": challenge,
+            "code_challenge_method": "S256",
+        }
+        if login_hint:
+            params["login_hint"] = login_hint
+        query = urlencode(params)
         return f"{self.metadata()['authorization_endpoint']}?{query}"
 
     def exchange_code(self, code: str, verifier: str) -> dict[str, Any]:

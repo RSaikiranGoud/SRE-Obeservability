@@ -18,6 +18,7 @@ class AuthGatewayPreparationTests(unittest.TestCase):
             "auth-gateway.prepared.yaml",
             "networkpolicy-auth.prepared.yaml",
             "traefik-https-redirect.prepared.yaml",
+            "networkpolicy-backend-auth.prepared.yaml",
         ):
             text = (ROOT / "k8s" / name).read_text(encoding="utf-8")
             self.assertIn('sentinel.aurowise.com/apply: "false"', text)

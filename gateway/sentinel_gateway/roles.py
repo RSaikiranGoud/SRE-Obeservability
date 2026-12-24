@@ -22,6 +22,28 @@ OPERATOR_PATHS = (re.compile(rf"^/api/v1/incidents/{UUID}/investigate$"),)
 ADMIN_PATHS = (re.compile(r"^/api/v1/analysis/run$"),)
 
 
+def safe_next_path(value: str | None) -> str:
+    if not value:
+        return "/overview"
+    if not value.startswith("/") or value.startswith("//") or "\\" in value or "://" in value:
+        return "/overview"
+    if value.startswith("/login") or value.startswith("/oauth2"):
+        return "/overview"
+    return value
+
+
+def safe_login_hint(value: str | None) -> str | None:
+    if not value:
+        return None
+    hint = value.strip()
+    if len(hint) > 254 or hint.count("@") != 1 or " " in hint or "/" in hint or "\\" in hint:
+        return None
+    local, domain = hint.split("@", 1)
+    if not local or "." not in domain or domain.startswith(".") or domain.endswith("."):
+        return None
+    return hint
+
+
 def map_groups(groups: list[str], mapping: dict[str, str]) -> str | None:
     matched = [mapping[group] for group in groups if group in mapping]
     if not matched:

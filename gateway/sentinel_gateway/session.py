@@ -39,6 +39,7 @@ class SessionData:
     issued_at: int
     last_seen: int
     expires_at: int
+    name: str = ""
 
 
 class SessionManager:
@@ -48,7 +49,7 @@ class SessionManager:
         self.idle_seconds = idle_seconds
         self.absolute_seconds = absolute_seconds
 
-    def create(self, sub: str, role: str) -> SessionData:
+    def create(self, sub: str, role: str, name: str = "") -> SessionData:
         now = int(time.time())
         return SessionData(
             sub=sub,
@@ -57,6 +58,7 @@ class SessionManager:
             issued_at=now,
             last_seen=now,
             expires_at=now + self.absolute_seconds,
+            name=name or sub,
         )
 
     def dump(self, session: SessionData) -> str:
@@ -67,6 +69,7 @@ class SessionManager:
             "issued_at": session.issued_at,
             "last_seen": session.last_seen,
             "expires_at": session.expires_at,
+            "name": session.name,
         }
         return self.fernet.encrypt(json.dumps(payload).encode("utf-8")).decode("ascii")
 
@@ -78,6 +81,7 @@ class SessionManager:
         except (InvalidToken, ValueError, json.JSONDecodeError):
             return None
         now = int(time.time())
+        payload.setdefault("name", payload.get("sub", ""))
         session = SessionData(**payload)
         if now >= session.expires_at or now - session.last_seen > self.idle_seconds:
             return None

@@ -195,6 +195,14 @@ export const liveSessionSchema = z.strictObject({
   authenticated: z.boolean(),
   authorised: z.boolean(),
   role: z.string().nullable(),
+  subject: z.string().optional(),
+  name: z.string().optional(),
+});
+
+export const authConfigSchema = z.strictObject({
+  configured: z.boolean(),
+  providerName: z.string().min(1),
+  loginPath: z.string().min(1),
 });
 
 export type BackendIncident = z.infer<typeof backendIncidentSchema>;

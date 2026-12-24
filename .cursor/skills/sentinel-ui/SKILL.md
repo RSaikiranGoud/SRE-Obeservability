@@ -91,6 +91,15 @@ Catalogue: compact searchable lists. Keep workspace navigation, group browsing, 
 
 Administration: persistent settings navigation, labelled forms and `DataTable` panels. Keep `Administration`, `Default timezone` and `Save preferences`. Show data-source connection states with `Badge`. Confirm existing destructive removals for data sources and service accounts. Do not add new administrative features or backend capabilities.
 
+## Login and SSO
+
+- Keep `/login` outside the workspace shell. Use IBM Plex, existing colour tokens and both themes.
+- Provide `Sign in with email` and `Sign in with SSO`. Email starts the same provider-independent OIDC flow with a login hint. Do not add password fields or hardcode Keycloak or Entra ID.
+- Show `Sign out` in the user profile menu for demonstration and authenticated sessions.
+- Show the configured identity provider name when the gateway reports it.
+- Keep the demonstration console labelled and reachable while live authentication is not enforced.
+- After SSO, restore only validated internal paths.
+
 ## Shell chrome
 
 - Catalogue and administration omit time range, AI Mode and Auto refresh.

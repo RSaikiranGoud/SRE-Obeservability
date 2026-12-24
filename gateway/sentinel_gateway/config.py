@@ -19,6 +19,7 @@ def _require_http_url(value: str, name: str) -> str:
 @dataclass(frozen=True)
 class GatewaySettings:
     oidc_issuer: str = ""
+    oidc_provider_name: str = ""
     oidc_client_id: str = ""
     oidc_client_secret: str = field(default="", repr=False)
     oidc_redirect_url: str = ""
@@ -74,6 +75,7 @@ class GatewaySettings:
             raise ValueError("SENTINEL_ROLE_MAPPING must be a JSON object")
         return cls(
             oidc_issuer=os.getenv("SENTINEL_OIDC_ISSUER", ""),
+            oidc_provider_name=os.getenv("SENTINEL_OIDC_PROVIDER_NAME", ""),
             oidc_client_id=os.getenv("SENTINEL_OIDC_CLIENT_ID", ""),
             oidc_client_secret=os.getenv("SENTINEL_OIDC_CLIENT_SECRET", ""),
             oidc_redirect_url=os.getenv("SENTINEL_OIDC_REDIRECT_URL", ""),
