@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button, Panel, Select } from "../ui";
 import { useAuth } from "../../features/auth/AuthContext";
@@ -29,7 +29,8 @@ export function InvestigateControls({
 }) {
   const auth = useAuth();
   const queryClient = useQueryClient();
-  const [selected, setSelected] = useState("Grok 4.7");
+  const [selected, setSelected] = useState("");
+  const [selectionReady, setSelectionReady] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const modelsQuery = useQuery({
@@ -44,8 +45,18 @@ export function InvestigateControls({
     retry: false,
   });
   const models = modelsQuery.data?.models ?? [];
-  const labels = models.length ? models.map((item) => item.label) : ["Grok 4.7", "LiteLLM", "Deterministic playbooks"];
-  const chosen = models.find((item) => item.label === selected) ?? models.find((item) => item.provider === "grok") ?? models[0];
+  const labels = models.map((item) => item.label);
+  const chosen = models.find((item) => item.label === selected) ?? models.find((item) => item.provider === modelsQuery.data?.default_provider) ?? models.find((item) => item.available) ?? models[0];
+
+  useEffect(() => {
+    if (!modelsQuery.data || selectionReady) return;
+    const preferred =
+      modelsQuery.data.models.find(
+        (item) => item.provider === modelsQuery.data?.default_provider && item.available,
+      ) ?? modelsQuery.data.models.find((item) => item.available);
+    if (preferred) setSelected(preferred.label);
+    setSelectionReady(true);
+  }, [modelsQuery.data, selectionReady]);
 
   if (!canInvestigate(auth.session?.role)) {
     return (
@@ -60,9 +71,13 @@ export function InvestigateControls({
     setError(null);
     try {
       const session = await requireLiveSession();
+      if (!chosen?.available) {
+        setError("The selected investigation model is not available. Simulated RCA was not loaded.");
+        return;
+      }
       await liveBackendService.investigate(
         incidentId,
-        chosen ? { provider: chosen.provider, model: chosen.model ?? undefined } : { provider: "grok", model: "grok-4.7" },
+        { provider: chosen.provider, model: chosen.model ?? undefined },
         session,
       );
       await queryClient.invalidateQueries({ queryKey: ["live-investigation", incidentId] });
@@ -87,18 +102,22 @@ export function InvestigateControls({
       title={hasRevision ? "Reinvestigate" : "Investigate"}
       subtitle="Advisory only. Sentinel does not execute remediation."
     >
-      <Select
-        label="Investigation model"
-        value={labels.includes(selected) ? selected : labels[0]}
-        onChange={setSelected}
-        options={labels}
-      />
+      {modelsQuery.isError ? (
+        <p role="alert">The investigation model catalogue is unavailable. Simulated RCA was not loaded.</p>
+      ) : (
+        <Select
+          label="Investigation model"
+          value={labels.includes(selected) ? selected : labels[0] ?? ""}
+          onChange={setSelected}
+          options={labels.length ? labels : ["Loading models"]}
+        />
+      )}
       {chosen && !chosen.available && (
         <p className="fine-print">{chosen.label} is configured but not currently available.</p>
       )}
       <Button
         variant="default"
-        disabled={busy || incidentStatus !== "open"}
+        disabled={busy || incidentStatus !== "open" || !chosen?.available}
         onClick={() => void run()}
       >
         {busy ? "Investigation in progress" : hasRevision ? "Reinvestigate" : "Investigate"}

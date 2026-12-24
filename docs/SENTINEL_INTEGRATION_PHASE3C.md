@@ -1,7 +1,7 @@
 # Integration Phase 3C — Lab investigation workflow
 
 **Date:** 24 December 2026  
-**Status:** Phase 3B is closed and checkpointed at `18b6480`. Phase 3C is checkpointed at `52de0de`. The live Command Centre restoration is documented in `docs/SENTINEL_COMMAND_CENTRE_RESTORE.md`. Live investigation activation remains disabled. Deployment is not started.  
+**Status:** Phase 3B is closed and checkpointed at `18b6480`. Phase 3C is checkpointed at `52de0de`. Release preparation is in `docs/SENTINEL_INTEGRATION_PHASE3C_RELEASE.md`. The live Command Centre restoration is documented in `docs/SENTINEL_COMMAND_CENTRE_RESTORE.md`. Live investigation activation remains disabled. Deployment is not started.  
 **Prerequisite:** Phase 3A stored RCA is deployed. Phase 3B synthetic evaluation is closed.  
 **Live writes:** `POST /api/v1/incidents/{uuid}/investigate` remains blocked with 503 `live_api_disabled` until `SENTINEL_LIVE_INVESTIGATE_ENABLED=true` is approved. `POST /api/v1/analysis/run` stays blocked.
 
@@ -90,7 +90,7 @@ An isolated fault-testing namespace is proposed for a separately approved later 
 
 ## Deployment plan, not executed
 
-The restored Command Centre and Phase 3C share the deployment, rollback and real-incident validation plan in `docs/SENTINEL_COMMAND_CENTRE_RESTORE.md`. Keep `SENTINEL_LIVE_INVESTIGATE_ENABLED=false` and `SENTINEL_LAB_GROK_ENABLED=false`. Do not deploy until visual review and deployment approval.
+The restored Command Centre and Phase 3C share the deployment, rollback and real-incident validation plan in `docs/SENTINEL_COMMAND_CENTRE_RESTORE.md` and `docs/SENTINEL_INTEGRATION_PHASE3C_RELEASE.md`. Keep `SENTINEL_LIVE_INVESTIGATE_ENABLED=false` and `SENTINEL_LAB_GROK_ENABLED=false`. Do not deploy until visual review and deployment approval.
 
 ## Stop
 

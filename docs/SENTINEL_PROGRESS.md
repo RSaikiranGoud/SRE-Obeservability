@@ -123,7 +123,7 @@ Phase 3B measures the existing RCA engine with synthetic fixtures. Ground truth 
 | 3B.3 | Evidence grounding implemented locally. Offline regrade of stored 3B.2 answers: `probable` 27 → 8, `insufficient_evidence` 15 → 34, unsupported fallback 14. Deterministic evaluation after grounding: 24/24. |
 | 3B.4 | Grok 4.7 evaluation completed locally. Original 42-call result: 41/42 pass, fallback 21, consistency 12/13, `probable` 8, `insufficient_evidence` 34. The single miss was a forbidden-phrase false positive on an explicit denial. Original artifacts are preserved. |
 | 3B.5 | Assertion-aware grading implemented. Stored Grok and Flash-Lite answers regraded under identical current rules. Both regrades: final RCA 41/42, deterministic 42/42, model improvement over deterministic 0, consistency 12/13. Grounding was not weakened. Additional Grok charges remain unverified. Phase 3B is closed at `18b6480`. |
-| 3C | Investigate/Reinvestigate workflow checkpointed at `52de0de`. Grok 4.7 is the preferred experimental lab model. LiteLLM and Flash-Lite remain configurable. Live investigation activation stays disabled. Live Command Centre layout restored locally for visual review. |
+| 3C | Investigate/Reinvestigate workflow checkpointed at `52de0de`. Release preparation reviewed provider flags, RBAC, grounding and rollback. Live investigation activation stays disabled. Live Command Centre layout restored at `85b7d5b` for visual review. |
 
 Preserved artifacts:
 
@@ -134,7 +134,7 @@ Preserved artifacts:
 - `backend/artifacts/evaluation/phase3b5-grok-regrade/`
 - `backend/artifacts/evaluation/phase3b5-flash-lite-regrade/`
 
-Record: [SENTINEL_INTEGRATION_PHASE3B.md](SENTINEL_INTEGRATION_PHASE3B.md), [SENTINEL_INTEGRATION_PHASE3C.md](SENTINEL_INTEGRATION_PHASE3C.md), [SENTINEL_COMMAND_CENTRE_RESTORE.md](SENTINEL_COMMAND_CENTRE_RESTORE.md).
+Record: [SENTINEL_INTEGRATION_PHASE3B.md](SENTINEL_INTEGRATION_PHASE3B.md), [SENTINEL_INTEGRATION_PHASE3C.md](SENTINEL_INTEGRATION_PHASE3C.md), [SENTINEL_INTEGRATION_PHASE3C_RELEASE.md](SENTINEL_INTEGRATION_PHASE3C_RELEASE.md), [SENTINEL_COMMAND_CENTRE_RESTORE.md](SENTINEL_COMMAND_CENTRE_RESTORE.md).
 
 ## Current lab behaviour
 
