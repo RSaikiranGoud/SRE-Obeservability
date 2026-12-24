@@ -147,6 +147,31 @@ class LivePilotGateTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(all(row.get("skipped") for row in report["scenarios"]))
 
 
+class ExpandedLiveEvaluationGateTests(unittest.IsolatedAsyncioTestCase):
+    async def test_expanded_live_evaluation_stays_disabled_without_explicit_flag(self):
+        from sentinel.evaluation import EXPANDED_MAX_CALLS, EXPANDED_COST_CEILING_USD, EXPANDED_REPEATS, evaluate_expanded_live
+
+        self.assertEqual(EXPANDED_REPEATS, 3)
+        self.assertEqual(EXPANDED_MAX_CALLS, 240)
+        self.assertEqual(EXPANDED_COST_CEILING_USD, 1.0)
+        with patch.dict(os.environ, {"SENTINEL_EVAL_LITELLM": "0"}, clear=False):
+            report = await evaluate_expanded_live()
+        self.assertFalse(report["litellm_enabled"])
+        self.assertEqual(report["summary"]["llm_calls"], 0)
+        self.assertEqual(report["summary"]["repeats"], 3)
+        self.assertTrue(all(row.get("skipped") for row in report["scenarios"]))
+        self.assertGreaterEqual(len(report["applicable_scenarios"]), 12)
+
+    async def test_live_cpu_fixture_does_not_attach_crashloop_evidence(self):
+        from sentinel.evaluation import _expanded_anomalies
+
+        anomalies = await _expanded_anomalies("cpu-saturation")
+        kubernetes = anomalies[0].evidence.get("kubernetes", {})
+        self.assertEqual(anomalies[0].category, "cpu_saturation")
+        self.assertEqual(kubernetes.get("restarts"), 0)
+        self.assertGreaterEqual(kubernetes.get("ready_containers", 0), 1)
+
+
 class MockedLlmEvaluationTests(unittest.IsolatedAsyncioTestCase):
     async def test_mocked_model_cannot_confirm_or_execute(self):
         from sentinel.evaluation import evaluate_mocked_llm

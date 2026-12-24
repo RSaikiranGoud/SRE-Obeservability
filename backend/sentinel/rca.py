@@ -58,8 +58,12 @@ def rca_report(anomaly, diagnosis, now):
     index = evidence_index(anomaly.evidence, anomaly.resource, now)
     allowed = {e["reference"] for e in index}
     supported = []
+    contradiction = ("no abnormal", "consistent with normal baseline", "consistent with historical baseline", "normal baseline operations", "showing no abnormal")
     for h in diagnosis.get("hypotheses", []):
         refs = h.get("evidence_refs", [])
+        cause = str(h.get("cause", "")).lower()
+        if any(token in cause for token in contradiction):
+            continue
         if refs and all(ref in allowed or any(e.startswith(ref+".") for e in allowed) for ref in refs):
             supported.append(h)
     if finding:
