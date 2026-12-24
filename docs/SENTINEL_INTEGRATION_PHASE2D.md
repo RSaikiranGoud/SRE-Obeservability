@@ -1,6 +1,26 @@
 # Sentinel Integration Phase 2D — Stage 1 backend readiness fix
 
-Status: implemented locally. The running backend has not been restarted or deployed. Keycloak deployment remains paused.
+Status: collector cache compaction fix approved. Controlled backend deployment to the Aurowise home lab is in progress. Keycloak deployment remains paused.
+
+## Pre-deployment baseline
+
+Recorded on 24 December 2026 before the image change. Cluster context `kubernetes-admin@kubernetes`. Secret values were not retrieved.
+
+| Item | Observed value |
+| --- | --- |
+| Deployment | `sentinel-ai-sre/sentinel`, revision 5, Recreate, 1 replica |
+| Rollback revision | 5, image `harbor.k8s.ad.aurowise.com/sentinel/sentinel:0.2.1@sha256:79e945865c52c19d2be07ba09e95b73bbf3662021329fb211fbb7c3a2af3689c` |
+| Previous ReplicaSet | `sentinel-595c56fb44`, image `0.2.0@sha256:b6eacd60cd74c40cd78ba8dd6a268564815615a0a2a1cdd0e8ab75af62cee349` |
+| Pod | `sentinel-6689c95989-w7gkc` Running, not Ready, 1 restart |
+| Resources | requests 250m CPU / 512Mi; limits 1 CPU / 1536Mi |
+| Current usage | 4m CPU, 400Mi memory |
+| Readiness | `/health` 200, `/ready` 503 for 4d11h |
+| Service | ClusterIP `10.105.162.71:8000`, endpoints empty |
+| ConfigMap | `sentinel-config` unchanged; `SENTINEL_MAX_CACHE_SAMPLES=1000000`, scan interval 300s, baseline 7 days |
+| Secrets | `sentinel-secrets` uid `c825b367-21c0-4899-b45d-0db8ab635d4e`; `sentinel-registry` uid `7ce33ece-3844-480d-9796-d8757d2779b4` |
+| NetworkPolicy | `sentinel-isolation`, `sentinel-network-inventory` |
+| CNPG | `postgresql-cluster` 3/3 healthy, primary `postgresql-cluster-2` |
+| Frontend | `sentinel-frontend` 2/2 Ready, image unchanged |
 
 ## Root cause
 
@@ -46,4 +66,4 @@ A controlled-clock simulation of 4,033 scans across 14 days kept every category 
 - Existing detector and RCA scenario suites remain the accuracy check for representative findings.
 - Full backend suite: `.\.venv\Scripts\python.exe -m unittest discover -s tests -q` ran 176 tests in 1228.894s and finished `OK (skipped=2)`.
 
-The running backend stays on the previous image until this implementation is reviewed and deployment is approved.
+The approved source is version `0.2.2`. The running backend remains on `0.2.1` until the new image is built, digest-pinned and rolled out.

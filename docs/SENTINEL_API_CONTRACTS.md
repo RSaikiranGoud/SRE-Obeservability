@@ -2,7 +2,7 @@
 
 **Date:** 23 December 2026  
 **Phase:** Integration Phase 1  
-**Backend:** FastAPI `0.2.1` in `backend/sentinel/main.py`  
+**Backend:** FastAPI `0.2.2` in `backend/sentinel/main.py`  
 **Frontend adapters:** `src/services/backend/`, `src/services/live/`
 
 This document records the existing backend contracts. It does not add endpoints. Pages remain on demo services until a later approved phase.
@@ -30,7 +30,7 @@ A shared backend bearer token must not grant unauthenticated browser access. Dem
 Response:
 
 ```json
-{"status": "alive", "version": "0.2.1", "mode": "read_only"}
+{"status": "alive", "version": "0.2.2", "mode": "read_only"}
 ```
 
 Frontend mapping: `adaptHealth`. Same-origin path after enablement: `/api/sentinel/health`.
