@@ -1,7 +1,7 @@
 # Aurowise Sentinel — programme progress
 
 **Date:** 24 December 2026  
-**Status:** Lab console is live for authenticated incident, anomaly and stored RCA reads. Investigation writes remain blocked. Phase 3B is closed at `18b6480`. Phase 3C is checkpointed at `52de0de`. The live Command Centre layout is restored locally and checkpointed for visual approval. Overnight engineering continues on local telemetry, alerts, inventory and administration work.  
+**Status:** Lab console is live for authenticated incident, anomaly and stored RCA reads. Investigation writes remain blocked. Overnight local engineering is checkpointed through Task 9. New telemetry, alert, inventory and Loki query flags remain false. Deployment and activation still need approval.  
 **Lab console:** `https://sentinel.k8s.ad.aurowise.com`
 
 This document is a single history of work completed on Sentinel from the original console and backend through the current evaluation phase. Detailed evidence stays in the phase documents linked below.
@@ -124,7 +124,7 @@ Phase 3B measures the existing RCA engine with synthetic fixtures. Ground truth 
 | 3B.4 | Grok 4.7 evaluation completed locally. Original 42-call result: 41/42 pass, fallback 21, consistency 12/13, `probable` 8, `insufficient_evidence` 34. The single miss was a forbidden-phrase false positive on an explicit denial. Original artifacts are preserved. |
 | 3B.5 | Assertion-aware grading implemented. Stored Grok and Flash-Lite answers regraded under identical current rules. Both regrades: final RCA 41/42, deterministic 42/42, model improvement over deterministic 0, consistency 12/13. Grounding was not weakened. Additional Grok charges remain unverified. Phase 3B is closed at `18b6480`. |
 | 3C | Investigate/Reinvestigate workflow checkpointed at `52de0de`. Release preparation reviewed provider flags, RBAC, grounding and rollback. Live investigation activation stays disabled. Live Command Centre layout restored at `85b7d5b` for visual review. |
-| Overnight 1–8 | Command Centre restore `85b7d5b`, Phase 3C release prep `84daafc`, telemetry catalogue `b492030`, Alertmanager adapter `f37b3a6`, Kubernetes inventory `87c38c2`, Loki adapter `6a0eba3`, evaluation preparation `bdcd512`. Data-source administration catalogue implemented without secrets or fabricated connection tests. |
+| Overnight 1–9 | Command Centre restore `85b7d5b`, Phase 3C release prep `84daafc`, telemetry catalogue `b492030`, Alertmanager adapter `f37b3a6`, Kubernetes inventory `87c38c2`, Loki adapter `6a0eba3`, evaluation preparation `bdcd512`, data-source administration `c1706a3`. Morning report records security review and consolidated regression. |
 
 Preserved artifacts:
 
@@ -135,7 +135,7 @@ Preserved artifacts:
 - `backend/artifacts/evaluation/phase3b5-grok-regrade/`
 - `backend/artifacts/evaluation/phase3b5-flash-lite-regrade/`
 
-Record: [SENTINEL_INTEGRATION_PHASE3B.md](SENTINEL_INTEGRATION_PHASE3B.md), [SENTINEL_INTEGRATION_PHASE3C.md](SENTINEL_INTEGRATION_PHASE3C.md), [SENTINEL_INTEGRATION_PHASE3C_RELEASE.md](SENTINEL_INTEGRATION_PHASE3C_RELEASE.md), [SENTINEL_COMMAND_CENTRE_RESTORE.md](SENTINEL_COMMAND_CENTRE_RESTORE.md), [SENTINEL_TELEMETRY_CATALOGUE.md](SENTINEL_TELEMETRY_CATALOGUE.md), [SENTINEL_ALERTMANAGER_ADAPTER.md](SENTINEL_ALERTMANAGER_ADAPTER.md), [SENTINEL_KUBERNETES_INVENTORY.md](SENTINEL_KUBERNETES_INVENTORY.md), [SENTINEL_LOKI_ADAPTER.md](SENTINEL_LOKI_ADAPTER.md), [SENTINEL_REALWORLD_EVALUATION.md](SENTINEL_REALWORLD_EVALUATION.md), [SENTINEL_FAULT_NAMESPACE_DESIGN.md](SENTINEL_FAULT_NAMESPACE_DESIGN.md), [SENTINEL_DATASOURCE_ADMINISTRATION.md](SENTINEL_DATASOURCE_ADMINISTRATION.md).
+Record: [SENTINEL_INTEGRATION_PHASE3B.md](SENTINEL_INTEGRATION_PHASE3B.md), [SENTINEL_INTEGRATION_PHASE3C.md](SENTINEL_INTEGRATION_PHASE3C.md), [SENTINEL_INTEGRATION_PHASE3C_RELEASE.md](SENTINEL_INTEGRATION_PHASE3C_RELEASE.md), [SENTINEL_COMMAND_CENTRE_RESTORE.md](SENTINEL_COMMAND_CENTRE_RESTORE.md), [SENTINEL_TELEMETRY_CATALOGUE.md](SENTINEL_TELEMETRY_CATALOGUE.md), [SENTINEL_ALERTMANAGER_ADAPTER.md](SENTINEL_ALERTMANAGER_ADAPTER.md), [SENTINEL_KUBERNETES_INVENTORY.md](SENTINEL_KUBERNETES_INVENTORY.md), [SENTINEL_LOKI_ADAPTER.md](SENTINEL_LOKI_ADAPTER.md), [SENTINEL_REALWORLD_EVALUATION.md](SENTINEL_REALWORLD_EVALUATION.md), [SENTINEL_FAULT_NAMESPACE_DESIGN.md](SENTINEL_FAULT_NAMESPACE_DESIGN.md), [SENTINEL_DATASOURCE_ADMINISTRATION.md](SENTINEL_DATASOURCE_ADMINISTRATION.md), [SENTINEL_OVERNIGHT_ENGINEERING_REPORT.md](SENTINEL_OVERNIGHT_ENGINEERING_REPORT.md).
 
 ## Current lab behaviour
 
@@ -143,7 +143,7 @@ Record: [SENTINEL_INTEGRATION_PHASE3B.md](SENTINEL_INTEGRATION_PHASE3B.md), [SEN
 | --- | --- |
 | Login | Split Observatory login and provider-independent SSO |
 | Incidents, anomalies, Command Centre, stored RCA | Live backend reads after authentication |
-| Dashboards, Explorer investigation, alerts | Remain on demo or existing telemetry paths |
+| Dashboards, Explorer investigation, alerts | Deployed lab remains on demo or existing telemetry paths. Local adapters exist behind disabled flags. |
 | Live Prometheus explorer | Six fixed read-only aggregate queries; browser E2E validation still outstanding |
 | Investigation and analysis writes | Blocked |
 | Remediation | Advisory only; nothing is executed |
@@ -165,12 +165,12 @@ Default local configuration remains `SERVICE_MODE=demo` and `LIVE_API_ENABLED=fa
 ## Not started
 
 - Phase 3C deployment and live investigation activation
-- Isolated fault-testing namespace
+- Isolated fault-testing namespace creation
 - Continuous live Grok 4.7 investigations
 - Production model routing
 - Production Investigator or LiteLLM model change
 - Dashboard, Explorer or alerts live backend connection in the deployed lab
-- Local telemetry catalogue activation (`SENTINEL_TELEMETRY_QUERY_ENABLED`)
+- Local telemetry, Alertmanager, inventory and Loki flag activation
 - Autonomous remediation
 - Live Prometheus browser validation marked as passed
 
