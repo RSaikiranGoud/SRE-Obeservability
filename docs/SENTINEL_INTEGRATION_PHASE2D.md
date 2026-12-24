@@ -1,6 +1,6 @@
 # Sentinel Integration Phase 2D — Stage 1 backend readiness fix
 
-Status: backend `0.2.2` is deployed to the Aurowise home lab and validated. Rollback was not required. Keycloak deployment remains paused pending approval. Frontend, live APIs and Phase 3 are unchanged.
+Status: backend `0.2.2` is deployed to the Aurowise home lab and validated. Rollback was not required. Stage 2 Keycloak deployment and validation are documented in `docs/SENTINEL_INTEGRATION_PHASE2D_STAGE2.md`. Frontend, live APIs and Phase 3 are unchanged.
 
 ## Image build
 
@@ -184,4 +184,4 @@ Usage stayed inside the existing 1 CPU / 1536Mi limits. Memory is lower than the
 
 The `0.2.2` rollout restored readiness, kept the Service endpoint Ready, completed repeated scans without cache-budget failures, and preserved CNPG persistence. Rollback was not required. The frontend, live API flags, Keycloak and Phase 3 were left unchanged.
 
-Stop here and wait for approval before Keycloak.
+Stage 1 is complete. Stage 2 Keycloak is deployed and validated. LDAP, the Sentinel gateway and live APIs remain unchanged.

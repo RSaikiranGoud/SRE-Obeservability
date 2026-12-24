@@ -95,9 +95,9 @@ metadata:
     sentinel.aurowise.com/prepared: "true"
     sentinel.aurowise.com/apply: "false"
 data:
-  SENTINEL_OIDC_ISSUER: ""
-  SENTINEL_OIDC_PROVIDER_NAME: ""
-  SENTINEL_OIDC_CLIENT_ID: "sentinel-console"
+  SENTINEL_OIDC_ISSUER: "https://keycloak.k8s.ad.aurowise.com/realms/aurowise"
+  SENTINEL_OIDC_PROVIDER_NAME: "Aurowise Keycloak"
+  SENTINEL_OIDC_CLIENT_ID: "sentinel"
   SENTINEL_OIDC_REDIRECT_URL: "https://sentinel.k8s.ad.aurowise.com/oauth2/callback"
   SENTINEL_OIDC_SCOPES: "openid profile email groups"
   SENTINEL_OIDC_GROUPS_CLAIM: "groups"

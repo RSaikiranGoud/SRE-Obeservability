@@ -1,0 +1,27 @@
+{
+  "name": "aurowise-ad",
+  "providerId": "ldap",
+  "providerType": "org.keycloak.storage.UserStorageProvider",
+  "config": {
+    "enabled": ["true"],
+    "vendor": ["ad"],
+    "editMode": ["READ_ONLY"],
+    "importEnabled": ["true"],
+    "syncRegistrations": ["false"],
+    "usernameLDAPAttribute": ["sAMAccountName"],
+    "rdnLDAPAttribute": ["cn"],
+    "uuidLDAPAttribute": ["objectGUID"],
+    "userObjectClasses": ["person, organizationalPerson, user"],
+    "connectionUrl": ["ldaps://dc01.ad.aurowise.com:636"],
+    "usersDn": ["DC=ad,DC=aurowise,DC=com"],
+    "authType": ["simple"],
+    "bindDn": ["CN=svc-keycloak-ldap,OU=Service Accounts,DC=ad,DC=aurowise,DC=com"],
+    "bindCredential": [""],
+    "useTruststoreSpi": ["always"],
+    "connectionPooling": ["true"],
+    "pagination": ["true"],
+    "batchSizeForSync": ["100"],
+    "fullSyncPeriod": ["86400"],
+    "changedSyncPeriod": ["300"]
+  }
+}

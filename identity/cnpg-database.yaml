@@ -1,0 +1,14 @@
+# Dedicated Keycloak database on the existing CNPG cluster.
+# Role keycloak_user is added separately so existing managed roles stay intact.
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: keycloak-db
+  namespace: postgresql
+spec:
+  cluster:
+    name: postgresql-cluster
+  name: keycloak
+  owner: keycloak_user
+  ensure: present
+  databaseReclaimPolicy: retain
