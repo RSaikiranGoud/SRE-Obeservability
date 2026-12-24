@@ -23,5 +23,28 @@
     "batchSizeForSync": ["100"],
     "fullSyncPeriod": ["86400"],
     "changedSyncPeriod": ["300"]
-  }
+  },
+  "mappers": [
+    {
+      "name": "sentinel-groups",
+      "providerId": "group-ldap-mapper",
+      "providerType": "org.keycloak.storage.ldap.mappers.LDAPStorageMapper",
+      "config": {
+        "groups.dn": ["OU=Lab Groups,DC=ad,DC=aurowise,DC=com"],
+        "group.name.ldap.attribute": ["cn"],
+        "group.object.classes": ["group"],
+        "membership.ldap.attribute": ["member"],
+        "membership.attribute.type": ["DN"],
+        "membership.user.ldap.attribute": ["cn"],
+        "memberof.ldap.attribute": ["memberOf"],
+        "groups.ldap.filter": ["(|(cn=sentinel-viewers)(cn=sentinel-operators)(cn=sentinel-administrators))"],
+        "mode": ["READ_ONLY"],
+        "user.roles.retrieve.strategy": ["LOAD_GROUPS_BY_MEMBER_ATTRIBUTE"],
+        "drop.non.existing.groups.during.sync": ["false"],
+        "preserve.group.inheritance": ["false"],
+        "ignore.missing.groups": ["false"],
+        "groups.path": ["/"]
+      }
+    }
+  ]
 }

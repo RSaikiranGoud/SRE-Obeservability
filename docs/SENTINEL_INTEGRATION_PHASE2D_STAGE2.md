@@ -1,11 +1,11 @@
 # Integration Phase 2D Stage 2 — Keycloak deployment
 
 **Date:** 24 December 2026  
-**Status:** Keycloak 26.8.4 is deployed and validated. LDAP is not configured. The Sentinel gateway is not deployed. Live API flags remain disabled.  
+**Status:** Keycloak 26.8.4 is deployed and validated. Stage 2E LDAPS federation is documented in `docs/SENTINEL_INTEGRATION_PHASE2D_STAGE2E.md`. The Sentinel gateway is not deployed. Live API flags remain disabled.  
 **Stage 1 checkpoint:** `bd8b0e2`  
 **Kubernetes context:** `kubernetes-admin@kubernetes`  
 **Keycloak installed:** yes  
-**Active Directory modified:** no  
+**Active Directory modified:** Stage 2E objects only; see `docs/SENTINEL_INTEGRATION_PHASE2D_STAGE2E.md`  
 **Live API flags:** remain disabled  
 **Grafana, Harbor, Argo CD and LiteLLM authentication:** unchanged
 
@@ -65,7 +65,7 @@ Build file: `identity/Containerfile`.
 | Existing databases | `appdb`, `aurowise`, `litellm`, `postgres`, `registry`, `sentinel` unchanged; `keycloak` added |
 | Existing login roles | previous roles preserved; `keycloak_user` added |
 | Existing apps | Sentinel `0.2.2`, frontend, Harbor, Grafana, Argo CD and LiteLLM remained Running |
-| LDAP | not configured |
+| LDAP | configured in Stage 2E |
 | Gateway | not deployed |
 | Live APIs | `SERVICE_MODE="demo"`, `LIVE_API_ENABLED=false` |
 
@@ -95,4 +95,4 @@ The admin Ingress allowlist remains `192.168.0.12/32` and `192.168.0.32/32`. Fro
 
 ## Stop
 
-Stage 2 Keycloak deployment and validation are complete. Do not configure LDAP, deploy the Sentinel gateway, enable live APIs or change other applications' authentication until a later approval.
+Stage 2 Keycloak deployment and validation are complete. Stage 2E configured LDAPS federation. Do not deploy the Sentinel gateway, enable live APIs or change other applications' authentication until a later approval.

@@ -284,6 +284,12 @@ spec:
           port: 7800
         - protocol: TCP
           port: 57800
+    - to:
+        - ipBlock:
+            cidr: 192.168.0.10/32
+      ports:
+        - protocol: TCP
+          port: 636
 ---
 apiVersion: traefik.io/v1alpha1
 kind: Middleware

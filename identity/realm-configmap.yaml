@@ -21,6 +21,8 @@ data:
       "loginWithEmailAllowed": true,
       "duplicateEmailsAllowed": false,
       "sslRequired": "external",
+      "ssoSessionIdleTimeout": 1800,
+      "ssoSessionMaxLifespan": 28800,
       "bruteForceProtected": true,
       "otpPolicyType": "totp",
       "otpPolicyAlgorithm": "HmacSHA1",
