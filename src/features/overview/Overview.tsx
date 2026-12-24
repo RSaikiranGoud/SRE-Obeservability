@@ -65,7 +65,7 @@ export default function Overview() {
           description="Live backend incidents and anomalies. Identifiers are backend UUIDs. Demonstration incidents are not mixed into this view."
         />
         <p className="fine-print">
-          Alerts, dashboards, Explorer and Copilot investigation remain simulated and are outside this live activation.
+          Alerts, dashboards and Explorer remain simulated and are outside this live activation. Copilot reads stored RCA for live incidents.
         </p>
         <LiveIncidents embedded />
         <LiveAnomalies />

@@ -1,6 +1,6 @@
 # Aurowise Sentinel
 
-Aurowise Sentinel is an observability frontend with dashboard workspaces, Grafana JSON import and a read-only live Prometheus explorer. Local development uses demo telemetry. The Kubernetes lab console reads live backend incidents and anomalies after authentication. Alerts, dashboards, Explorer investigation and AI investigations remain simulated.
+Aurowise Sentinel is an observability frontend with dashboard workspaces, Grafana JSON import and a read-only live Prometheus explorer. Local development uses demo telemetry. The Kubernetes lab console reads live backend incidents, anomalies and stored RCA after authentication. Alerts, dashboards and Explorer investigation remain simulated.
 
 ## Open in Cursor
 

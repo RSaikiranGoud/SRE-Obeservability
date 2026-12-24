@@ -116,7 +116,10 @@ export function Shell() {
     location.pathname.startsWith("/incidents");
   const showTimeRange = explore;
   const showRefresh = explore || watch;
-  const showAi = explore || watch;
+  const liveIncidentWatch =
+    liveIncidentMode() &&
+    (location.pathname === "/overview" || location.pathname.startsWith("/incidents"));
+  const showAi = (explore || watch) && !liveIncidentWatch;
   const [expanded, setExpanded] = useState<string[]>(["Overview"]);
   const [search, setSearch] = useState(false),
     [term, setTerm] = useState(""),
@@ -524,7 +527,7 @@ export function Shell() {
         <main id="main" tabIndex={-1}>
           {liveIncidents && !dashboardCanvas && (
             <p className="fine-print" role="status">
-              Live incident and anomaly data is active. Alerts, dashboards, Explorer and Copilot investigation remain simulated.
+              Live incident, anomaly and stored RCA data is active. Alerts, dashboards and Explorer remain simulated.
             </p>
           )}
           <Outlet />
@@ -552,7 +555,7 @@ export function Shell() {
           </footer>}
         </main>
       </div>
-      {!live && <ContextualAI />}
+      {!live && !liveIncidentWatch && <ContextualAI />}
       <Modal
         open={search}
         onClose={() => setSearch(false)}

@@ -10,6 +10,7 @@ import {
   loadLiveAnomalies,
   loadLiveIncident,
   loadLiveIncidents,
+  loadLiveInvestigation,
 } from "../services/incidents/live";
 import { adaptIncident } from "../services/backend/adapters";
 import { mapLiveIncident } from "../services/incidents/mapping";
@@ -157,6 +158,9 @@ describe("live incident and anomaly services", () => {
     await expect(loadLiveIncident("INC-2041", fetch, true)).rejects.toBeInstanceOf(
       LiveApiError,
     );
+    await expect(loadLiveInvestigation("INC-2041", fetch, true)).rejects.toMatchObject({
+      code: "demo_id_rejected",
+    });
   });
 
   it("pages through the backend incident list until a short page", async () => {

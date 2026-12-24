@@ -59,6 +59,12 @@ export async function loadLiveInvestigation(
   fetcher: Fetcher = fetch,
   liveApiEnabled = LIVE_API_ENABLED,
 ) {
+  if (id.startsWith("INC-")) {
+    throw new LiveApiError(
+      "demo_id_rejected",
+      "Live investigation requests cannot use demonstration incident identifiers.",
+    );
+  }
   const session = await requireLiveSession(fetcher, liveApiEnabled);
   return liveBackendService.investigation(id, session, fetcher, liveApiEnabled);
 }

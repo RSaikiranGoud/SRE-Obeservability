@@ -27,6 +27,8 @@ import {
   LIVE_UNSUPPORTED_ACTIONS,
   type LiveIncidentView,
 } from "../../services/incidents/mapping";
+import { mapStoredInvestigation } from "../../services/incidents/investigationView";
+import { StoredInvestigation } from "../../components/investigation/StoredInvestigation";
 import { LIVE_API_ENABLED } from "../../services/live/access";
 import { download } from "../../utils/export";
 
@@ -310,29 +312,45 @@ export default function LiveIncidents({ embedded = false }: { embedded?: boolean
           </Panel>
         </div>
         <div>
-          <Panel title="Investigation provenance">
-            {investigationQuery.isLoading ? (
-              <LoadingState label="Loading investigation" bars={false} />
-            ) : investigationQuery.isError ? (
-              <ErrorState
-                title="Investigation unavailable"
-                description="The live investigation request failed. Simulated hypotheses were not loaded."
-              />
-            ) : (
-              <>
-                <p>Status: {investigation?.status ?? incident.diagnosisStatus ?? "not_investigated"}</p>
-                <p>Diagnosis: {incident.diagnosisStatus ?? "none"}</p>
-                <p>Executed actions: {(investigation?.diagnosis?.executed_actions ?? incident.executedActions).length}</p>
-                {investigation?.rca?.supporting_evidence.map((row) => (
-                  <p key={row.reference}>
-                    <code>{row.reference}</code>
-                  </p>
-                ))}
-              </>
-            )}
+          <Panel title="Investigation status">
+            <p>Lifecycle: {incident.status}</p>
+            <p>Diagnosis: {incident.diagnosisStatus ?? "none"}</p>
+            <p>Executed actions: {incident.executedActions.length}</p>
+            <Link className="btn btn-secondary" to={`/copilot?incident=${incident.id}`}>
+              Open in Copilot
+            </Link>
           </Panel>
         </div>
       </div>
+      {investigationQuery.isLoading ? (
+        <Panel title="Stored investigation">
+          <LoadingState label="Loading investigation" bars={false} />
+        </Panel>
+          ) : investigationQuery.isError ? (
+            <Panel title="Stored investigation">
+              <ErrorState
+                title={liveErrorMessage(investigationQuery.error).title}
+                description={
+                  investigationQuery.error instanceof LiveApiError ||
+                  investigationQuery.error instanceof ContractError
+                    ? liveErrorMessage(investigationQuery.error).description
+                    : "The live investigation request failed. Simulated hypotheses were not loaded."
+                }
+              />
+            </Panel>
+          ) : investigation ? (
+        <StoredInvestigation
+          investigation={mapStoredInvestigation(investigation)}
+          stale={investigationQuery.isStale}
+        />
+      ) : (
+        <Panel title="Stored investigation">
+          <ErrorState
+            title="Investigation unavailable"
+            description="The live investigation response was empty. Simulated hypotheses were not loaded."
+          />
+        </Panel>
+      )}
     </div>
   );
 }

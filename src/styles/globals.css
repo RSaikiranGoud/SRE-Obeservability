@@ -1561,7 +1561,10 @@ td small { display: block; margin-top: 3px; font-size: 12px; }
   line-height: 1.45;
 }
 .conversation-item svg { flex-shrink: 0; margin-top: 2px; }
+.conversation-item small { display: block; margin-top: 2px; }
 .conversation-item:hover { color: var(--accent); }
+.incident-layout + .stored-investigation,
+.incident-layout + .panel { margin-top: 12px; }
 .conversation-workspace {
   background: var(--surface);
   border: 1px solid var(--border);
@@ -1933,6 +1936,11 @@ main:focus, main:focus-visible { outline: none; }
 .conversation-workspace { min-height: 560px; }
 .investigation-section { margin: 12px 0; }
 .investigation-section h4 { margin: 0; }
+.stored-investigation { display: flex; flex-direction: column; gap: 12px; }
+.stored-investigation h3 { font-size: 13px; margin: 12px 0 6px; }
+.stored-investigation-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.stored-investigation .detail-grid { margin-bottom: 8px; }
+.stored-investigation .step-list small { display: block; color: var(--muted); }
 .investigation-result .row-between { align-items: center; }
 .panel-editor-kicker { margin: 0 0 2px; color: var(--muted); font-size: 12px; }
 .dashboard-workspace .panel-editor-page { min-height: calc(100vh - 120px); }

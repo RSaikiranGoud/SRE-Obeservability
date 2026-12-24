@@ -21,6 +21,7 @@ import type { AIInvestigation } from "../../types";
 import { compareSeverity } from "../response/responseState";
 import { liveIncidentMode } from "../../services/boundary";
 import LiveAnomalies from "./LiveAnomalies";
+import LiveCopilot, { LiveSavedInvestigations } from "./LiveCopilot";
 
 const questions = [
   "Why did Elasticsearch memory usage increase?",
@@ -75,39 +76,43 @@ export default function Copilot() {
         }
         description={
           liveIncidentMode() && view === "anomalies"
-            ? "Live backend anomalies. Copilot investigation remains simulated."
-            : "Simulated investigation workspace. Review verified evidence before acting on hypotheses."
+            ? "Live backend anomalies. Copilot investigation reads stored RCA for a selected incident."
+            : liveIncidentMode()
+              ? "Read-only stored RCA for live backend incidents. Simulated Copilot answers are not shown."
+              : "Simulated investigation workspace. Review verified evidence before acting on hypotheses."
         }
         actions={
           <>
-            <Badge tone={liveIncidentMode() && view === "anomalies" ? "green" : "purple"}>
-              {liveIncidentMode() && view === "anomalies"
-                ? "LIVE BACKEND"
-                : "SIMULATED · READ ONLY"}
+            <Badge tone={liveIncidentMode() ? "green" : "purple"}>
+              {liveIncidentMode() ? "LIVE BACKEND" : "SIMULATED · READ ONLY"}
             </Badge>
-            <Button
-              onClick={() =>
-                download(
-                  "sentinel-conversation.json",
-                  JSON.stringify(
-                    { demonstration: true, conversation },
-                    null,
-                    2,
-                  ),
-                )
-              }
-            >
-              <Download size={15} /> Export
-            </Button>
-            <Button
-              variant="default"
-              onClick={() => {
-                setConversation([]);
-                setQuestion("");
-              }}
-            >
-              <Plus size={15} /> New conversation
-            </Button>
+            {!liveIncidentMode() && (
+              <>
+                <Button
+                  onClick={() =>
+                    download(
+                      "sentinel-conversation.json",
+                      JSON.stringify(
+                        { demonstration: true, conversation },
+                        null,
+                        2,
+                      ),
+                    )
+                  }
+                >
+                  <Download size={15} /> Export
+                </Button>
+                <Button
+                  variant="default"
+                  onClick={() => {
+                    setConversation([]);
+                    setQuestion("");
+                  }}
+                >
+                  <Plus size={15} /> New conversation
+                </Button>
+              </>
+            )}
           </>
         }
       />
@@ -180,6 +185,9 @@ export default function Copilot() {
         </Panel>
         )
       ) : view === "saved" ? (
+        liveIncidentMode() ? (
+          <LiveSavedInvestigations />
+        ) : (
         <Panel title="Saved investigations">
           {store.investigations.length ? (
             store.investigations.map((r) => (
@@ -198,6 +206,9 @@ export default function Copilot() {
             />
           )}
         </Panel>
+        )
+      ) : liveIncidentMode() ? (
+        <LiveCopilot />
       ) : (
         <div className="copilot-layout">
           <Panel className="conversation-history" title="Conversations">

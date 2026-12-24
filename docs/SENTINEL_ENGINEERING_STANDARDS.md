@@ -23,7 +23,7 @@ These standards sit beside `AGENTS.md`, `backend/AGENTS.md` and `.cursor/skills/
 - Dashboard JSON imports are validated before persistence.
 - Simulated results stay marked. No silent demo fallback on live errors.
 - Do not store secrets in browser storage.
-- Validate with `npm run build`, `npm run test` and `npm run test:e2e`.
+- Validate frontend-only changes with `npm run build`, `npm run test`, relevant gateway tests and `npm run test:e2e`.
 
 ## Backend
 
@@ -31,8 +31,27 @@ These standards sit beside `AGENTS.md`, `backend/AGENTS.md` and `.cursor/skills/
 - Keep PromQL server-owned. Reject client queries, commands and endpoint overrides.
 - One process, one replica, Recreate. Scan interval five minutes and seven-day baseline unless a task changes them.
 - Pydantic validates untrusted boundaries. `Diagnosis` forbids extra fields.
-- Tests remain unittest: `python -m unittest discover -s tests -q` from `backend/`.
+- Tests remain unittest. Backend changes run the relevant regression tests from `backend/`.
 - PostgreSQL integration tests use a disposable database. Never the live Sentinel database.
+
+## Risk-based validation
+
+Match the suite to the change. Do not run an unrelated long simulation as a substitute for the tests that cover the change.
+
+| Change | Required validation |
+| --- | --- |
+| Frontend-only | `npm run build`, `npm run test`, relevant gateway tests, `npm run test:e2e` |
+| Backend | Relevant backend regression tests from `backend/` |
+| Collector or cache retention | Relevant backend tests plus the extended cache-compaction simulation |
+| Major release | Full frontend, gateway and backend suites, including extended regression |
+
+Default backend command: `python -m unittest discover -s tests -q` from `backend/`. The 14-day and 79-hour cache-compaction simulations are extended regression tests. They stay skipped unless `SENTINEL_EXTENDED_REGRESSION=1`. Run them with:
+
+```sh
+SENTINEL_EXTENDED_REGRESSION=1 python -m unittest tests.test_cache_compaction -q
+```
+
+Keep the existing assertions. Quiet asyncio debug slow-callback logs in those tests; do not drop coverage.
 
 ## Data
 

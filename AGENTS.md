@@ -2,7 +2,7 @@
 
 Use strict TypeScript in the frontend. Keep the React console at the repository root and the existing FastAPI service in `backend/`. Do not create a second detector, incident store or LiteLLM client.
 
-Page components consume service contracts. Demo telemetry and simulated intelligence remain in `src/services/mock` for local demonstration. Live backend mode uses the existing `/api/v1` APIs through same-origin adapters. Default configuration keeps `SERVICE_MODE` as `demo` and `LIVE_API_ENABLED` as `false`. The OIDC gateway in `gateway/` is implemented but not activated. The `/login` route starts provider-independent SSO and does not store tokens in browser storage. Incident and anomaly surfaces may read live backend data only in explicit live mode. Do not connect dashboards, Explorer or Copilot investigation to live backend data until a later approved phase.
+Page components consume service contracts. Demo telemetry and simulated intelligence remain in `src/services/mock` for local demonstration. Live backend mode uses the existing `/api/v1` APIs through same-origin adapters. Default configuration keeps `SERVICE_MODE` as `demo` and `LIVE_API_ENABLED` as `false`. The OIDC gateway in `gateway/` is implemented but not activated. The `/login` route starts provider-independent SSO and does not store tokens in browser storage. Incident, anomaly and stored RCA surfaces may read live backend data only in explicit live mode. Do not connect dashboards, Explorer or alerts to live backend data until a later approved phase.
 
 Do not store API tokens, database URLs, kubeconfigs or model keys in browser storage or frontend bundles. The backend bearer token stays in server-side proxy or secret configuration. A shared bearer token must not grant unauthenticated browser access.
 
@@ -16,4 +16,4 @@ Never silently fall back to simulated data when a live request fails.
 
 Use CSS custom properties for both themes. Preserve compact enterprise layouts and accessible labels.
 
-Validate frontend changes with `npm run build`, `npm run test` and `npm run test:e2e`. Validate backend changes from `backend/` with `python -m unittest discover -s tests -q`. Live cluster checks require explicit authorisation. Do not deploy unless the user explicitly requests it.
+Validate changes with the risk-based strategy in `docs/SENTINEL_ENGINEERING_STANDARDS.md`. Frontend-only changes require `npm run build`, `npm run test`, relevant gateway tests and `npm run test:e2e`. Backend changes require the relevant backend regression tests from `backend/`. Collector changes also require the extended cache-compaction simulation. Full regression suites remain mandatory for major releases. Live cluster checks require explicit authorisation. Do not deploy unless the user explicitly requests it.

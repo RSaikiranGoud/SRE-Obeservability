@@ -35,7 +35,7 @@ Work in `backend/`. Follow `backend/AGENTS.md`. Do not create a second API.
 - One replica / Recreate. No distributed lock exists; do not add workers without approval.
 - Validate untrusted input with Pydantic (`.cursor/skills/pydantic/SKILL.md` and its Sentinel overlay).
 - Frontend adapter work uses strict TypeScript and existing contracts.
-- Tests: `python -m unittest discover -s tests -q` from `backend/`. Do not switch the backend suite to pytest unless approved.
+- Tests: relevant backend regression tests from `backend/` with unittest. Collector changes also run `SENTINEL_EXTENDED_REGRESSION=1 python -m unittest tests.test_cache_compaction -q`. Major releases run the full suite. Do not switch the backend suite to pytest unless approved.
 - PostgreSQL tests need `SENTINEL_TEST_POSTGRES_URL` and a disposable database.
 
 ## Do not
