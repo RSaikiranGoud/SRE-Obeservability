@@ -83,6 +83,32 @@ async function mockLiveCommandCentre(page: Page) {
       body: JSON.stringify(investigationFixture),
     });
   });
+  await page.route("**/api/v1/alerts", async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        status: "ok",
+        environment: "aurowise",
+        total: 1,
+        items: [
+          {
+            id: "alert-crashloop",
+            name: "KubePodCrashLooping",
+            resource: "demo/api",
+            severity: "Critical",
+            environment: "aurowise",
+            firstSeen: "2026-12-01T10:00:00Z",
+            duration: "1h 0m",
+            state: "Firing",
+            owner: "Unavailable",
+            incidentId: INCIDENT_ID,
+            value: "Pod is crash looping",
+          },
+        ],
+      }),
+    });
+  });
   await page.route("**/api/v1/investigation/models", async (route) => {
     await route.fulfill({
       status: 200,
@@ -151,7 +177,7 @@ test.describe("command centre visual baseline", () => {
     await expect(page.getByRole("heading", { name: "Latest investigation findings" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "RCA evidence" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Recommended next actions" })).toBeVisible();
-    await expect(page.getByText("Live alerts unavailable")).toBeVisible();
+    await expect(page.getByText("KubePodCrashLooping")).toBeVisible();
     await expect(page.getByText("INC-2041")).toHaveCount(0);
     await expect(page.getByText("Memory growing").first()).toBeVisible();
     await expect(page.getByText("Search incidents…")).toHaveCount(0);
@@ -203,5 +229,13 @@ test.describe("command centre visual baseline", () => {
     await expect(page.getByText("Investigate and reinvestigate are limited to Operators and Administrators.")).toBeVisible();
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.screenshot({ path: "test-results/live-copilot-1440.png", fullPage: true });
+
+    await page.goto(`${liveOrigin}/alerts`);
+    await expect(page.getByRole("heading", { name: "Alert centre" })).toBeVisible();
+    await expect(page.getByText("KubePodCrashLooping")).toBeVisible();
+    await expect(page.getByRole("button", { name: /Acknowledge/ })).toHaveCount(0);
+    await expect(page.getByText("INC-2041")).toHaveCount(0);
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await page.screenshot({ path: "test-results/live-alerts-1440.png", fullPage: true });
   });
 });

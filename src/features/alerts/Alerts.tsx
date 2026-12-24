@@ -25,6 +25,7 @@ import {
   firingFirst,
 } from "../response/responseState";
 import { liveIncidentMode } from "../../services/boundary";
+import LiveAlerts from "./LiveAlerts";
 const schema = z.object({
   name: z.string().min(3, "Use at least 3 characters"),
   expression: z.string().min(1, "Enter a PromQL expression"),
@@ -38,6 +39,7 @@ const schema = z.object({
 });
 type RuleForm = z.infer<typeof schema>;
 export default function Alerts() {
+  if (liveIncidentMode()) return <LiveAlerts />;
   const store = useStore();
   const [params] = useSearchParams();
   const view = params.get("view") || "active";

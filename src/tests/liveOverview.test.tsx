@@ -32,7 +32,7 @@ describe("live command centre", () => {
     expect(screen.getByRole("heading", { name: "RCA evidence" })).toBeVisible();
     expect(screen.getByRole("heading", { name: "Recommended next actions" })).toBeVisible();
     expect(await screen.findByRole("heading", { name: "Live incidents unavailable" })).toBeVisible();
-    expect(screen.getByText("Live alerts unavailable")).toBeVisible();
+    expect(await screen.findByRole("heading", { name: "Live alerts unavailable" })).toBeVisible();
     expect(screen.queryByText("INC-2041")).not.toBeInTheDocument();
     expect(screen.queryByText("Memory pressure on worker-03")).not.toBeInTheDocument();
     expect(screen.queryByText("Search incidents…")).not.toBeInTheDocument();

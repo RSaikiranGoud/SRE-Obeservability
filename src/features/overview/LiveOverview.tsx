@@ -25,6 +25,7 @@ import {
   mapStoredInvestigation,
 } from "../../services/incidents/investigationView";
 import { LIVE_API_ENABLED } from "../../services/live/access";
+import { loadLiveAlerts } from "../../services/alerts/live";
 import {
   affectedLiveResources,
   liveCommandStatus,
@@ -64,6 +65,12 @@ export default function LiveOverview() {
     queryFn: () => loadLiveMetricsStatus(),
     retry: false,
   });
+  const alertsQuery = useQuery({
+    queryKey: ["live-alerts"],
+    queryFn: loadLiveAlerts,
+    retry: false,
+  });
+  const firingAlerts = (alertsQuery.data ?? []).filter((alert) => alert.state === "Firing");
 
   const openIncidents = incidentsQuery.data ?? [];
   const priority = priorityLiveIncidents(openIncidents);
@@ -236,7 +243,14 @@ export default function LiveOverview() {
             </strong>
           </span>
           <span>
-            Alerts <strong>Unavailable</strong>
+            Alerts{" "}
+            <strong>
+              {alertsQuery.isError || !LIVE_API_ENABLED
+                ? "Unavailable"
+                : alertsQuery.isLoading
+                  ? "…"
+                  : firingAlerts.length}
+            </strong>
           </span>
           <span>
             Estate telemetry <strong>Unavailable</strong>
@@ -301,12 +315,49 @@ export default function LiveOverview() {
         </Panel>
         <Panel
           title="Firing alerts"
-          subtitle="Live alert integration is not connected"
+          subtitle="Read-only Alertmanager signals"
+          action={
+            <Link className="text-link" to="/alerts">
+              Alert centre <ChevronRight size={13} />
+            </Link>
+          }
         >
-          <Empty
-            title="Live alerts unavailable"
-            description="The alert centre remains on the demonstration path and is not mixed into this live view."
-          />
+          {alertsQuery.isLoading ? (
+            <LoadingState label="Loading live alerts" />
+          ) : alertsQuery.isError || !LIVE_API_ENABLED ? (
+            <Empty
+              title="Live alerts unavailable"
+              description="Alertmanager is unavailable or disabled. Demonstration alerts were not loaded."
+            />
+          ) : firingAlerts.length ? (
+            <DataTable>
+              <thead>
+                <tr>
+                  <th>Severity</th>
+                  <th>Alert</th>
+                  <th>Resource</th>
+                </tr>
+              </thead>
+              <tbody>
+                {firingAlerts.slice(0, 6).map((alert) => (
+                  <tr key={alert.id}>
+                    <td>
+                      <SeverityBadge severity={alert.severity} />
+                    </td>
+                    <td>{alert.name}</td>
+                    <td>
+                      <ResourceLabel resource={alert.resource} compact={alert.resource} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </DataTable>
+          ) : (
+            <Empty
+              title="No firing alerts"
+              description="Alertmanager returned no active alerts."
+            />
+          )}
         </Panel>
       </div>
       <div className="command-ops">

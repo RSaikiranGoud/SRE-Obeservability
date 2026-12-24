@@ -136,7 +136,9 @@ export function Shell() {
                 path === "/incidents/INC-2041" ? [label, "/copilot"] : [label, path],
               ),
             }
-          : item,
+          : item.label === "Alerts"
+            ? { ...item, items: [["Active alerts", "/alerts"]] }
+            : item,
       )
     : groups;
   const group =
@@ -378,7 +380,7 @@ export function Shell() {
             ) : liveIncidents ? (
               <>
                 <Badge tone="green">LIVE INCIDENTS</Badge>
-                <Badge>SIMULATED TELEMETRY</Badge>
+                <Badge>BOUNDED LIVE READS</Badge>
               </>
             ) : (
               <>
@@ -527,7 +529,7 @@ export function Shell() {
         <main id="main" tabIndex={-1}>
           {liveIncidents && !dashboardCanvas && (
             <p className="fine-print" role="status">
-              Live incident, anomaly and stored RCA data is active. Alerts, dashboards and Explorer remain simulated.
+              Live incident, anomaly and stored RCA data is active. Alertmanager, telemetry catalogue and investigation writes stay disabled until activation approval.
             </p>
           )}
           <Outlet />
@@ -539,7 +541,7 @@ export function Shell() {
             ) : liveIncidents ? (
               <span>
                 <span className="pulse-dot" /> Live backend incidents and
-                anomalies · remaining surfaces simulated
+                anomalies · Alertmanager and catalogue flags remain off
               </span>
             ) : (
               <>

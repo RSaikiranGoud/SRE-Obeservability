@@ -13,6 +13,7 @@ const GET_PATHS = [
   /^\/api\/v1\/investigation\/models$/,
   /^\/api\/v1\/telemetry\/catalogue$/,
   /^\/api\/v1\/telemetry\/query$/,
+  /^\/api\/v1\/alerts$/,
 ];
 
 const POST_PATHS = [

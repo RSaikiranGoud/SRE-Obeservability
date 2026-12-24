@@ -16,6 +16,7 @@ from . import __version__
 from .investigation_models import catalogue
 from .prometheus import Prometheus
 from .telemetry_query import catalogue_payload, execute_query
+from .alertmanager import Alertmanager, AlertmanagerError, normalise_alerts
 
 
 class InvestigateRequest(BaseModel):
@@ -28,13 +29,14 @@ DATABASE_RETRY_INITIAL_SECONDS = 1
 DATABASE_RETRY_MAX_SECONDS = 30
 
 
-def create_app(settings=None, collector=None, store=None, investigator=None):
+def create_app(settings=None, collector=None, store=None, investigator=None, alertmanager=None):
     s = settings or Settings.from_env()
     db = store or Store(s.database_url)
     owned_client = None if collector else Prometheus(s)
     collector = collector or Collector(owned_client)
     engine = Engine(s, collector, db, investigator)
     telemetry_client = getattr(collector, "client", None) or Prometheus(s)
+    alertmanager = alertmanager or Alertmanager(s)
     state = {"database": False, "startup_error": None}
 
     async def initialize_database():
@@ -163,6 +165,22 @@ def create_app(settings=None, collector=None, store=None, investigator=None):
             raise HTTPException(400, str(exc)) from None
         except RuntimeError as exc:
             raise HTTPException(503, str(exc)) from None
+
+    @app.get("/api/v1/alerts", dependencies=[Depends(authenticate)])
+    async def alerts(request: Request):
+        if request.query_params:
+            raise HTTPException(400, "unexpected_query")
+        try:
+            payload = await alertmanager.alerts()
+        except PermissionError as exc:
+            raise HTTPException(503, str(exc)) from None
+        except AlertmanagerError as exc:
+            raise HTTPException(503, str(exc)) from None
+        incidents = []
+        if state["database"]:
+            incidents = await asyncio.to_thread(db.list, 200, 0, "open")
+        items = normalise_alerts(payload, s, incidents)
+        return {"status": "ok" if items else "empty", "environment": s.cluster, "items": items, "total": len(items)}
 
     @app.post("/api/v1/incidents/{incident_id}/investigate", dependencies=[Depends(authenticate), Depends(storage_ready)])
     async def investigate(incident_id: str, request: Request):

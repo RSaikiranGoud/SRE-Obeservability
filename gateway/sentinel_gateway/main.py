@@ -279,6 +279,8 @@ def create_app(
             return no_store(Response(upstream.content, status_code=upstream.status_code, media_type="application/json"))
         if path in {"/api/v1/telemetry/catalogue", "/api/v1/telemetry/query"} and not settings.telemetry_query_enabled:
             return no_store(JSONResponse({"detail": "live_api_disabled"}, status_code=503))
+        if path == "/api/v1/alerts" and not settings.alertmanager_query_enabled:
+            return no_store(JSONResponse({"detail": "live_api_disabled"}, status_code=503))
         if not settings.live_proxy_enabled:
             return no_store(JSONResponse({"detail": "live_api_disabled"}, status_code=503))
         method = request.method.upper()
@@ -314,6 +316,7 @@ def create_app(
         "/api/v1/investigation/models",
         "/api/v1/telemetry/catalogue",
         "/api/v1/telemetry/query",
+        "/api/v1/alerts",
         "/api/v1/analysis/run",
         "/api/telemetry/live",
     ):

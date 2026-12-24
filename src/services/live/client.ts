@@ -253,6 +253,12 @@ export const liveBackendService = {
       fetcher,
       liveApiEnabled,
     ),
+  alerts: async (
+    session?: LiveSession,
+    fetcher?: Fetcher,
+    liveApiEnabled?: boolean,
+  ) =>
+    liveRequest("/api/v1/alerts", {}, session, fetcher, liveApiEnabled),
   telemetryQuery: async (
     params: Record<string, string>,
     session?: LiveSession,
