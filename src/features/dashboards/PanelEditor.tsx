@@ -773,7 +773,7 @@ export function PanelDesign({
               <input
                 aria-label={`Override colour ${index + 1}`}
                 type="color"
-                value={rule.color ?? "#8b82f0"}
+                value={rule.color ?? "#00c47a"}
                 onChange={(event) =>
                   setOverride(index, { color: event.target.value })
                 }

@@ -31,15 +31,17 @@ describe("login and SSO", () => {
         <Login />
       </MemoryRouter>,
     );
-    expect(await screen.findByRole("heading", { name: "Sign in to Sentinel" })).toBeVisible();
-    expect(screen.getByLabelText("Email")).toBeVisible();
-    expect(screen.getByRole("button", { name: "Sign in with email" })).toBeDisabled();
+    expect(await screen.findByRole("heading", { name: "Welcome back" })).toBeVisible();
+    expect(screen.getByLabelText("Work email")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Continue with email" })).toBeDisabled();
     expect(await screen.findByRole("link", { name: "Sign in with SSO" })).toHaveAttribute(
       "href",
       "/oauth2/start?next=%2Foverview",
     );
-    await userEvent.type(screen.getByLabelText("Email"), "alex.morgan@aurowise.com");
-    expect(screen.getByRole("button", { name: "Sign in with email" })).toBeEnabled();
+    await userEvent.type(screen.getByLabelText("Work email"), "alex.morgan@aurowise.com");
+    expect(screen.getByRole("button", { name: "Continue with email" })).toBeEnabled();
+    expect(screen.queryByText("Sign in required")).not.toBeInTheDocument();
+    expect(screen.queryByText("Session expired")).not.toBeInTheDocument();
     expect(await screen.findByText("Lab SSO")).toBeVisible();
     expect(screen.queryByLabelText(/password/i)).not.toBeInTheDocument();
     expect(screen.queryByText("Demonstration")).not.toBeInTheDocument();
@@ -58,7 +60,32 @@ describe("login and SSO", () => {
     );
     expect(await screen.findByText("Demonstration")).toBeVisible();
     expect(screen.getByRole("link", { name: "Continue to the demonstration console" })).toBeVisible();
-    expect(screen.getByRole("button", { name: "Sign in with email" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Continue with email" })).toBeDisabled();
+    vi.unstubAllGlobals();
+  });
+
+  it("shows a compact session expiry notice only when the session is missing", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        new Response(
+          JSON.stringify({
+            configured: true,
+            providerName: "Lab SSO",
+            loginPath: "/oauth2/start",
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        ),
+      ),
+    );
+    render(
+      <MemoryRouter initialEntries={["/login?error=unauthenticated"]}>
+        <Login />
+      </MemoryRouter>,
+    );
+    expect(await screen.findByRole("heading", { name: "Welcome back" })).toBeVisible();
+    expect(screen.getByRole("status")).toHaveTextContent("Session expired");
+    expect(screen.queryByRole("heading", { name: "Sign in required" })).not.toBeInTheDocument();
     vi.unstubAllGlobals();
   });
 });

@@ -25,6 +25,21 @@ import { useStore } from "../../stores/useStore";
 import { formatPanelValue } from "../../features/dashboards/panelUnits";
 import { seriesFor } from "../../services/mock";
 import type { MetricSeries, Visualization } from "../../types";
+
+function themeToken(name: string, fallback: string) {
+  if (typeof document === "undefined") return fallback;
+  const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  return value || fallback;
+}
+
+function themeChartPalette(dark: boolean) {
+  return [
+    themeToken("--chart-1", dark ? "#00c47a" : "#08724f"),
+    themeToken("--chart-2", dark ? "#2dd4bf" : "#0f766e"),
+    themeToken("--chart-3", dark ? "#4ea0ea" : "#2b6cb0"),
+    themeToken("--chart-4", dark ? "#e0b15a" : "#c4842a"),
+  ];
+}
 import {
   formatAxisTime,
   parseRange,
@@ -119,13 +134,9 @@ export function TelemetryChart({
   useEffect(() => {
     if (!ref.current) return;
     const chart = echarts.init(ref.current);
-    const colors =
-      palette ??
-      (dark
-        ? ["#8b82f0", "#4ea0ea", "#3ecfad", "#e0b15a"]
-        : ["#5b52d6", "#2f7fd4", "#0f9a84", "#c4842a"]);
-    const text = dark ? "#93a0b5" : "#5d6b80";
-    const grid = dark ? "#2a3648" : "#d7dee8";
+    const colors = palette ?? themeChartPalette(dark);
+    const text = themeToken("--muted", dark ? "#93a4b8" : "#5a6b7d");
+    const grid = themeToken("--border", dark ? "#243447" : "#d5dee8");
     const times = dashboardStyle
       ? [...new Set(data.flatMap((item) => item.times))].sort()
       : data[0]?.times || [];
@@ -509,12 +520,7 @@ export function TelemetryChart({
                       style={{
                         background:
                           seriesColors?.[item.name] ??
-                          (palette ??
-                            (dark
-                              ? ["#8b82f0", "#4ea0ea", "#3ecfad", "#e0b15a"]
-                              : ["#5b52d6", "#2f7fd4", "#0f9a84", "#c4842a"]))[
-                            index % 4
-                          ],
+                          (palette ?? themeChartPalette(dark))[index % 4],
                       }}
                     />
                     {item.name}

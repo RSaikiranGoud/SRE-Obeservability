@@ -196,19 +196,26 @@ export function Shell() {
         Skip to workspace
       </a>
       {!dashboardCanvas && <aside className="sidebar">
-        <NavLink to="/overview" className="brand">
-          <div className="brand-icon">
-            <Activity size={23} />
-          </div>
-          {!store.collapsed && (
-            <div>
-              <span>AUROWISE</span>
-              <strong>
-                SENTINEL<span className="brand-mark">®</span>
-              </strong>
-              <small>OBSERVABILITY CLOUD</small>
-            </div>
-          )}
+        <NavLink
+          to="/overview"
+          className="brand"
+          aria-label="Aurowise Sentinel Observability Cloud"
+        >
+          <img
+            className="brand-lockup"
+            src="/brand/aurowise-logo-lockup-dark-theme.svg"
+            alt=""
+            width={175}
+            height={28}
+          />
+          <span className="brand-product">Sentinel</span>
+          <img
+            className="brand-mark-img"
+            src="/brand/sentinel-mark.svg"
+            alt=""
+            width={28}
+            height={28}
+          />
         </NavLink>
         <div className="workspace-label">
           {store.collapsed ? (

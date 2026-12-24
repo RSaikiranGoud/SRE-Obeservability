@@ -12,16 +12,17 @@ The approved reference is [docs/SENTINEL_UI_DESIGN_SYSTEM.md](../../../docs/SENT
 ## Authority
 
 - Keep IBM Plex Sans and IBM Plex Mono. Do not switch to Fira, Inter or other suggested pairings.
-- Keep the existing colour tokens in `src/styles/globals.css` for dark and light themes. Do not replace them with a generated palette.
+- Keep the Sentinel brand tokens in `src/styles/globals.css` for dark and light themes. Navy surfaces, emerald and teal interactive accents, and purple AI investigation accents are the approved palette. Do not replace them with a generated palette.
+- Use the official Aurowise lockup and Sentinel mark from `public/brand/`. Preserve logo proportions and brand colours.
 - Do not introduce another component library. Extend `src/components/ui`.
-- Do not add glassmorphism, marketing heroes, decorative gradients or a landing-page layout.
+- Do not add glassmorphism, marketing heroes, decorative gradients or a landing-page layout to operational dashboards.
 - Preserve compact SRE information density, routing, backend contracts and current labels used by tests.
 - Simulated results stay marked. Do not add polling, production backends, credentials or external model calls.
-- The five-phase UI programme is complete. Do not start another visual restyle without approval.
+- The five-phase UI programme is complete. The approved login and brand consolidation are the current visual baseline. Do not start another visual restyle without approval.
 
 ## Foundations
 
-Use CSS custom properties for both themes. Content surfaces follow `--bg`, `--surface`, `--ink`, `--muted`, `--border` and status colours. Sidebar chrome follows `--sidebar*` tokens in both themes.
+Use CSS custom properties for both themes. Content surfaces follow `--bg`, `--surface`, `--ink`, `--muted`, `--border` and status colours. Brand interaction follows `--accent`, `--accent-strong`, `--accent-hover`, `--soft`, `--emerald` and `--teal`. AI investigation surfaces remap those accents to `--ai`, `--ai-strong` and `--ai-soft`. Sidebar chrome follows `--sidebar*` tokens in both themes and stays navy.
 
 Type scale:
 
@@ -48,8 +49,11 @@ Import from `src/components/ui`:
 
 Keep visible text, accessible names and roles stable when swapping markup for these components.
 
-## Severity
+## Brand and severity
 
+- Primary buttons, active navigation, selected tabs, links and interactive accents use the emerald and teal brand tokens.
+- AI Mode, Copilot, contextual investigation and simulated intelligence keep the purple `--ai` accent.
+- Healthy states stay `--green`. Do not reuse healthy green as the only brand signal.
 - Critical and P1: red
 - Warning and P2: amber
 - Info and P3: blue
@@ -93,8 +97,9 @@ Administration: persistent settings navigation, labelled forms and `DataTable` p
 
 ## Login and SSO
 
-- Keep `/login` outside the workspace shell. Use IBM Plex, existing colour tokens and both themes.
-- Provide `Sign in with email` and `Sign in with SSO`. Email starts the same provider-independent OIDC flow with a login hint. Do not add password fields or hardcode Keycloak or Entra ID.
+- Keep `/login` outside the workspace shell. Use the approved Split Observatory layout, IBM Plex, official brand assets and both themes.
+- Provide `Continue with email` and `Sign in with SSO`. Email starts the same provider-independent OIDC flow with a login hint. Do not add password fields or hardcode Keycloak or Entra ID.
+- Show `Welcome back` on a normal visit. Show `Session expired` only when the session is missing or expired.
 - Show `Sign out` in the user profile menu for demonstration and authenticated sessions.
 - Show the configured identity provider name when the gateway reports it.
 - Keep the demonstration console labelled and reachable while live authentication is not enforced.
@@ -102,6 +107,7 @@ Administration: persistent settings navigation, labelled forms and `DataTable` p
 
 ## Shell chrome
 
+- The sidebar uses the official Aurowise lockup and Sentinel name. The collapsed sidebar uses the official Sentinel mark.
 - Catalogue and administration omit time range, AI Mode and Auto refresh.
 - Overview, alerts and incidents show AI Mode and Auto refresh.
 - Explorer shows time range, AI Mode and Auto refresh.

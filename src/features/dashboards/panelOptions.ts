@@ -5,7 +5,7 @@ import type {
 } from "../../types";
 
 export const palettes: Record<ColorPalette, string[]> = {
-  Sentinel: ["#8b82f0", "#4ea0ea", "#3ecfad", "#e0b15a", "#f08aa0"],
+  Sentinel: ["#00c47a", "#2dd4bf", "#4ea0ea", "#e0b15a", "#f08aa0"],
   Ocean: ["#3aa0c8", "#2f6f9f", "#5ec8c0", "#8fd3e8", "#1d4e6b"],
   Ember: ["#e07a3d", "#d4a017", "#c4503a", "#f0b27a", "#8c3b2a"],
   Spectrum: ["#5b8def", "#7dce82", "#f0c14a", "#e07a9a", "#9b7bde"],
@@ -20,7 +20,7 @@ export function paletteColors(
 ) {
   if (palette && palettes[palette]) return palettes[palette];
   return theme === "light"
-    ? ["#5b52d6", "#2f7fd4", "#0f9a84", "#c4842a", "#b53652"]
+    ? ["#08724f", "#0f766e", "#2b6cb0", "#c4842a", "#b53652"]
     : palettes.Sentinel;
 }
 

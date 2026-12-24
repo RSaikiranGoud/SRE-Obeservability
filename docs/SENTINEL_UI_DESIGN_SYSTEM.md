@@ -2,7 +2,7 @@
 
 Aurowise Sentinel is a compact SRE and AIOps console. This document records the approved visual language, shared components and page conventions from the five-phase UI programme.
 
-Sentinel architecture, operational density and the tokens in `src/styles/globals.css` override generic design-system recommendations.
+Sentinel architecture, operational density and the tokens in `src/styles/globals.css` override generic design-system recommendations. The approved Split Observatory login and the navy, emerald and teal brand consolidation are the current visual baseline.
 
 ## Typography
 
@@ -36,7 +36,9 @@ Use CSS custom properties for both themes. Dark is the default.
 | `--ink` | Primary text |
 | `--muted` | Secondary text |
 | `--border` / `--border-strong` | Dividers and control borders |
-| `--accent` / `--accent-strong` / `--soft` | Interactive emphasis |
+| `--navy` / `--emerald` / `--teal` | Sentinel brand colours from the approved login |
+| `--accent` / `--accent-strong` / `--accent-hover` / `--soft` | Interactive emphasis: primary buttons, active navigation, selected tabs, links |
+| `--ai` / `--ai-strong` / `--ai-soft` | AI investigation accent. Copilot, AI Mode, contextual intelligence and simulated intelligence keep purple |
 | `--shadow` | Hover elevation |
 | `--overlay` | Modal scrim |
 | `--focus` | Focus ring fill |
@@ -53,9 +55,11 @@ Use CSS custom properties for both themes. Dark is the default.
 
 ### Charts and chrome
 
-`--chart-1` to `--chart-4` colour series. Sidebar tokens (`--sidebar*`) stay dark in both themes. Layout tokens: `--sidebar-width` 216px, `--sidebar-collapsed` 64px, `--topbar-height` 52px, `--target-min` 24px.
+`--chart-1` to `--chart-4` colour series follow emerald, teal, blue and amber. Sidebar tokens (`--sidebar*`) stay navy in both themes. Layout tokens: `--sidebar-width` 216px, `--sidebar-collapsed` 64px, `--topbar-height` 52px, `--target-min` 24px.
 
-Light theme remaps content tokens and keeps the dark sidebar.
+Light theme remaps content tokens and keeps the navy sidebar. Healthy, warning, critical and informational colours stay semantic. Purple remains reserved for AI investigation.
+
+The shell uses the official Aurowise lockup and Sentinel mark from `public/brand/`. Preserve those logo proportions and colours. Operational dashboards stay compact and do not take the login illustration, ambient lighting or decorative gradients.
 
 ## Components
 

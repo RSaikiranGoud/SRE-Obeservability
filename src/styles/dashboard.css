@@ -4,7 +4,7 @@
   --dashboard-body: 13px;
   --dashboard-meta: 12px;
   --dashboard-highlight: var(--accent);
-  --dashboard-teal: var(--chart-3);
+  --dashboard-teal: var(--teal);
 }
 .dashboard-group-browser { --group-accent: var(--accent); }
 .dashboard-workspaces {
