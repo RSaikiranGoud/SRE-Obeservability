@@ -1,7 +1,7 @@
 # Integration Phase 3 — Real AI investigation and root cause analysis
 
 **Date:** 24 December 2026  
-**Status:** Phase 3A implementation is in review. Deployment and Phase 3B wait for approval.  
+**Status:** Phase 3A stored RCA is deployed on frontend `1.7.0` and documented in `docs/SENTINEL_INTEGRATION_PHASE3A.md`. Phase 3B waits for approval.  
 **Prerequisite:** Frontend `1.6.0` login and brand deployment is approved. The UI and branding programme is closed.  
 **Live writes:** `POST /api/v1/incidents/{uuid}/investigate` and `POST /api/v1/analysis/run` remain blocked with 503 `live_api_disabled`.
 
@@ -135,4 +135,4 @@ Acceptance criteria:
 
 ## Stop
 
-Phase 3A is implemented and waiting for review. Do not deploy or start Phase 3B until that review is approved.
+Phase 3A stored RCA is deployed and validated. Do not start Phase 3B or enable on-demand AI investigation until that work is approved.

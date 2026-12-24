@@ -1,7 +1,7 @@
 # Split Observatory login and Sentinel brand consolidation
 
 **Date:** 24 December 2026  
-**Status:** The approved Split Observatory login and Sentinel brand consolidation are deployed on frontend `1.6.0`. Gateway `0.1.2`, backend `0.2.2`, live incident and anomaly retrieval, and the blocked investigation writes remain unchanged. Visual restyling is complete. Integration Phase 3 is prepared and not started.  
+**Status:** The approved Split Observatory login and Sentinel brand consolidation were deployed on frontend `1.6.0`. Phase 3A stored RCA is now deployed on frontend `1.7.0`. Gateway `0.1.2`, backend `0.2.2`, live incident and anomaly retrieval, and the blocked investigation writes remain unchanged.  
 **Kubernetes context:** `kubernetes-admin@kubernetes`  
 **Active Directory modified:** temporary validation user `brand-admin` only; it was removed after validation. `rkiran` and `gsupre` remain.  
 **Frontend flags:** Vite build-time `VITE_SERVICE_MODE=live` and `VITE_LIVE_API_ENABLED=true`  
