@@ -7,7 +7,11 @@ import { LIVE_API_ENABLED } from "./live/access";
 
 export type ServiceMode = "demo" | "live";
 
-export const SERVICE_MODE: ServiceMode = "demo";
+function readServiceMode(): ServiceMode {
+  return import.meta.env.VITE_SERVICE_MODE === "live" ? "live" : "demo";
+}
+
+export const SERVICE_MODE: ServiceMode = readServiceMode();
 
 export function demoServices() {
   return { telemetryService, intelligenceService };

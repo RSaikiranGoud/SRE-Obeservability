@@ -8,20 +8,20 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 class FrontendProxyPreparationTests(unittest.TestCase):
-    def test_active_nginx_authenticates_and_keeps_live_proxy_disabled(self):
+    def test_active_nginx_authenticates_and_pins_the_live_frontend_image(self):
         deployment = (ROOT / "k8s" / "deployment.yaml").read_text(encoding="utf-8")
         nginx = (ROOT / "k8s" / "nginx-auth-configmap.yaml").read_text(encoding="utf-8")
         docker_nginx = (ROOT / "nginx.conf").read_text(encoding="utf-8")
         gateway = (ROOT / "k8s" / "auth-gateway.prepared.yaml").read_text(encoding="utf-8")
         self.assertIn("name: sentinel-frontend-nginx-auth", deployment)
-        self.assertIn("sha256:ef74014f0398ac061a074f612b11e36bb7cdba3e2da0e151c7a22634eba32b63", deployment)
+        self.assertIn("sha256:1846fc5189c1c23ad80d504b3d0686c55333912e66b397bed3190db2bda4f941", deployment)
         self.assertIn("location = /api/v1/incidents", nginx)
         self.assertIn("location = /api/sentinel/session", nginx)
         self.assertIn("auth_request /internal/sentinel-auth", nginx)
         self.assertIn("location = /api/telemetry/live", nginx)
         self.assertIn("location ~ ^/api/ { return 404; }", nginx)
         self.assertNotIn("location ^~ /api/ { return 404; }", nginx)
-        self.assertIn('SENTINEL_LIVE_PROXY_ENABLED: "false"', gateway)
+        self.assertIn('SENTINEL_LIVE_PROXY_ENABLED: "true"', gateway)
         self.assertIn('SENTINEL_TELEMETRY_PROXY_ENABLED: "false"', gateway)
         self.assertNotIn("proxy_pass http://sentinel_backend", nginx)
         self.assertNotIn("SENTINEL_API_TOKEN", nginx)

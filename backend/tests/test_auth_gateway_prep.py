@@ -13,7 +13,7 @@ class AuthGatewayPreparationTests(unittest.TestCase):
         nginx = (ROOT / "k8s" / "nginx-auth-configmap.yaml").read_text(encoding="utf-8")
         self.assertIn("sentinel-frontend-nginx-auth", deployment)
         self.assertIn("live_api_disabled", deployment)
-        self.assertIn('SENTINEL_LIVE_PROXY_ENABLED: "false"', gateway)
+        self.assertIn('SENTINEL_LIVE_PROXY_ENABLED: "true"', gateway)
         self.assertIn('SENTINEL_TELEMETRY_PROXY_ENABLED: "false"', gateway)
         self.assertIn("auth_request /internal/sentinel-auth", nginx)
         self.assertIn("location ~ ^/api/ { return 404; }", nginx)
@@ -40,10 +40,10 @@ class AuthGatewayPreparationTests(unittest.TestCase):
 
     def test_gateway_keeps_live_proxy_disabled_and_secrets_out_of_git(self):
         text = (ROOT / "k8s" / "auth-gateway.prepared.yaml").read_text(encoding="utf-8")
-        self.assertIn('SENTINEL_LIVE_PROXY_ENABLED: "false"', text)
+        self.assertIn('SENTINEL_LIVE_PROXY_ENABLED: "true"', text)
         self.assertIn('SENTINEL_TELEMETRY_PROXY_ENABLED: "false"', text)
         self.assertIn("sentinel-auth-gateway-secrets", text)
-        self.assertIn("sha256:5b2e626787ae8dc2df8cdf5bb6671bf8b96daaade0da0c07baee91bb44f322ed", text)
+        self.assertIn("sha256:75e2821c80b7b5b4d29a30e51fd699d436281e737677285448cbfcbfe317bb19", text)
         self.assertNotIn("SENTINEL_OIDC_CLIENT_SECRET", text)
         self.assertNotIn("SENTINEL_SESSION_SECRET", text)
         self.assertNotIn("SENTINEL_API_TOKEN", text)

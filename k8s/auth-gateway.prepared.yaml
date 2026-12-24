@@ -1,5 +1,6 @@
 # Secret values are referenced by name and must be created separately.
-# SENTINEL_LIVE_PROXY_ENABLED and SENTINEL_TELEMETRY_PROXY_ENABLED stay false.
+# SENTINEL_LIVE_PROXY_ENABLED is true for Stage 4 read-only incident and anomaly retrieval.
+# SENTINEL_TELEMETRY_PROXY_ENABLED stays false.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -29,7 +30,7 @@ spec:
         - name: sentinel-registry
       containers:
         - name: gateway
-          image: harbor.k8s.ad.aurowise.com/sentinel/sentinel-auth-gateway:0.1.1@sha256:5b2e626787ae8dc2df8cdf5bb6671bf8b96daaade0da0c07baee91bb44f322ed
+          image: harbor.k8s.ad.aurowise.com/sentinel/sentinel-auth-gateway:0.1.2@sha256:75e2821c80b7b5b4d29a30e51fd699d436281e737677285448cbfcbfe317bb19
           imagePullPolicy: IfNotPresent
           env:
             - name: SENTINEL_TLS_CA_FILE
@@ -104,7 +105,7 @@ data:
   SENTINEL_ROLE_MAPPING: '{"sentinel-viewers":"Viewer","sentinel-operators":"Operator","sentinel-administrators":"Administrator"}'
   SENTINEL_PUBLIC_ORIGIN: "https://sentinel.k8s.ad.aurowise.com"
   SENTINEL_COOKIE_SECURE: "true"
-  SENTINEL_LIVE_PROXY_ENABLED: "false"
+  SENTINEL_LIVE_PROXY_ENABLED: "true"
   SENTINEL_TELEMETRY_PROXY_ENABLED: "false"
   SENTINEL_BACKEND_URL: "http://sentinel.sentinel-ai-sre.svc.cluster.local:8000"
   SENTINEL_PROMETHEUS_URL: "http://monitoring-kube-prometheus-prometheus.monitoring.svc.cluster.local:9090"

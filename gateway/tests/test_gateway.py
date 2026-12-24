@@ -239,6 +239,46 @@ class GatewayAuthTests(unittest.TestCase):
         )
         self.assertEqual(analysis.status_code, 503)
 
+    def test_live_read_proxy_still_blocks_writes_and_telemetry(self):
+        settings = GatewaySettings(
+            oidc_issuer=self.issuer,
+            oidc_client_id="sentinel-console",
+            oidc_redirect_url="http://testserver/oauth2/callback",
+            role_mapping={
+                "sentinel-viewers": "Viewer",
+                "sentinel-operators": "Operator",
+                "sentinel-administrators": "Administrator",
+            },
+            session_secret="test-session-secret-value",
+            public_origin="http://testserver",
+            cookie_secure=False,
+            live_proxy_enabled=True,
+            telemetry_proxy_enabled=False,
+            api_token="server-token",
+        )
+        client = TestClient(create_app(settings, self.oidc, self.http), follow_redirects=False)
+        start = client.get("/oauth2/start?next=/overview")
+        idp_response = self.http.get(start.headers["location"] + "&login_hint=admin-1")
+        finished = client.get(idp_response.headers["location"].replace("http://testserver", ""))
+        self.assertEqual(finished.status_code, 302)
+        csrf = client.cookies.get(CSRF_COOKIE)
+        investigate = client.post(
+            "/api/v1/incidents/3fa85f64-5717-4562-b3fc-2c963f66afa6/investigate",
+            headers={"X-CSRF-Token": csrf, "Origin": "http://testserver"},
+        )
+        self.assertEqual(investigate.status_code, 503)
+        self.assertEqual(investigate.json()["detail"], "live_api_disabled")
+        analysis = client.post(
+            "/api/v1/analysis/run",
+            headers={"X-CSRF-Token": csrf, "Origin": "http://testserver"},
+        )
+        self.assertEqual(analysis.status_code, 503)
+        telemetry = client.get(
+            "/api/telemetry/live?metric=memory&start=1700000000&end=1700003600&step=30"
+        )
+        self.assertEqual(telemetry.status_code, 503)
+        self.assertEqual(telemetry.json()["detail"], "live_api_disabled")
+
     def test_expired_session_is_rejected(self):
         manager = SessionManager("test-session-secret-value", idle_seconds=1, absolute_seconds=1)
         session = manager.create("user-1", "Operator")

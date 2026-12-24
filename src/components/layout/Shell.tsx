@@ -26,6 +26,7 @@ import { Badge, Button, Modal, Select, StaleBanner, TimeRangeSelect } from "../u
 import { useStore } from "../../stores/useStore";
 import { ContextualAI } from "../intelligence/Intelligence";
 import { useAuth } from "../../features/auth/AuthContext";
+import { liveIncidentMode } from "../../services/boundary";
 const groups = [
   {
     label: "Overview",
@@ -122,8 +123,21 @@ export function Shell() {
     [menu, setMenu] = useState("");
   const [refreshed, setRefreshed] = useState("10:00:00");
   const searchRef = useRef<HTMLInputElement>(null);
+  const liveIncidents = liveIncidentMode();
+  const navGroups = liveIncidents
+    ? groups.map((item) =>
+        item.label === "Incidents"
+          ? {
+              ...item,
+              items: item.items.map(([label, path]) =>
+                path === "/incidents/INC-2041" ? [label, "/incidents"] : [label, path],
+              ),
+            }
+          : item,
+      )
+    : groups;
   const group =
-    groups.find((g) => location.pathname.startsWith(g.path)) || groups[0];
+    navGroups.find((g) => location.pathname.startsWith(g.path)) || navGroups[0];
   useEffect(() => {
     document.documentElement.dataset.theme = store.theme;
   }, [store.theme]);
@@ -166,11 +180,13 @@ export function Shell() {
       path: `/dashboards/${d.id}`,
       group: "Dashboards",
     })),
-    ...store.incidents.map((i) => ({
-      label: `${i.id} ${i.title}`,
-      path: `/incidents/${i.id}`,
-      group: "Incidents",
-    })),
+    ...(liveIncidents
+      ? []
+      : store.incidents.map((i) => ({
+          label: `${i.id} ${i.title}`,
+          path: `/incidents/${i.id}`,
+          group: "Incidents",
+        }))),
   ].filter((x) => x.label.toLowerCase().includes(term.toLowerCase()));
   return (
     <div
@@ -212,7 +228,7 @@ export function Shell() {
           {!store.collapsed && "WORKSPACE"}
         </div>
         <nav aria-label="Main navigation">
-          {groups.map((g) => (
+          {navGroups.map((g) => (
             <div key={g.label}>
               <div
                 className={`nav-row ${group.label === g.label ? "active" : ""}`}
@@ -222,7 +238,7 @@ export function Shell() {
                   {!store.collapsed && (
                     <>
                       <span>{g.label}</span>
-                      {g.label === "Alerts" && (
+                      {g.label === "Alerts" && !liveIncidents && (
                         <span className="nav-count">
                           {
                             store.alerts.filter((a) => a.state === "Firing")
@@ -305,9 +321,14 @@ export function Shell() {
           {!store.collapsed && (
             <>
               <div className="demo-status">
-                <span className="pulse-dot" /> Demo telemetry available
+                <span className="pulse-dot" />{" "}
+                {liveIncidents ? "Live incidents and anomalies" : "Demo telemetry available"}
               </div>
-              <small>LOCAL DEMONSTRATION · UTC</small>
+              <small>
+                {liveIncidents
+                  ? "LIVE INCIDENT MODE · UTC"
+                  : "LOCAL DEMONSTRATION · UTC"}
+              </small>
             </>
           )}
           <button
@@ -344,6 +365,11 @@ export function Shell() {
             <span className="environment-dot" />
             {live ? (
               <Badge tone="green">LIVE · KUBERNETES</Badge>
+            ) : liveIncidents ? (
+              <>
+                <Badge tone="green">LIVE INCIDENTS</Badge>
+                <Badge>SIMULATED TELEMETRY</Badge>
+              </>
             ) : (
               <>
                 <Select
@@ -489,11 +515,21 @@ export function Shell() {
           </div>
         </header>}
         <main id="main" tabIndex={-1}>
+          {liveIncidents && !dashboardCanvas && (
+            <p className="fine-print" role="status">
+              Live incident and anomaly data is active. Alerts, dashboards, Explorer and Copilot investigation remain simulated.
+            </p>
+          )}
           <Outlet />
           {!dashboardCanvas && <footer className="workspace-footer">
             {live ? (
               <span>
                 Source: Kubernetes Prometheus · Read-only aggregate metrics
+              </span>
+            ) : liveIncidents ? (
+              <span>
+                <span className="pulse-dot" /> Live backend incidents and
+                anomalies · remaining surfaces simulated
               </span>
             ) : (
               <>

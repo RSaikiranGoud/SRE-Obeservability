@@ -8,8 +8,9 @@ metadata:
     app.kubernetes.io/part-of: aurowise-sentinel
 data:
   default.conf: |
-    # Live backend proxying stays disabled until a later enablement change.
-    # nginx strips caller identity headers and never forwards a browser Authorization header.
+    # nginx authenticates through the gateway, strips caller identity headers and
+    # never forwards a browser Authorization header. Gateway live-proxy flags
+    # control whether authenticated read-only incident and anomaly routes reach the backend.
 
     upstream sentinel_auth_gateway {
       server sentinel-auth-gateway.sentinel-ai-sre.svc.cluster.local:8081;

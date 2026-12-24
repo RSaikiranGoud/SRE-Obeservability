@@ -12,13 +12,24 @@ export async function loadLiveIncidents(
   liveApiEnabled = LIVE_API_ENABLED,
 ) {
   const session = await requireLiveSession(fetcher, liveApiEnabled);
-  const query = status ? `status=${status}` : "";
-  const items = await liveBackendService.incidents(
-    session,
-    fetcher,
-    liveApiEnabled,
-    query,
-  );
+  const items = [];
+  const limit = 500;
+  let offset = 0;
+  while (true) {
+    const params = new URLSearchParams();
+    if (status) params.set("status", status);
+    params.set("limit", String(limit));
+    params.set("offset", String(offset));
+    const page = await liveBackendService.incidents(
+      session,
+      fetcher,
+      liveApiEnabled,
+      params.toString(),
+    );
+    items.push(...page);
+    if (page.length < limit) break;
+    offset += limit;
+  }
   return items.map(mapLiveIncident);
 }
 
@@ -61,6 +72,7 @@ export async function loadLiveAnomalies(
     session,
     fetcher,
     liveApiEnabled,
+    "limit=500",
   );
   return {
     total: payload.total,

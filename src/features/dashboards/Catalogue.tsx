@@ -33,6 +33,7 @@ import {
 } from "../../services/mock/data";
 import type { Dashboard } from "../../types";
 import { GrafanaImport } from "./GrafanaImport";
+import { liveIncidentMode } from "../../services/boundary";
 import { DashboardGroupBrowser } from "./DashboardGroupBrowser";
 import {
   dashboardGroup,
@@ -314,6 +315,7 @@ export default function Catalogue() {
         description="Find dashboards by workspace, group, team, data source or tag."
         actions={
           <>
+            {liveIncidentMode() && <Badge tone="purple">SIMULATED</Badge>}
             <details className="variable-select">
               <summary>
                 <Upload size={15} /> Import dashboard

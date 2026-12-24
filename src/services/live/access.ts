@@ -1,4 +1,4 @@
-export const LIVE_API_ENABLED = false;
+export const LIVE_API_ENABLED = import.meta.env.VITE_LIVE_API_ENABLED === "true";
 
 export const LIVE_API_AUTHORISED_ROLES = [
   "Viewer",

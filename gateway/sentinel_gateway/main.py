@@ -279,6 +279,8 @@ def create_app(
             return no_store(Response(upstream.content, status_code=upstream.status_code, media_type="application/json"))
         if not settings.live_proxy_enabled:
             return no_store(JSONResponse({"detail": "live_api_disabled"}, status_code=503))
+        if request.method.upper() != "GET":
+            return no_store(JSONResponse({"detail": "live_api_disabled"}, status_code=503))
         if not settings.api_token:
             return no_store(JSONResponse({"detail": "api_auth_not_configured"}, status_code=503))
         backend_path = path

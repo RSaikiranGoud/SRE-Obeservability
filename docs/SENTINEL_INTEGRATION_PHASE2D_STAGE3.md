@@ -75,4 +75,4 @@ Temporary users `stg3-viewer`, `stg3-operator`, `stg3-admin`, `stg3-unmap` and `
 
 ## Stop
 
-Stage 3 SSO validation is complete. Do not enable live API proxying or start AI investigation Phase 3 until a later approval.
+Stage 3 SSO validation is complete. Stage 4 later enabled read-only live incident and anomaly retrieval. AI investigation Phase 3 remains disabled.

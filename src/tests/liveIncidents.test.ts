@@ -58,9 +58,9 @@ describe("live incident and anomaly services", () => {
   it("loads successful live incidents and anomalies from mocked HTTP", async () => {
     const fetcher = liveFetcher({
       "/api/sentinel/session": { body: authorisedSession },
-      "/api/v1/incidents?status=open": { body: { items: [incidentFixture] } },
+      "/api/v1/incidents?status=open&limit=500&offset=0": { body: { items: [incidentFixture] } },
       [`/api/v1/incidents/${INCIDENT_ID}`]: { body: incidentDetailFixture },
-      "/api/v1/anomalies": { body: { items: [anomalyFixture], total: 1 } },
+      "/api/v1/anomalies?limit=500": { body: { items: [anomalyFixture], total: 1 } },
     });
     await expect(loadLiveIncidents("open", fetcher, true)).resolves.toMatchObject([
       { id: INCIDENT_ID, status: "open" },
@@ -83,7 +83,7 @@ describe("live incident and anomaly services", () => {
     };
     const fetcher = liveFetcher({
       "/api/sentinel/session": { body: authorisedSession },
-      "/api/v1/incidents?status=retired": { body: { items: [retired] } },
+      "/api/v1/incidents?status=retired&limit=500&offset=0": { body: { items: [retired] } },
     });
     await expect(loadLiveIncidents("retired", fetcher, true)).resolves.toMatchObject([
       { id: INCIDENT_ID, status: "retired", retiredAt: 1800000400 },
@@ -133,7 +133,7 @@ describe("live incident and anomaly services", () => {
         "open",
         liveFetcher({
           "/api/sentinel/session": { body: authorisedSession },
-          "/api/v1/incidents?status=open": { body: { items: [{ id: "INC-2041" }] } },
+          "/api/v1/incidents?status=open&limit=500&offset=0": { body: { items: [{ id: "INC-2041" }] } },
         }),
         true,
       ),
@@ -143,7 +143,7 @@ describe("live incident and anomaly services", () => {
         "open",
         liveFetcher({
           "/api/sentinel/session": { body: authorisedSession },
-          "/api/v1/incidents?status=open": {
+          "/api/v1/incidents?status=open&limit=500&offset=0": {
             body: { detail: "database_unavailable" },
             status: 503,
           },
@@ -157,6 +157,27 @@ describe("live incident and anomaly services", () => {
     await expect(loadLiveIncident("INC-2041", fetch, true)).rejects.toBeInstanceOf(
       LiveApiError,
     );
+  });
+
+  it("pages through the backend incident list until a short page", async () => {
+    const first = { ...incidentFixture, id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa" };
+    const second = { ...incidentFixture, id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb" };
+    const fetcher = liveFetcher({
+      "/api/sentinel/session": { body: authorisedSession },
+      "/api/v1/incidents?status=open&limit=500&offset=0": {
+        body: { items: Array.from({ length: 500 }, (_, index) => ({
+          ...incidentFixture,
+          id: `aaaaaaaa-aaaa-4aaa-8aaa-${String(index).padStart(12, "0")}`,
+        })) },
+      },
+      "/api/v1/incidents?status=open&limit=500&offset=500": {
+        body: { items: [second] },
+      },
+    });
+    const items = await loadLiveIncidents("open", fetcher, true);
+    expect(items).toHaveLength(501);
+    expect(items[0]?.id).toBe("aaaaaaaa-aaaa-4aaa-8aaa-000000000000");
+    expect(items[500]?.id).toBe(second.id);
   });
 
   it("fails closed while live API access remains disabled", async () => {

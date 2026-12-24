@@ -34,6 +34,7 @@ import {
   defaultBuilderState,
 } from "./promqlBuilder";
 import { explorerResultState, sourceIsAvailable } from "./explorerState";
+import { liveIncidentMode } from "../../services/boundary";
 
 export default function Explorer() {
   const [params] = useSearchParams();
@@ -102,14 +103,17 @@ function DemoExplorer() {
         title="Metrics explorer"
         description="Run a query, inspect the series and keep the evidence for the investigation."
         actions={
-          <Button
-            variant="default"
-            onClick={execute}
-            disabled={result.isFetching}
-          >
-            <Play size={14} />
-            {result.isFetching ? "Running…" : "Run query"}
-          </Button>
+          <>
+            {liveIncidentMode() && <Badge tone="purple">SIMULATED</Badge>}
+            <Button
+              variant="default"
+              onClick={execute}
+              disabled={result.isFetching}
+            >
+              <Play size={14} />
+              {result.isFetching ? "Running…" : "Run query"}
+            </Button>
+          </>
         }
       />
       <div className="explorer-layout">

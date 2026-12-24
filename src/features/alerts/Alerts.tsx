@@ -24,6 +24,7 @@ import {
   compareSeverity,
   firingFirst,
 } from "../response/responseState";
+import { liveIncidentMode } from "../../services/boundary";
 const schema = z.object({
   name: z.string().min(3, "Use at least 3 characters"),
   expression: z.string().min(1, "Enter a PromQL expression"),
@@ -108,9 +109,12 @@ export default function Alerts() {
         title="Alert centre"
         description={`${store.environment} signals that need attention, with acknowledge, silence and incident links.`}
         actions={
-          <Button variant="default" onClick={() => setRuleOpen(true)}>
-            <Plus size={16} /> Create alert rule
-          </Button>
+          <>
+            {liveIncidentMode() && <Badge tone="purple">SIMULATED</Badge>}
+            <Button variant="default" onClick={() => setRuleOpen(true)}>
+              <Plus size={16} /> Create alert rule
+            </Button>
+          </>
         }
       />
       <div className="tabs">

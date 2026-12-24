@@ -23,6 +23,7 @@ import {
 } from "./commandState";
 import { liveIncidentMode } from "../../services/boundary";
 import LiveIncidents from "../incidents/LiveIncidents";
+import LiveAnomalies from "../copilot/LiveAnomalies";
 
 function lastValue(values: Array<number | null>) {
   return [...values].reverse().find((value) => value !== null) ?? 0;
@@ -61,9 +62,13 @@ export default function Overview() {
       <div className="command-centre">
         <PageHeader
           title="Operations command centre"
-          description="Live incident mode uses backend UUIDs only. Demonstration incidents are not mixed into this view."
+          description="Live backend incidents and anomalies. Identifiers are backend UUIDs. Demonstration incidents are not mixed into this view."
         />
-        <LiveIncidents />
+        <p className="fine-print">
+          Alerts, dashboards, Explorer and Copilot investigation remain simulated and are outside this live activation.
+        </p>
+        <LiveIncidents embedded />
+        <LiveAnomalies />
       </div>
     );
   }

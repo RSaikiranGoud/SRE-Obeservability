@@ -73,10 +73,18 @@ export default function Copilot() {
               ? "Saved investigations"
               : "AI Copilot"
         }
-        description="Simulated investigation workspace. Review verified evidence before acting on hypotheses."
+        description={
+          liveIncidentMode() && view === "anomalies"
+            ? "Live backend anomalies. Copilot investigation remains simulated."
+            : "Simulated investigation workspace. Review verified evidence before acting on hypotheses."
+        }
         actions={
           <>
-            <Badge tone="purple">SIMULATED · READ ONLY</Badge>
+            <Badge tone={liveIncidentMode() && view === "anomalies" ? "green" : "purple"}>
+              {liveIncidentMode() && view === "anomalies"
+                ? "LIVE BACKEND"
+                : "SIMULATED · READ ONLY"}
+            </Badge>
             <Button
               onClick={() =>
                 download(

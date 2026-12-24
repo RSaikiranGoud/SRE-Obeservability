@@ -69,7 +69,7 @@ function Unsupported({ text }: { text: string }) {
   return <p className="fine-print">{text}</p>;
 }
 
-export default function LiveIncidents() {
+export default function LiveIncidents({ embedded = false }: { embedded?: boolean }) {
   const { id } = useParams();
   const [params] = useSearchParams();
   const history = params.get("view") === "history";
@@ -126,10 +126,12 @@ export default function LiveIncidents() {
     });
     return (
       <div className="response-surface">
-        <PageHeader
-          title={history ? "Incident history" : "Active incidents"}
-          description="Live backend incidents. Identifiers are backend UUIDs."
-        />
+        {!embedded && (
+          <PageHeader
+            title={history ? "Incident history" : "Active incidents"}
+            description="Live backend incidents. Identifiers are backend UUIDs."
+          />
+        )}
         {listQuery.isStale && (
           <StaleBanner>Live incident list is stale. Refresh to load the latest backend state.</StaleBanner>
         )}
