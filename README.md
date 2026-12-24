@@ -74,8 +74,8 @@ On this Windows workstation Playwright uses installed Microsoft Edge. For bundle
 `k8s/deployment.yaml` runs the frontend independently from the existing Sentinel backend in `sentinel-ai-sre`. It defines two replicas, resource requests/limits, readiness/liveness probes, a ClusterIP service, Traefik ingress and an HTTPS certificate from the existing `aurowise-adcs` issuer. Containers run as non-root with dropped capabilities, a read-only root filesystem and writable temporary volumes, meeting the namespace's restricted Pod Security policy. It uses the existing `sentinel-registry` pull secret and does not read or modify backend credentials. The released image is pinned by digest; update the digest as well as the tag for future releases.
 
 ```sh
-docker build --platform linux/amd64 -t harbor.k8s.ad.aurowise.com/sentinel/sentinel-frontend:1.3.0 .
-docker push harbor.k8s.ad.aurowise.com/sentinel/sentinel-frontend:1.3.0
+docker build --platform linux/amd64 -t harbor.k8s.ad.aurowise.com/sentinel/sentinel-frontend:1.4.0 .
+docker push harbor.k8s.ad.aurowise.com/sentinel/sentinel-frontend:1.4.0
 kubectl --context kubernetes-admin@kubernetes apply -f k8s/deployment.yaml
 kubectl --context kubernetes-admin@kubernetes -n sentinel-ai-sre rollout status deployment/sentinel-frontend
 ```

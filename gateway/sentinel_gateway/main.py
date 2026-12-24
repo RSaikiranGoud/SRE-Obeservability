@@ -33,7 +33,7 @@ def create_app(
     http: httpx.Client | None = None,
 ) -> FastAPI:
     settings = settings or GatewaySettings.from_env()
-    http = http or httpx.Client(timeout=10.0, follow_redirects=False, verify=True)
+    http = http or httpx.Client(timeout=10.0, follow_redirects=False, verify=settings.tls_verify())
     oidc = oidc or OidcClient(settings, http)
     sessions = SessionManager(
         settings.session_secret or "unconfigured",
@@ -190,14 +190,15 @@ def create_app(
     @app.api_route("/oauth2/sign_out", methods=["GET", "POST"])
     def logout():
         target = "/"
+        logout_query = {"post_logout_redirect_uri": settings.public_origin + "/"}
+        if settings.oidc_client_id:
+            logout_query["client_id"] = settings.oidc_client_id
         if settings.oidc_end_session_url:
-            query = urlencode({"post_logout_redirect_uri": settings.public_origin + "/"})
-            target = f"{settings.oidc_end_session_url}?{query}"
+            target = f"{settings.oidc_end_session_url}?{urlencode(logout_query)}"
         elif settings.configured:
             end_session = oidc.metadata().get("end_session_endpoint")
             if end_session:
-                query = urlencode({"post_logout_redirect_uri": settings.public_origin + "/"})
-                target = f"{end_session}?{query}"
+                target = f"{end_session}?{urlencode(logout_query)}"
         response = RedirectResponse(target, status_code=302)
         response.delete_cookie(SESSION_COOKIE, path="/")
         response.delete_cookie(CSRF_COOKIE, path="/")

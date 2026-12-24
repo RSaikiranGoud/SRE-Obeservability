@@ -1,14 +1,10 @@
-# PREPARED ONLY. Do not apply until home lab activation is approved.
 # Redirect HTTP to HTTPS before session cookies are issued.
-# Confirm the Traefik CRD version in the lab; this uses traefik.io/v1alpha1 Middleware.
+# Lab Traefik uses traefik.io/v1alpha1 Middleware. Shared Traefik itself is unchanged.
 apiVersion: traefik.io/v1alpha1
 kind: Middleware
 metadata:
   name: sentinel-https-redirect
   namespace: sentinel-ai-sre
-  annotations:
-    sentinel.aurowise.com/prepared: "true"
-    sentinel.aurowise.com/apply: "false"
 spec:
   redirectScheme:
     scheme: https
@@ -20,8 +16,6 @@ metadata:
   name: sentinel-frontend
   namespace: sentinel-ai-sre
   annotations:
-    sentinel.aurowise.com/prepared: "true"
-    sentinel.aurowise.com/apply: "false"
     traefik.ingress.kubernetes.io/router.middlewares: sentinel-ai-sre-sentinel-https-redirect@kubernetescrd
 spec:
   ingressClassName: traefik

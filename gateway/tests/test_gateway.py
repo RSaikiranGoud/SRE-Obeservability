@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 from pathlib import Path
+import ssl
 import sys
+import tempfile
 import threading
 import time
 import unittest
@@ -251,6 +253,8 @@ class GatewayAuthTests(unittest.TestCase):
         self.assertEqual(self.client.get("/api/sentinel/session").status_code, 200)
         logout = self.client.get("/oauth2/sign_out")
         self.assertEqual(logout.status_code, 302)
+        self.assertIn("client_id=sentinel-console", logout.headers["location"])
+        self.assertIn("post_logout_redirect_uri=", logout.headers["location"])
         self.client.cookies.clear()
         self.assertEqual(self.client.get("/api/sentinel/session").status_code, 401)
 
@@ -293,6 +297,23 @@ class GatewayAuthTests(unittest.TestCase):
             },
         )
         self.assertEqual(blocked.status_code, 403)
+
+
+class GatewayTlsTests(unittest.TestCase):
+    def test_tls_verify_loads_ca_file(self):
+        trust = (Path(__file__).resolve().parents[2] / "identity" / "keycloak-trust.yaml").read_text(encoding="utf-8")
+        start = trust.index("-----BEGIN CERTIFICATE-----", trust.index("ad-ca.crt"))
+        end = trust.index("-----END CERTIFICATE-----", start) + len("-----END CERTIFICATE-----")
+        pem = "\n".join(line.strip() for line in trust[start:end].splitlines()) + "\n"
+        with tempfile.NamedTemporaryFile("w", suffix=".crt", delete=False) as handle:
+            handle.write(pem)
+            ca_path = handle.name
+        try:
+            settings = GatewaySettings(tls_ca_file=ca_path)
+            verify = settings.tls_verify()
+            self.assertIsInstance(verify, ssl.SSLContext)
+        finally:
+            Path(ca_path).unlink(missing_ok=True)
 
 
 if __name__ == "__main__":

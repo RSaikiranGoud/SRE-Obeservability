@@ -1,6 +1,6 @@
 # Sentinel Integration Phase 2D — Stage 1 backend readiness fix
 
-Status: backend `0.2.2` is deployed to the Aurowise home lab and validated. Rollback was not required. Stage 2 Keycloak deployment and validation are documented in `docs/SENTINEL_INTEGRATION_PHASE2D_STAGE2.md`. Stage 2E Active Directory LDAPS federation is documented in `docs/SENTINEL_INTEGRATION_PHASE2D_STAGE2E.md`. Frontend, live APIs and Phase 3 are unchanged.
+Status: backend `0.2.2` is deployed to the Aurowise home lab and validated. Rollback was not required. Stage 2 Keycloak deployment and validation are documented in `docs/SENTINEL_INTEGRATION_PHASE2D_STAGE2.md`. Stage 2E Active Directory LDAPS federation is documented in `docs/SENTINEL_INTEGRATION_PHASE2D_STAGE2E.md`. Stage 3 authentication gateway and frontend deployment are documented in `docs/SENTINEL_INTEGRATION_PHASE2D_STAGE3.md`. Live APIs and Phase 3 remain disabled.
 
 ## Image build
 

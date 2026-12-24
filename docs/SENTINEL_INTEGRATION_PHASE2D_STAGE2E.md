@@ -1,7 +1,7 @@
 # Integration Phase 2D Stage 2E — Active Directory LDAPS federation
 
 **Date:** 24 December 2026  
-**Status:** Keycloak realm `aurowise` is federated to Active Directory over LDAPS and validated. Temporary test users were removed. The Sentinel gateway is not deployed. Live API flags remain disabled.  
+**Status:** Keycloak realm `aurowise` is federated to Active Directory over LDAPS and validated. Temporary test users were removed. Stage 3 later deployed the Sentinel gateway; see `docs/SENTINEL_INTEGRATION_PHASE2D_STAGE3.md`. Live API flags remain disabled.  
 **Stage 2 record:** `docs/SENTINEL_INTEGRATION_PHASE2D_STAGE2.md`  
 **Kubernetes context:** `kubernetes-admin@kubernetes`  
 **Active Directory modified:** yes, Stage 2E objects only  

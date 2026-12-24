@@ -1,14 +1,10 @@
-# PREPARED ONLY. Do not apply until home lab activation is approved.
 # Gateway accepts ingress only from frontend pods. It is not published on Ingress.
-# Confirm the Traefik namespace label in the lab before applying the frontend policy.
+# Traefik namespace label kubernetes.io/metadata.name=traefik was confirmed in the lab.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: sentinel-auth-gateway-isolation
   namespace: sentinel-ai-sre
-  annotations:
-    sentinel.aurowise.com/prepared: "true"
-    sentinel.aurowise.com/apply: "false"
 spec:
   podSelector:
     matchLabels:
@@ -68,15 +64,24 @@ spec:
       ports:
         - protocol: TCP
           port: 443
+        - protocol: TCP
+          port: 8443
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: traefik
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: traefik
+      ports:
+        - protocol: TCP
+          port: 8443
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: sentinel-frontend-isolation
   namespace: sentinel-ai-sre
-  annotations:
-    sentinel.aurowise.com/prepared: "true"
-    sentinel.aurowise.com/apply: "false"
 spec:
   podSelector:
     matchLabels:

@@ -29,7 +29,7 @@ spec:
         - name: sentinel-registry
       containers:
         - name: frontend
-          image: harbor.k8s.ad.aurowise.com/sentinel/sentinel-frontend:1.3.0@sha256:c773e0403f4dae3375f69cccf18b0049d7f660fd2a6720cdef34e41adecf1773
+          image: harbor.k8s.ad.aurowise.com/sentinel/sentinel-frontend:1.4.0@sha256:ef74014f0398ac061a074f612b11e36bb7cdba3e2da0e151c7a22634eba32b63
           imagePullPolicy: IfNotPresent
           command: [nginx, -g, "daemon off;"]
           securityContext:
@@ -73,7 +73,7 @@ spec:
       volumes:
         - name: nginx-config
           configMap:
-            name: sentinel-frontend-nginx-live-v1
+            name: sentinel-frontend-nginx-auth
         - name: nginx-cache
           emptyDir: {}
         - name: nginx-run
@@ -201,6 +201,8 @@ kind: Ingress
 metadata:
   name: sentinel-frontend
   namespace: sentinel-ai-sre
+  annotations:
+    traefik.ingress.kubernetes.io/router.middlewares: sentinel-ai-sre-sentinel-https-redirect@kubernetescrd
 spec:
   ingressClassName: traefik
   tls:

@@ -24,7 +24,7 @@ def pkce_pair() -> tuple[str, str]:
 class OidcClient:
     def __init__(self, settings: GatewaySettings, http: httpx.Client | None = None):
         self.settings = settings
-        self.http = http or httpx.Client(timeout=10.0, follow_redirects=False, verify=True)
+        self.http = http or httpx.Client(timeout=10.0, follow_redirects=False, verify=settings.tls_verify())
         self._metadata: dict[str, Any] | None = None
         self._jwks: dict[str, Any] | None = None
 

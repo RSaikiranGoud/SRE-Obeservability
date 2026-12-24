@@ -1,4 +1,3 @@
-# PREPARED ONLY. Do not apply until home lab activation is approved.
 # Secret values are referenced by name and must be created separately.
 # SENTINEL_LIVE_PROXY_ENABLED and SENTINEL_TELEMETRY_PROXY_ENABLED stay false.
 apiVersion: apps/v1
@@ -6,11 +5,9 @@ kind: Deployment
 metadata:
   name: sentinel-auth-gateway
   namespace: sentinel-ai-sre
-  annotations:
-    sentinel.aurowise.com/prepared: "true"
-    sentinel.aurowise.com/apply: "false"
   labels:
     app.kubernetes.io/name: sentinel-auth-gateway
+    app.kubernetes.io/part-of: aurowise-sentinel
 spec:
   replicas: 2
   selector:
@@ -32,8 +29,11 @@ spec:
         - name: sentinel-registry
       containers:
         - name: gateway
-          image: harbor.k8s.ad.aurowise.com/sentinel/sentinel-auth-gateway:0.1.0
+          image: harbor.k8s.ad.aurowise.com/sentinel/sentinel-auth-gateway:0.1.1@sha256:5b2e626787ae8dc2df8cdf5bb6671bf8b96daaade0da0c07baee91bb44f322ed
           imagePullPolicy: IfNotPresent
+          env:
+            - name: SENTINEL_TLS_CA_FILE
+              value: /etc/sentinel-tls/ca.crt
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
@@ -65,18 +65,21 @@ spec:
           volumeMounts:
             - name: tmp
               mountPath: /tmp
+            - name: tls-ca
+              mountPath: /etc/sentinel-tls
+              readOnly: true
       volumes:
         - name: tmp
           emptyDir: {}
+        - name: tls-ca
+          configMap:
+            name: sentinel-lab-ca
 ---
 apiVersion: v1
 kind: Service
 metadata:
   name: sentinel-auth-gateway
   namespace: sentinel-ai-sre
-  annotations:
-    sentinel.aurowise.com/prepared: "true"
-    sentinel.aurowise.com/apply: "false"
 spec:
   type: ClusterIP
   selector:
@@ -91,9 +94,6 @@ kind: ConfigMap
 metadata:
   name: sentinel-auth-gateway-config
   namespace: sentinel-ai-sre
-  annotations:
-    sentinel.aurowise.com/prepared: "true"
-    sentinel.aurowise.com/apply: "false"
 data:
   SENTINEL_OIDC_ISSUER: "https://keycloak.k8s.ad.aurowise.com/realms/aurowise"
   SENTINEL_OIDC_PROVIDER_NAME: "Aurowise Keycloak"
@@ -108,18 +108,4 @@ data:
   SENTINEL_TELEMETRY_PROXY_ENABLED: "false"
   SENTINEL_BACKEND_URL: "http://sentinel.sentinel-ai-sre.svc.cluster.local:8000"
   SENTINEL_PROMETHEUS_URL: "http://monitoring-kube-prometheus-prometheus.monitoring.svc.cluster.local:9090"
----
-apiVersion: v1
-kind: Secret
-metadata:
-  name: sentinel-auth-gateway-secrets
-  namespace: sentinel-ai-sre
-  annotations:
-    sentinel.aurowise.com/prepared: "true"
-    sentinel.aurowise.com/apply: "false"
-    sentinel.aurowise.com/secret-values: "create-out-of-band"
-type: Opaque
-stringData:
-  SENTINEL_OIDC_CLIENT_SECRET: ""
-  SENTINEL_SESSION_SECRET: ""
-  SENTINEL_API_TOKEN: ""
+  SENTINEL_TLS_CA_FILE: "/etc/sentinel-tls/ca.crt"

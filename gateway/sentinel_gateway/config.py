@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 import json
 import os
+import ssl
 from urllib.parse import urlsplit
 
 
@@ -37,6 +38,7 @@ class GatewaySettings:
     api_token: str = field(default="", repr=False)
     backend_url: str = "http://sentinel.sentinel-ai-sre.svc.cluster.local:8000"
     prometheus_url: str = "http://monitoring-kube-prometheus-prometheus.monitoring.svc.cluster.local:9090"
+    tls_ca_file: str = ""
 
     def __post_init__(self) -> None:
         if self.oidc_issuer:
@@ -53,6 +55,8 @@ class GatewaySettings:
             object.__setattr__(self, "prometheus_url", _require_http_url(self.prometheus_url, "prometheus_url"))
         if self.session_idle_seconds <= 0 or self.session_absolute_seconds <= 0:
             raise ValueError("session timeouts must be positive")
+        if self.tls_ca_file and not os.path.isfile(self.tls_ca_file):
+            raise ValueError("tls_ca_file must be an existing CA bundle")
         unknown = {role for role in self.role_mapping.values() if role not in ROLES}
         if unknown:
             raise ValueError("role mapping may only use Viewer, Operator or Administrator")
@@ -99,4 +103,12 @@ class GatewaySettings:
                 "SENTINEL_PROMETHEUS_URL",
                 "http://monitoring-kube-prometheus-prometheus.monitoring.svc.cluster.local:9090",
             ),
+            tls_ca_file=os.getenv("SENTINEL_TLS_CA_FILE", ""),
         )
+
+    def tls_verify(self) -> bool | ssl.SSLContext:
+        if not self.tls_ca_file:
+            return True
+        context = ssl.create_default_context()
+        context.load_verify_locations(cafile=self.tls_ca_file)
+        return context
