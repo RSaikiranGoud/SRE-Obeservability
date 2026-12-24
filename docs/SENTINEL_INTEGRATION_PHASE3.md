@@ -1,7 +1,7 @@
 # Integration Phase 3 — Real AI investigation and root cause analysis
 
 **Date:** 24 December 2026  
-**Status:** Phase 3A stored RCA is deployed on frontend `1.7.0`. Phase 3B is closed at `18b6480`. Phase 3C is implemented locally and documented in `docs/SENTINEL_INTEGRATION_PHASE3C.md`. Live investigation activation and deployment are not started.  
+**Status:** Phase 3A stored RCA is deployed on frontend `1.7.0`. Phase 3B is closed at `18b6480`. Phase 3C is checkpointed at `52de0de`. The live Command Centre restoration is documented in `docs/SENTINEL_COMMAND_CENTRE_RESTORE.md`. Live investigation activation and deployment are not started.  
 **Prerequisite:** Frontend `1.6.0` login and brand deployment is approved. The UI and branding programme is closed.  
 **Live writes:** `POST /api/v1/incidents/{uuid}/investigate` and `POST /api/v1/analysis/run` remain blocked with 503 `live_api_disabled`.
 

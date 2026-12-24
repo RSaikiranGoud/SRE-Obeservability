@@ -133,7 +133,7 @@ export function Shell() {
           ? {
               ...item,
               items: item.items.map(([label, path]) =>
-                path === "/incidents/INC-2041" ? [label, "/incidents"] : [label, path],
+                path === "/incidents/INC-2041" ? [label, "/copilot"] : [label, path],
               ),
             }
           : item,

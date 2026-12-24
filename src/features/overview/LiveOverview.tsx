@@ -1,0 +1,485 @@
+import { Link } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import { ChevronRight } from "lucide-react";
+import {
+  Badge,
+  DataTable,
+  Empty,
+  ErrorState,
+  LoadingState,
+  PageHeader,
+  Panel,
+  SeverityBadge,
+  StaleBanner,
+} from "../../components/ui";
+import { LiveId, ResourceLabel } from "../../components/live/LiveLabels";
+import { ContractError, LiveApiError } from "../../services/backend/errors";
+import {
+  loadLiveAnomalies,
+  loadLiveIncidents,
+  loadLiveInvestigation,
+  loadLiveMetricsStatus,
+} from "../../services/incidents/live";
+import {
+  DIAGNOSIS_STATUS_LABEL,
+  mapStoredInvestigation,
+} from "../../services/incidents/investigationView";
+import { LIVE_API_ENABLED } from "../../services/live/access";
+import {
+  affectedLiveResources,
+  liveCommandStatus,
+  liveNextAction,
+  priorityLiveIncidentSlice,
+  priorityLiveIncidents,
+} from "./liveCommandState";
+
+function liveErrorDescription(error: unknown, fallback: string) {
+  if (error instanceof LiveApiError) {
+    if (error.code === "live_api_disabled")
+      return "Live API access is disabled. Demonstration incidents are not shown in live mode.";
+    if (error.code === "unauthenticated" || error.code === "invalid_credentials")
+      return "Live Command Centre data requires an authenticated user session. The backend service token does not authenticate browser users.";
+    if (error.code === "unauthorised")
+      return "This session is not authorised to read live Command Centre data.";
+    return error.message;
+  }
+  if (error instanceof ContractError)
+    return "The backend payload failed contract validation. Simulated data was not loaded.";
+  return fallback;
+}
+
+export default function LiveOverview() {
+  const incidentsQuery = useQuery({
+    queryKey: ["live-incidents", "open"],
+    queryFn: () => loadLiveIncidents("open"),
+    retry: false,
+  });
+  const anomaliesQuery = useQuery({
+    queryKey: ["live-anomalies"],
+    queryFn: () => loadLiveAnomalies(),
+    retry: false,
+  });
+  const metricsQuery = useQuery({
+    queryKey: ["live-metrics-status"],
+    queryFn: () => loadLiveMetricsStatus(),
+    retry: false,
+  });
+
+  const openIncidents = incidentsQuery.data ?? [];
+  const priority = priorityLiveIncidents(openIncidents);
+  const visiblePriority = priorityLiveIncidentSlice(openIncidents);
+  const primary = priority[0];
+  const anomalies = anomaliesQuery.data?.items ?? [];
+  const resources = affectedLiveResources(priority);
+  const status = liveCommandStatus(priority, anomalies);
+  const action = liveNextAction(primary);
+
+  const investigationQuery = useQuery({
+    queryKey: ["live-investigation", primary?.id],
+    queryFn: () => loadLiveInvestigation(primary!.id),
+    enabled: Boolean(primary?.id) && incidentsQuery.isSuccess,
+    retry: false,
+  });
+  const investigation = investigationQuery.data
+    ? mapStoredInvestigation(investigationQuery.data)
+    : null;
+
+  const incidentsUnavailable = !LIVE_API_ENABLED || incidentsQuery.isError;
+  const anomaliesUnavailable = !LIVE_API_ENABLED || anomaliesQuery.isError;
+
+  return (
+    <div className="command-centre">
+      <PageHeader
+        title="Operations command centre"
+        description="Live backend incidents, anomalies and stored investigation findings. What is broken, the impact, and the next operator action."
+        actions={
+          primary ? (
+            <Link className="btn btn-secondary" to={`/incidents/${primary.id}`}>
+              Open priority incident
+            </Link>
+          ) : (
+            <Link className="btn btn-secondary" to="/incidents">
+              Incident list
+            </Link>
+          )
+        }
+      />
+      {((incidentsQuery.isSuccess && incidentsQuery.isStale) ||
+        (anomaliesQuery.isSuccess && anomaliesQuery.isStale)) && (
+        <StaleBanner>
+          Live Command Centre data is stale. Refresh to load the latest backend state.
+        </StaleBanner>
+      )}
+      <div className="command-questions" aria-label="Command summary">
+        <Link
+          className={`command-question ${incidentsUnavailable ? "degraded" : status}`}
+          to={primary ? `/incidents/${primary.id}` : "/incidents"}
+        >
+          <span className="eyebrow">What is broken</span>
+          <strong>
+            {incidentsQuery.isLoading
+              ? "Loading live incidents"
+              : incidentsUnavailable
+                ? "Live incidents unavailable"
+                : primary
+                  ? `${primary.severity} · ${primary.title}`
+                  : "No open incidents"}
+          </strong>
+          <small>
+            {incidentsUnavailable
+              ? liveErrorDescription(
+                  incidentsQuery.error,
+                  "The live incident request failed. Simulated incidents were not loaded.",
+                )
+              : primary
+                ? (
+                    <>
+                      <ResourceLabel
+                        resource={primary.resource}
+                        compact={primary.resourceCompact}
+                      />
+                      {" · "}
+                      {primary.status}
+                      {" · since "}
+                      {primary.started}
+                    </>
+                  )
+                : "Estate incident queue is clear"}
+          </small>
+        </Link>
+        <Link
+          className={`command-question ${incidentsUnavailable ? "degraded" : status}`}
+          to="/incidents"
+        >
+          <span className="eyebrow">What is the impact</span>
+          <strong>
+            {incidentsUnavailable
+              ? "Impact unavailable"
+              : resources.length
+                ? `${resources.length} resource${resources.length === 1 ? "" : "s"} affected`
+                : "No resource impact"}
+          </strong>
+          <small>
+            {incidentsUnavailable
+              ? "Impact is derived from live incidents only."
+              : resources.length
+                ? resources
+                    .slice(0, 3)
+                    .map((item) => item.resource)
+                    .join(" · ")
+                : `${priority.length} open incidents · ${anomalies.length} current anomalies`}
+          </small>
+        </Link>
+        <Link
+          className={`command-question ${incidentsUnavailable ? "degraded" : status}`}
+          to={action.path}
+        >
+          <span className="eyebrow">What to do next</span>
+          <strong>
+            {incidentsUnavailable ? "Retry live incident load" : action.label}
+          </strong>
+          <small>
+            {incidentsUnavailable
+              ? "Open the incident list after the live request recovers."
+              : investigation?.recommendedActions[0] || action.detail}
+          </small>
+        </Link>
+      </div>
+      {status === "healthy" && !incidentsUnavailable && !anomaliesUnavailable && (
+        <div className="command-healthy">
+          <strong>Estate is healthy</strong>
+          <span>No open incidents or current anomalies in the live backend.</span>
+        </div>
+      )}
+      <Panel
+        title="Estate summary"
+        subtitle="Compact live health from backend incidents, anomalies and scan status"
+        action={<Badge tone="green">LIVE BACKEND</Badge>}
+      >
+        <div className="estate-summary">
+          <Link to="/incidents">
+            Open incidents{" "}
+            <strong>
+              {incidentsUnavailable ? "Unavailable" : incidentsQuery.isLoading ? "…" : priority.length}
+            </strong>
+          </Link>
+          <Link to="/incidents">
+            Critical{" "}
+            <strong>
+              {incidentsUnavailable
+                ? "Unavailable"
+                : priority.filter((incident) => incident.severity === "Critical").length}
+            </strong>
+          </Link>
+          <Link to="/copilot?view=anomalies">
+            Anomalies{" "}
+            <strong>
+              {anomaliesUnavailable
+                ? "Unavailable"
+                : anomaliesQuery.isLoading
+                  ? "…"
+                  : (anomaliesQuery.data?.total ?? anomalies.length)}
+            </strong>
+          </Link>
+          <span>
+            Last scan{" "}
+            <strong>
+              {metricsQuery.isError || !LIVE_API_ENABLED
+                ? "Unavailable"
+                : metricsQuery.data?.last_scan
+                  ? new Date(metricsQuery.data.last_scan * 1000)
+                      .toISOString()
+                      .replace(".000Z", "Z")
+                  : metricsQuery.isLoading
+                    ? "…"
+                    : "Unavailable"}
+            </strong>
+          </span>
+          <span>
+            Alerts <strong>Unavailable</strong>
+          </span>
+          <span>
+            Estate telemetry <strong>Unavailable</strong>
+          </span>
+        </div>
+      </Panel>
+      <div className="command-ops">
+        <Panel
+          title="Priority incidents"
+          subtitle="Highest severity first. Full incident management stays on the incident list."
+          action={
+            <Link className="text-link" to="/incidents">
+              View all <ChevronRight size={13} />
+            </Link>
+          }
+        >
+          {incidentsQuery.isLoading ? (
+            <LoadingState label="Loading live incidents" />
+          ) : incidentsUnavailable ? (
+            <ErrorState
+              title="Live incidents unavailable"
+              description={liveErrorDescription(
+                incidentsQuery.error,
+                "The live incident request failed. Simulated incidents were not loaded.",
+              )}
+            />
+          ) : visiblePriority.length ? (
+            <DataTable>
+              <thead>
+                <tr>
+                  <th>Severity</th>
+                  <th>Incident</th>
+                  <th>Resource</th>
+                </tr>
+              </thead>
+              <tbody>
+                {visiblePriority.map((incident) => (
+                  <tr key={incident.id}>
+                    <td>
+                      <SeverityBadge severity={incident.severity} />
+                    </td>
+                    <td>
+                      <Link to={`/incidents/${incident.id}`}>{incident.title}</Link>
+                      <LiveId id={incident.id} />
+                    </td>
+                    <td>
+                      <ResourceLabel
+                        resource={incident.resource}
+                        compact={incident.resourceCompact}
+                      />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </DataTable>
+          ) : (
+            <Empty
+              title="No open incidents"
+              description="Resolved and retired incidents stay in incident history."
+            />
+          )}
+        </Panel>
+        <Panel
+          title="Firing alerts"
+          subtitle="Live alert integration is not connected"
+        >
+          <Empty
+            title="Live alerts unavailable"
+            description="The alert centre remains on the demonstration path and is not mixed into this live view."
+          />
+        </Panel>
+      </div>
+      <div className="command-ops">
+        <Panel
+          title="Current anomalies"
+          subtitle="Current backend detector output"
+          action={
+            <Link className="text-link" to="/copilot?view=anomalies">
+              Anomaly intelligence <ChevronRight size={13} />
+            </Link>
+          }
+        >
+          {anomaliesQuery.isLoading ? (
+            <LoadingState label="Loading live anomalies" />
+          ) : anomaliesUnavailable ? (
+            <ErrorState
+              title="Live anomalies unavailable"
+              description={liveErrorDescription(
+                anomaliesQuery.error,
+                "The live anomaly request failed. Simulated anomalies were not loaded.",
+              )}
+            />
+          ) : anomalies.length ? (
+            <DataTable>
+              <thead>
+                <tr>
+                  <th>Severity</th>
+                  <th>Anomaly</th>
+                  <th>Resource</th>
+                </tr>
+              </thead>
+              <tbody>
+                {anomalies.slice(0, 6).map((anomaly) => (
+                  <tr key={anomaly.fingerprint}>
+                    <td>
+                      <SeverityBadge severity={anomaly.severity} />
+                    </td>
+                    <td>{anomaly.summary}</td>
+                    <td>
+                      <ResourceLabel
+                        resource={anomaly.resource}
+                        compact={anomaly.resourceCompact}
+                      />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </DataTable>
+          ) : (
+            <Empty
+              title="No live anomalies"
+              description="The backend detector currently reports no anomalies."
+            />
+          )}
+        </Panel>
+        <Panel
+          title="Latest investigation findings"
+          subtitle="Stored RCA for the priority incident"
+          action={
+            investigation?.advisory ? <Badge tone="purple">ADVISORY</Badge> : undefined
+          }
+        >
+          {!primary ? (
+            <Empty
+              title="No investigation selected"
+              description="Findings appear when a live incident is open."
+            />
+          ) : investigationQuery.isLoading ? (
+            <LoadingState label="Loading stored investigation" />
+          ) : investigationQuery.isError ? (
+            <ErrorState
+              title="Investigation unavailable"
+              description={liveErrorDescription(
+                investigationQuery.error,
+                "The live investigation request failed. Simulated findings were not loaded.",
+              )}
+            />
+          ) : investigation && investigation.diagnosisStatus !== "not_investigated" ? (
+            <div className="command-finding">
+              <p>
+                <strong>{investigation.rootCause ?? "No stored root cause"}</strong>
+              </p>
+              <p className="fine-print">
+                {DIAGNOSIS_STATUS_LABEL[investigation.diagnosisStatus]}
+                {investigation.confidence != null
+                  ? ` · confidence ${investigation.confidence}`
+                  : ""}
+                {investigation.modelName ? ` · ${investigation.modelName}` : ""}
+              </p>
+              <Link className="text-link" to={`/incidents/${primary.id}`}>
+                Open stored investigation <ChevronRight size={13} />
+              </Link>
+            </div>
+          ) : (
+            <Empty
+              title="No stored investigation"
+              description="Investigate this incident from the incident or Copilot page. Simulated findings were not loaded."
+            />
+          )}
+        </Panel>
+      </div>
+      <Panel
+        title="RCA evidence"
+        subtitle="Supporting evidence from the stored investigation"
+        action={<Badge tone="green">VERIFIED</Badge>}
+      >
+        {!primary ? (
+          <Empty
+            title="No RCA evidence"
+            description="Evidence appears when a live incident is open."
+          />
+        ) : investigationQuery.isLoading ? (
+          <LoadingState label="Loading RCA evidence" />
+        ) : investigationQuery.isError ? (
+          <ErrorState
+            title="RCA evidence unavailable"
+            description={liveErrorDescription(
+              investigationQuery.error,
+              "The live investigation request failed. Simulated evidence was not loaded.",
+            )}
+          />
+        ) : investigation?.supportingEvidence.length ? (
+          <div className="evidence-links">
+            {investigation.supportingEvidence.slice(0, 6).map((item) => (
+              <Link key={item.reference} to={`/incidents/${primary.id}`}>
+                <span>{item.reference}</span>
+                {item.resourceCompact} · {item.value}
+              </Link>
+            ))}
+          </div>
+        ) : (
+          <Empty
+            title="No RCA evidence references"
+            description="This incident has no supporting RCA evidence references yet."
+          />
+        )}
+      </Panel>
+      <Panel
+        className="briefing"
+        title="Recommended next actions"
+        subtitle="Advisory only. Correlation is not proof of causation. Nothing is executed."
+        action={<Badge tone="purple">ADVISORY</Badge>}
+      >
+        {investigation?.recommendedActions.length ? (
+          <ol className="step-list">
+            {investigation.recommendedActions.slice(0, 3).map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ol>
+        ) : (
+          <ol className="step-list">
+            <li>
+              <Link to={action.path}>{action.label}</Link>
+            </li>
+            <li>
+              <Link to="/incidents">Open the live incident list</Link>
+            </li>
+            <li>
+              <Link to="/copilot?view=anomalies">Review current anomalies</Link>
+            </li>
+          </ol>
+        )}
+        {primary && (
+          <div className="actions">
+            <Link className="btn btn-primary" to={`/incidents/${primary.id}`}>
+              Open incident RCA
+            </Link>
+            <Link className="btn btn-secondary" to={`/copilot?incident=${primary.id}`}>
+              Open in Copilot
+            </Link>
+          </div>
+        )}
+      </Panel>
+    </div>
+  );
+}

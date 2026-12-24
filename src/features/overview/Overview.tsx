@@ -22,8 +22,7 @@ import {
   nextAction,
 } from "./commandState";
 import { liveIncidentMode } from "../../services/boundary";
-import LiveIncidents from "../incidents/LiveIncidents";
-import LiveAnomalies from "../copilot/LiveAnomalies";
+import LiveOverview from "./LiveOverview";
 
 function lastValue(values: Array<number | null>) {
   return [...values].reverse().find((value) => value !== null) ?? 0;
@@ -58,19 +57,7 @@ export default function Overview() {
   const criticalAlerts = firing.filter((alert) => alert.severity === "Critical").length;
 
   if (liveIncidentMode()) {
-    return (
-      <div className="command-centre">
-        <PageHeader
-          title="Operations command centre"
-          description="Live backend incidents and anomalies. Identifiers are backend UUIDs. Demonstration incidents are not mixed into this view."
-        />
-        <p className="fine-print">
-          Alerts, dashboards and Explorer remain simulated and are outside this live activation. Copilot reads stored RCA for live incidents.
-        </p>
-        <LiveIncidents embedded />
-        <LiveAnomalies />
-      </div>
-    );
+    return <LiveOverview />;
   }
 
   return (

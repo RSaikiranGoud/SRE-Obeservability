@@ -63,6 +63,8 @@ describe("stored investigation mapping", () => {
     expect(view.executedActions).toEqual([]);
     expect(view.revisions).toHaveLength(1);
     expect(view.supportingEvidence[0]?.reference).toBe("evidence.recent.latest");
+    expect(view.supportingEvidence[0]?.resourceCompact).toBe("demo/api");
+    expect(view.affectedResourcesCompact).toEqual(["demo/api"]);
   });
 
   it("marks confirmed deterministic findings separately from probable LLM hypotheses", () => {

@@ -30,6 +30,7 @@ import {
 import { mapStoredInvestigation } from "../../services/incidents/investigationView";
 import { StoredInvestigation } from "../../components/investigation/StoredInvestigation";
 import { InvestigateControls } from "../../components/investigation/InvestigateControls";
+import { LiveId, ResourceLabel } from "../../components/live/LiveLabels";
 import { LIVE_API_ENABLED } from "../../services/live/access";
 import { download } from "../../utils/export";
 
@@ -72,7 +73,7 @@ function Unsupported({ text }: { text: string }) {
   return <p className="fine-print">{text}</p>;
 }
 
-export default function LiveIncidents({ embedded = false }: { embedded?: boolean }) {
+export default function LiveIncidents() {
   const { id } = useParams();
   const [params] = useSearchParams();
   const history = params.get("view") === "history";
@@ -129,12 +130,10 @@ export default function LiveIncidents({ embedded = false }: { embedded?: boolean
     });
     return (
       <div className="response-surface">
-        {!embedded && (
-          <PageHeader
-            title={history ? "Incident history" : "Active incidents"}
-            description="Live backend incidents. Identifiers are backend UUIDs."
-          />
-        )}
+        <PageHeader
+          title={history ? "Incident history" : "Active incidents"}
+          description="Live backend incidents. Identifiers are backend UUIDs."
+        />
         {listQuery.isStale && (
           <StaleBanner>Live incident list is stale. Refresh to load the latest backend state.</StaleBanner>
         )}
@@ -188,12 +187,17 @@ export default function LiveIncidents({ embedded = false }: { embedded?: boolean
                       <Link className="table-title" to={`/incidents/${incident.id}`}>
                         {incident.title}
                       </Link>
-                      <small>{incident.id}</small>
+                      <LiveId id={incident.id} />
                     </td>
                     <td>
                       <Badge tone="purple">{incident.status}</Badge>
                     </td>
-                    <td>{incident.resource}</td>
+                    <td>
+                      <ResourceLabel
+                        resource={incident.resource}
+                        compact={incident.resourceCompact}
+                      />
+                    </td>
                     <td>Unavailable</td>
                     <td>{incident.started}</td>
                   </tr>
@@ -232,7 +236,7 @@ export default function LiveIncidents({ embedded = false }: { embedded?: boolean
     <div className="response-surface">
       <PageHeader
         title={incident.title}
-        description={`${incident.id} · ${incident.status} · first detected ${incident.started}`}
+        description={`${incident.status} · first detected ${incident.started}`}
         actions={
           <Button
             onClick={() =>
@@ -252,7 +256,8 @@ export default function LiveIncidents({ embedded = false }: { embedded?: boolean
       <div className="incident-summary">
         <SeverityBadge severity={incident.severity} />
         <Badge tone="purple">{incident.status}</Badge>
-        <span>{incident.resource}</span>
+        <LiveId id={incident.id} />
+        <ResourceLabel resource={incident.resource} compact={incident.resourceCompact} />
       </div>
       <Unsupported text={LIVE_UNSUPPORTED_ACTIONS.acknowledge} />
       <div className="incident-layout">
@@ -261,7 +266,12 @@ export default function LiveIncidents({ embedded = false }: { embedded?: boolean
             <div className="impact-grid">
               <div>
                 <span className="eyebrow">RESOURCE</span>
-                <p>{incident.resource}</p>
+                <p>
+                  <ResourceLabel
+                    resource={incident.resource}
+                    compact={incident.resourceCompact}
+                  />
+                </p>
               </div>
               <div>
                 <span className="eyebrow">OCCURRENCES</span>

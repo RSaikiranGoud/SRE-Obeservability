@@ -11,6 +11,7 @@ import {
 } from "../../components/ui";
 import { ContractError, LiveApiError } from "../../services/backend/errors";
 import { loadLiveAnomalies } from "../../services/incidents/live";
+import { ResourceLabel } from "../../components/live/LiveLabels";
 import { LIVE_API_ENABLED } from "../../services/live/access";
 
 export default function LiveAnomalies() {
@@ -68,7 +69,12 @@ export default function LiveAnomalies() {
                   <SeverityBadge severity={anomaly.severity} />
                 </td>
                 <td>{anomaly.category}</td>
-                <td>{anomaly.resource}</td>
+                <td>
+                  <ResourceLabel
+                    resource={anomaly.resource}
+                    compact={anomaly.resourceCompact}
+                  />
+                </td>
                 <td>
                   {anomaly.summary}
                   <small>{anomaly.uncertainty}</small>

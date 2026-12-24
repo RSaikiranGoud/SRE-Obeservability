@@ -1,7 +1,7 @@
 # Integration Phase 3C — Lab investigation workflow
 
 **Date:** 24 December 2026  
-**Status:** Phase 3B is closed and checkpointed at `18b6480`. Phase 3C is implemented locally. Live investigation activation remains disabled. Deployment is not started.  
+**Status:** Phase 3B is closed and checkpointed at `18b6480`. Phase 3C is checkpointed at `52de0de`. The live Command Centre restoration is documented in `docs/SENTINEL_COMMAND_CENTRE_RESTORE.md`. Live investigation activation remains disabled. Deployment is not started.  
 **Prerequisite:** Phase 3A stored RCA is deployed. Phase 3B synthetic evaluation is closed.  
 **Live writes:** `POST /api/v1/incidents/{uuid}/investigate` remains blocked with 503 `live_api_disabled` until `SENTINEL_LIVE_INVESTIGATE_ENABLED=true` is approved. `POST /api/v1/analysis/run` stays blocked.
 
@@ -90,13 +90,8 @@ An isolated fault-testing namespace is proposed for a separately approved later 
 
 ## Deployment plan, not executed
 
-1. Review this implementation and security notes.
-2. Approve gateway `SENTINEL_LIVE_INVESTIGATE_ENABLED=true` separately from analysis writes.
-3. Keep `SENTINEL_LAB_GROK_ENABLED=false` until unattended lab use and billing are accepted.
-4. Deploy backend, gateway and frontend only after that approval.
-5. Validate Viewer 403, Operator investigate, revision increment, rate limit and empty `executed_actions`.
-6. Run the prepared real-incident cases. Do not inject faults.
+The restored Command Centre and Phase 3C share the deployment, rollback and real-incident validation plan in `docs/SENTINEL_COMMAND_CENTRE_RESTORE.md`. Keep `SENTINEL_LIVE_INVESTIGATE_ENABLED=false` and `SENTINEL_LAB_GROK_ENABLED=false`. Do not deploy until visual review and deployment approval.
 
 ## Stop
 
-Phase 3C is implemented locally with live activation disabled. Do not deploy or enable live investigation until that work is approved.
+Phase 3C is checkpointed locally with live activation disabled. The Command Centre restoration is ready for visual review. Do not deploy or enable live investigation until that work is approved.

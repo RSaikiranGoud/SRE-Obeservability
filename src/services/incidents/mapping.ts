@@ -24,6 +24,22 @@ export function liveResourceLabel(resource: Record<string, string>): string {
     .join(", ");
 }
 
+export function compactLiveResourceLabel(resource: Record<string, string>): string {
+  const namespace = resource.namespace?.trim();
+  const name =
+    resource.pod?.trim() ||
+    resource.name?.trim() ||
+    resource.deployment?.trim() ||
+    resource.workload?.trim() ||
+    resource.container?.trim() ||
+    resource.node?.trim();
+  if (namespace && name) return `${namespace}/${name}`;
+  if (name) return name;
+  if (namespace) return namespace;
+  const first = Object.values(resource).find((value) => value.trim());
+  return first ?? "Unspecified resource";
+}
+
 export function mapLiveIncident(incident: BackendIncident) {
   const provenance = incidentProvenance(incident);
   return {
@@ -35,6 +51,7 @@ export function mapLiveIncident(incident: BackendIncident) {
     backendSeverity: incident.anomaly.severity,
     category: incident.anomaly.category,
     resource: liveResourceLabel(incident.anomaly.resource),
+    resourceCompact: compactLiveResourceLabel(incident.anomaly.resource),
     firstDetected: incident.first_detected,
     lastDetected: incident.last_detected,
     lastObserved: incident.last_observed ?? incident.last_detected,
@@ -58,6 +75,7 @@ export function mapLiveAnomaly(anomaly: BackendAnomaly) {
     severity: liveSeverityLabel(anomaly.severity),
     backendSeverity: anomaly.severity,
     resource: liveResourceLabel(anomaly.resource),
+    resourceCompact: compactLiveResourceLabel(anomaly.resource),
     summary: anomaly.summary,
     confidence: anomaly.confidence,
     uncertainty: anomaly.uncertainty,

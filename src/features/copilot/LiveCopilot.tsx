@@ -18,6 +18,7 @@ import {
   loadLiveInvestigation,
 } from "../../services/incidents/live";
 import { mapStoredInvestigation } from "../../services/incidents/investigationView";
+import { LiveId, ResourceLabel } from "../../components/live/LiveLabels";
 import { LIVE_API_ENABLED } from "../../services/live/access";
 
 function liveErrorMessage(error: unknown): { title: string; description: string } {
@@ -121,7 +122,7 @@ export default function LiveCopilot() {
             >
               <span>
                 {incident.title}
-                <small>{incident.id}</small>
+                <LiveId id={incident.id} />
               </span>
             </button>
           ))
@@ -170,9 +171,14 @@ export default function LiveCopilot() {
                     {(selected ?? incidentQuery.data)!.title}
                   </strong>
                   <p>
-                    {(selected ?? incidentQuery.data)!.id} ·{" "}
-                    {(selected ?? incidentQuery.data)!.status} ·{" "}
-                    {(selected ?? incidentQuery.data)!.resource}
+                    <LiveId id={(selected ?? incidentQuery.data)!.id} />
+                    {" · "}
+                    {(selected ?? incidentQuery.data)!.status}
+                    {" · "}
+                    <ResourceLabel
+                      resource={(selected ?? incidentQuery.data)!.resource}
+                      compact={(selected ?? incidentQuery.data)!.resourceCompact}
+                    />
                   </p>
                 </div>
                 <Link

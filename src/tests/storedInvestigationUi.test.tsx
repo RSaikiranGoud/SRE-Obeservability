@@ -46,6 +46,7 @@ describe("stored investigation UI", () => {
     expect(screen.queryByText("VERIFIED RECORD")).not.toBeInTheDocument();
     expect(screen.getByText(rcaFixture.most_likely_root_cause)).toBeVisible();
     expect(screen.getByText("evidence.recent.latest")).toBeVisible();
+    expect(screen.getAllByText(/demo\/api/).length).toBeGreaterThan(0);
     expect(screen.getByText("Inspect allocation profile")).toBeVisible();
     expect(screen.getAllByText(/advisory/i).length).toBeGreaterThan(0);
     expect(screen.getByText("Executed actions: none")).toBeVisible();

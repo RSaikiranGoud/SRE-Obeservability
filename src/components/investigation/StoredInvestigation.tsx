@@ -119,8 +119,8 @@ export function StoredInvestigation({
             {investigation.supportingEvidence.map((row) => (
               <li key={row.reference}>
                 <code>{row.reference}</code>
-                <small>
-                  {row.resource}
+                <small title={row.resource}>
+                  {row.resourceCompact}
                   {row.observedAt ? ` · ${row.observedAt}` : ""} · {row.value}
                 </small>
               </li>
@@ -146,8 +146,10 @@ export function StoredInvestigation({
       <Panel title="Affected infrastructure">
         {investigation.affectedResources.length ? (
           <ul className="step-list">
-            {investigation.affectedResources.map((resource) => (
-              <li key={resource}>{resource}</li>
+            {investigation.affectedResources.map((resource, index) => (
+              <li key={resource} title={resource}>
+                {investigation.affectedResourcesCompact[index] ?? resource}
+              </li>
             ))}
           </ul>
         ) : (
@@ -160,8 +162,10 @@ export function StoredInvestigation({
           <>
             <h3>Related resources</h3>
             <ul className="step-list">
-              {investigation.relatedResources.map((resource) => (
-                <li key={resource}>{resource}</li>
+              {investigation.relatedResources.map((resource, index) => (
+                <li key={resource} title={resource}>
+                  {investigation.relatedResourcesCompact[index] ?? resource}
+                </li>
               ))}
             </ul>
           </>

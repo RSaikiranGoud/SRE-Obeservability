@@ -19,7 +19,11 @@ test.describe("stage 4 live incident surfaces", () => {
     await page.getByRole("button", { name: "Sign In" }).click();
     await expect(page.getByRole("heading", { name: "Operations command centre" })).toBeVisible();
     await expect(page.getByText("INC-2041")).toHaveCount(0);
-    await expect(page.getByText("Live backend incidents and anomalies. Identifiers are backend UUIDs.")).toBeVisible();
+    await expect(page.getByLabel("Command summary").locator(".eyebrow").filter({ hasText: "What is broken" })).toBeVisible();
+    await expect(page.getByLabel("Command summary").locator(".eyebrow").filter({ hasText: "What is the impact" })).toBeVisible();
+    await expect(page.getByLabel("Command summary").locator(".eyebrow").filter({ hasText: "What to do next" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Priority incidents" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Estate summary" })).toBeVisible();
     await expect(page.getByText("LIVE INCIDENTS", { exact: true })).toBeVisible();
     await expect(page.getByText("DEMO DATA")).toHaveCount(0);
 
@@ -37,7 +41,8 @@ test.describe("stage 4 live incident surfaces", () => {
     }
     expect(openIds.length).toBeGreaterThan(0);
     expect(openIds.every((id) => /^[0-9a-fA-F-]{36}$/.test(id))).toBeTruthy();
-    await expect(page.getByText(`${openIds.length} open incidents`)).toBeVisible();
+    await expect(page.getByText("Open incidents")).toBeVisible();
+    await expect(page.getByRole("heading", { name: `${openIds.length} open incidents` })).toHaveCount(0);
     await page.screenshot({ path: "test-results/stage4-overview.png" });
 
     await page.goto("/incidents");
@@ -46,7 +51,7 @@ test.describe("stage 4 live incident surfaces", () => {
     await expect(page.getByText(`${openIds.length} open incidents`)).toBeVisible();
     const firstIncident = page.locator("a.table-title").first();
     await expect(firstIncident).toBeVisible();
-    await expect(page.locator("small").filter({ hasText: openIds[0] })).toBeVisible();
+    await expect(page.locator(".live-id").filter({ hasText: openIds[0] })).toBeVisible();
     await page.screenshot({ path: "test-results/stage4-incidents.png" });
     await firstIncident.click();
     await expect(page.getByText("Verified evidence")).toBeVisible();

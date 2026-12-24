@@ -9,12 +9,25 @@ export default defineConfig({
     viewport: { width: 1440, height: 1000 },
     trace: "retain-on-failure",
   },
-  webServer: process.env.SENTINEL_BASE_URL ? undefined : {
-    command: "npm run dev",
-    url: "http://127.0.0.1:5173",
-    reuseExistingServer: true,
-    timeout: 30000,
-  },
+  webServer: process.env.SENTINEL_BASE_URL ? undefined : [
+    {
+      command: "npm run dev",
+      url: "http://127.0.0.1:5173",
+      reuseExistingServer: true,
+      timeout: 30000,
+    },
+    {
+      command: "npx vite --host 127.0.0.1 --port 5174 --strictPort --bypass-lock",
+      url: "http://127.0.0.1:5174",
+      reuseExistingServer: true,
+      timeout: 30000,
+      env: {
+        ...process.env,
+        VITE_SERVICE_MODE: "live",
+        VITE_LIVE_API_ENABLED: "true",
+      },
+    },
+  ],
   reporter: "list",
   projects: [
     { name: "app", testIgnore: /login\.spec\.ts/ },

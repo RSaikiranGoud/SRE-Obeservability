@@ -1,5 +1,9 @@
 import type { BackendInvestigation } from "../backend/adapters";
-import { formatBackendTimestamp, liveResourceLabel } from "./mapping";
+import {
+  compactLiveResourceLabel,
+  formatBackendTimestamp,
+  liveResourceLabel,
+} from "./mapping";
 
 export type DiagnosisStatus =
   | "confirmed"
@@ -19,6 +23,7 @@ export type StoredEvidence = {
   reference: string;
   observedAt: string | null;
   resource: string;
+  resourceCompact: string;
   value: string;
 };
 
@@ -44,7 +49,9 @@ export type StoredInvestigationView = {
   impact: string | null;
   uncertainty: string | null;
   affectedResources: string[];
+  affectedResourcesCompact: string[];
   relatedResources: string[];
+  relatedResourcesCompact: string[];
   supportingEvidence: StoredEvidence[];
   missingEvidence: string[];
   hypotheses: StoredHypothesis[];
@@ -86,15 +93,27 @@ function asDiagnosisStatus(value: string | undefined): DiagnosisStatus {
   return "not_investigated";
 }
 
-function formatResource(value: unknown): string {
+function resourceEntries(value: unknown): Record<string, string> | null {
   if (value && typeof value === "object" && !Array.isArray(value)) {
     const entries = Object.entries(value as Record<string, unknown>).filter(
       (entry): entry is [string, string] => typeof entry[1] === "string",
     );
-    if (entries.length) return liveResourceLabel(Object.fromEntries(entries));
+    if (entries.length) return Object.fromEntries(entries);
   }
+  return null;
+}
+
+function formatResource(value: unknown): string {
+  const entries = resourceEntries(value);
+  if (entries) return liveResourceLabel(entries);
   if (typeof value === "string" && value.trim()) return value;
   return "Unspecified resource";
+}
+
+function formatCompactResource(value: unknown): string {
+  const entries = resourceEntries(value);
+  if (entries) return compactLiveResourceLabel(entries);
+  return formatResource(value);
 }
 
 function formatUnknown(value: unknown): string {
@@ -178,11 +197,14 @@ export function mapStoredInvestigation(
     impact: rca?.observed_impact ?? diagnosis?.impact ?? null,
     uncertainty: rca?.uncertainty ?? diagnosis?.uncertainty ?? null,
     affectedResources: (rca?.affected_resources ?? []).map(formatResource),
+    affectedResourcesCompact: (rca?.affected_resources ?? []).map(formatCompactResource),
     relatedResources: (rca?.related_resources ?? []).map(formatResource),
+    relatedResourcesCompact: (rca?.related_resources ?? []).map(formatCompactResource),
     supportingEvidence: (rca?.supporting_evidence ?? []).map((row) => ({
       reference: row.reference,
       observedAt: formatObservedAt(row.observed_at),
       resource: formatResource(row.resource),
+      resourceCompact: formatCompactResource(row.resource),
       value: formatUnknown(row.value),
     })),
     missingEvidence: (rca?.missing_evidence ?? []).map(formatUnknown),

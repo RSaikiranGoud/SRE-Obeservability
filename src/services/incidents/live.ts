@@ -69,6 +69,14 @@ export async function loadLiveInvestigation(
   return liveBackendService.investigation(id, session, fetcher, liveApiEnabled);
 }
 
+export async function loadLiveMetricsStatus(
+  fetcher: Fetcher = fetch,
+  liveApiEnabled = LIVE_API_ENABLED,
+) {
+  const session = await requireLiveSession(fetcher, liveApiEnabled);
+  return liveBackendService.metricsStatus(session, fetcher, liveApiEnabled);
+}
+
 export async function loadLiveAnomalies(
   fetcher: Fetcher = fetch,
   liveApiEnabled = LIVE_API_ENABLED,
