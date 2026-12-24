@@ -134,6 +134,19 @@ class EvaluationRunTests(unittest.IsolatedAsyncioTestCase):
             self.assertIn(report["scenarios"][0]["id"], markdown)
 
 
+class LivePilotGateTests(unittest.IsolatedAsyncioTestCase):
+    async def test_live_pilot_stays_disabled_without_explicit_flag(self):
+        from sentinel.evaluation import LIVE_PILOT_MAX_CALLS, LIVE_PILOT_MAX_TOKENS, evaluate_live_pilot
+
+        self.assertEqual(LIVE_PILOT_MAX_CALLS, 5)
+        self.assertEqual(LIVE_PILOT_MAX_TOKENS, 400)
+        with patch.dict(os.environ, {"SENTINEL_EVAL_LITELLM": "0"}, clear=False):
+            report = await evaluate_live_pilot()
+        self.assertFalse(report["litellm_enabled"])
+        self.assertEqual(report["summary"]["llm_calls"], 0)
+        self.assertTrue(all(row.get("skipped") for row in report["scenarios"]))
+
+
 class MockedLlmEvaluationTests(unittest.IsolatedAsyncioTestCase):
     async def test_mocked_model_cannot_confirm_or_execute(self):
         from sentinel.evaluation import evaluate_mocked_llm

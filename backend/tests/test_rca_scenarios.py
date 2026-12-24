@@ -213,6 +213,18 @@ class ScenarioMatrixTests(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn("never-share", json.dumps(package))
         self.assertFalse(package["metrics"]["pg_connections"]["available"])
 
+    async def test_node_disk_capacity_records_unmapped_volume_metrics_without_confirming_cause(self):
+        labels = {"instance": "k8s-worker03", "mountpoint": "/"}
+        collection = Collection(series={"disk": [Series(labels, [(NOW - i * 300, 0.8) for i in reversed(range(5))]) ]})
+        anomaly = make_anomaly("disk_capacity", labels)
+        anomaly.evidence["context"] = await ScenarioCollectors(Settings(), FixtureKubernetes()).collect(anomaly, collection, NOW)
+        report = attach_report(anomaly, fallback(anomaly, "test"), NOW)["rca"]
+        self.assertEqual(report["diagnosis_status"], "insufficient_evidence")
+        self.assertFalse(report["confirmed"])
+        self.assertEqual(report["root_cause_confidence"], 0.3)
+        self.assertTrue(any(item.get("reason") == "no_validated_volume_metric_mapping" for item in report["missing_evidence"]))
+        self.assertNotIn("latency confirmed", json.dumps(report).lower())
+
     async def test_missing_telemetry_and_insufficient_evidence_are_not_confirmed_failures(self):
         anomaly = make_anomaly("telemetry_gap", {"instance": "192.168.0.82:9100", "device": "eth0"})
         anomaly.evidence["context"] = await ScenarioCollectors(Settings(), FixtureKubernetes()).collect(anomaly, Collection(), NOW)

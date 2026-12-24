@@ -78,6 +78,10 @@ class ScenarioCollectors:
         if scene == "telemetry" or (not anomaly.resource.get("namespace") and not anomaly.resource.get("node")):
             package["graph"] = {"nodes": [], "edges": [], "status": "not_applicable_or_resource_unmapped", "connectivity_tests": {"performed": False}}
             package["unavailable"].append({"operation": "relationships", "reason": "resource_unmapped_or_telemetry_only"})
+            # Node or host telemetry can still carry scene metrics and explicit
+            # unmapped diagnostics even when Kubernetes relationships are absent.
+            if scene != "telemetry":
+                package["metrics"] = self.metrics(collection, anomaly.resource, now, scene)
             return package
         discovery = Discovery(self.s, self.kube, now, self.cache)
         expected_uid = anomaly.evidence.get("kubernetes", {}).get("pod_uid")
