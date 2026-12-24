@@ -27,6 +27,13 @@ import {
 } from "../../components/ui";
 import { useStore } from "../../stores/useStore";
 import { uid } from "../../utils/export";
+import { liveIncidentMode } from "../../services/boundary";
+import {
+  DATA_SOURCE_CATALOGUE,
+  canRecordLocalDataSource,
+  dataSourceStateLabel,
+  validateDataSourceEndpoint,
+} from "../../services/administration/datasources";
 
 const tiles = [
   {
@@ -117,7 +124,6 @@ export default function Administration() {
     [endpoint, setEndpoint] = useState("https://prometheus.example.internal"),
     [role, setRole] = useState("Viewer"),
     [type, setType] = useState("Prometheus"),
-    [testing, setTesting] = useState(""),
     [pendingRemove, setPendingRemove] = useState<{
       kind: "source" | "account";
       id: string;
@@ -137,11 +143,13 @@ export default function Administration() {
   function add() {
     if (!name.trim()) return;
     if (section === "data-sources") {
-      try {
-        const url = new URL(endpoint);
-        if (!["https:", "http:"].includes(url.protocol)) throw new Error();
-      } catch {
-        setNotice("Enter a valid HTTP or HTTPS endpoint.");
+      const invalid = validateDataSourceEndpoint(endpoint);
+      if (invalid) {
+        setNotice(invalid);
+        return;
+      }
+      if (!canRecordLocalDataSource(type)) {
+        setNotice(`${type} is planned and cannot be recorded as configured.`);
         return;
       }
       store.set({
@@ -260,7 +268,8 @@ export default function Administration() {
                 "users-and-teams",
                 "service-accounts",
                 "roles-and-permissions",
-              ].includes(section) && (
+              ].includes(section) &&
+                !(section === "data-sources" && liveIncidentMode()) && (
                 <Button variant="default" onClick={() => setDialog(true)}>
                   <Plus size={15} /> Add{" "}
                   {section === "data-sources"
@@ -413,9 +422,38 @@ export default function Administration() {
               </Panel>
             </>
           ) : section === "data-sources" ? (
+            <>
+            <Panel
+              title="Supported integrations"
+              subtitle="Server-side configuration only. Secrets are never stored in the browser."
+            >
+              <DataTable>
+                <thead>
+                  <tr>
+                    <th>Source</th>
+                    <th>State</th>
+                    <th>Detail</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {DATA_SOURCE_CATALOGUE.map((item) => (
+                    <tr key={item.id}>
+                      <td>{item.name}</td>
+                      <td>
+                        <Badge tone={item.state === "planned" ? "amber" : "green"}>
+                          {dataSourceStateLabel(item.state)}
+                        </Badge>
+                      </td>
+                      <td>{item.detail}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </DataTable>
+            </Panel>
+            {!liveIncidentMode() && (
             <Panel
               title="Telemetry data sources"
-              subtitle="Connection tests are simulations. No endpoint is contacted."
+              subtitle="Local demonstration records only. Connection tests are not executed and no result is fabricated."
             >
               {store.sources.length === 0 ? (
                 <Empty
@@ -453,27 +491,13 @@ export default function Administration() {
                         <td>
                           <div className="row">
                             <Button
-                              disabled={testing === s.id}
                               onClick={() => {
-                                setTesting(s.id);
-                                setTimeout(() => {
-                                  store.set({
-                                    sources: store.sources.map((x) =>
-                                      x.id === s.id
-                                        ? { ...x, status: "Demo test passed" }
-                                        : x,
-                                    ),
-                                  });
-                                  setTesting("");
-                                  setNotice(
-                                    "Simulated connection successful. No endpoint was contacted.",
-                                  );
-                                }, 400);
+                                setNotice(
+                                  "Connection tests require server-side configuration. No endpoint was contacted and no result was recorded.",
+                                );
                               }}
                             >
-                              {testing === s.id
-                                ? "Testing…"
-                                : "Test connection"}
+                              Test connection
                             </Button>
                             <Button
                               disabled={s.isDefault}
@@ -510,6 +534,8 @@ export default function Administration() {
                 </DataTable>
               )}
             </Panel>
+            )}
+            </>
           ) : section === "users-and-teams" ? (
             <Panel
               title="Workspace users"
@@ -869,7 +895,16 @@ export default function Administration() {
                   label="Data source type"
                   value={type}
                   onChange={setType}
-                  options={["Prometheus", "Thanos", "OpenTelemetry"]}
+                  options={[
+                    "Prometheus",
+                    "Thanos",
+                    "Alertmanager",
+                    "Loki",
+                    "Kubernetes",
+                    "SQL Server",
+                    "Elasticsearch",
+                    "Kafka",
+                  ]}
                 />
               </label>
               <label>
