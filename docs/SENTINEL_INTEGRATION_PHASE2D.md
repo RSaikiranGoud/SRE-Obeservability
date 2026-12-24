@@ -1,6 +1,20 @@
 # Sentinel Integration Phase 2D — Stage 1 backend readiness fix
 
-Status: collector cache compaction fix approved. Controlled backend deployment to the Aurowise home lab is in progress. Keycloak deployment remains paused.
+Status: backend `0.2.2` is deployed to the Aurowise home lab and validated. Rollback was not required. Keycloak deployment remains paused pending approval. Frontend, live APIs and Phase 3 are unchanged.
+
+## Image build
+
+The Windows workstation has no Docker. The image was built on `linux-jumpbox01` (`192.168.0.12`) from checkpoint `224c709`.
+
+| Item | Value |
+| --- | --- |
+| Build host | `linux-jumpbox01`, Docker 29.9.3, linux/amd64 |
+| Source | checkpoint `224c709`, backend version `0.2.2` |
+| Registry auth | project-scoped robot `robot$sentinel+sentinel-release-push`, pull and push only; revoked after publication |
+| AD CS trust | public `AUROWISE-LAB-ROOT-CA` installed on the build host |
+| Image | `harbor.k8s.ad.aurowise.com/sentinel/sentinel:0.2.2@sha256:2c7b3a47343925f6a1a10dece9d0978c4c02c545d1a81ab243d406a93497fe0d` |
+| Pull verification | digest matched; image OS/arch `linux/amd64` |
+| Cluster at build time | `sentinel` remained revision 5 on `0.2.1@sha256:79e945865c52c19d2be07ba09e95b73bbf3662021329fb211fbb7c3a2af3689c` |
 
 ## Pre-deployment baseline
 
@@ -66,4 +80,108 @@ A controlled-clock simulation of 4,033 scans across 14 days kept every category 
 - Existing detector and RCA scenario suites remain the accuracy check for representative findings.
 - Full backend suite: `.\.venv\Scripts\python.exe -m unittest discover -s tests -q` ran 176 tests in 1228.894s and finished `OK (skipped=2)`.
 
-The approved source is version `0.2.2`. The running backend remains on `0.2.1` until the new image is built, digest-pinned and rolled out.
+The approved source is version `0.2.2`. The running backend is now the digest-pinned `0.2.2` image described below.
+
+## Controlled deployment
+
+Recorded on 24 December 2026. Cluster context `kubernetes-admin@kubernetes`. Secret values were not retrieved.
+
+### Pre-change checks
+
+| Check | Result |
+| --- | --- |
+| Context | `kubernetes-admin@kubernetes` |
+| Current revision | 5 |
+| Current image | `harbor.k8s.ad.aurowise.com/sentinel/sentinel:0.2.1@sha256:79e945865c52c19d2be07ba09e95b73bbf3662021329fb211fbb7c3a2af3689c` |
+| Pull secret | `sentinel-registry` uid `7ce33ece-3844-480d-9796-d8757d2779b4`, resourceVersion `49285386` |
+| Independent pull | Temporary pod `sentinel-pull-check` used only `sentinel-registry`, pulled `0.2.2`, printed version `0.2.2`, then was deleted |
+| Build robot | `robot$sentinel+sentinel-release-push` remained revoked; runtime pull succeeded without it |
+
+### Rollout
+
+Only the Sentinel backend container image was updated:
+
+`kubectl -n sentinel-ai-sre set image deployment/sentinel sentinel=harbor.k8s.ad.aurowise.com/sentinel/sentinel:0.2.2@sha256:2c7b3a47343925f6a1a10dece9d0978c4c02c545d1a81ab243d406a93497fe0d`
+
+`backend/deploy/deployment.yaml` was synchronised to the same digest. Recreate completed in about 16 seconds.
+
+| Item | After rollout |
+| --- | --- |
+| Deployment | `sentinel-ai-sre/sentinel`, revision 6, Recreate, 1 replica, Ready 1 |
+| Image | `harbor.k8s.ad.aurowise.com/sentinel/sentinel:0.2.2@sha256:2c7b3a47343925f6a1a10dece9d0978c4c02c545d1a81ab243d406a93497fe0d` |
+| Pod | `sentinel-5955bfd9-gq7dn` on `k8s-worker03`, Running, Ready, 0 restarts |
+| ReplicaSet | `sentinel-5955bfd9` |
+| Strategy, resources, probes | Recreate; requests 250m CPU / 512Mi; limits 1 CPU / 1536Mi; `/health` liveness and `/ready` readiness unchanged |
+| Environment and secrets | `envFrom` still `sentinel-config` and `sentinel-secrets`; pull secret still `sentinel-registry` |
+| ConfigMap | `sentinel-config` resourceVersion `49285790`; cache budget `1000000`, scan interval 300s, baseline 7 days |
+| Secrets | `sentinel-secrets` uid `c825b367-21c0-4899-b45d-0db8ab635d4e`; `sentinel-registry` uid `7ce33ece-3844-480d-9796-d8757d2779b4` |
+| NetworkPolicy | `sentinel-isolation`, `sentinel-network-inventory` |
+| Frontend | `sentinel-frontend` 2/2 Ready, image `1.3.0@sha256:c773e0403f4dae3375f69cccf18b0049d7f660fd2a6720cdef34e41adecf1773` |
+| Rollback image | revision 5, `0.2.1@sha256:79e945865c52c19d2be07ba09e95b73bbf3662021329fb211fbb7c3a2af3689c` |
+
+The seven-day baseline cold-started with the new process. The first scan completed and `/ready` returned 200 before the first post-rollout probe.
+
+## Validation
+
+Observation ran from `2026-12-24T06:34:58Z` through `2026-12-24T06:56:56Z`. Authenticated checks ran inside the pod and printed no tokens or connection strings.
+
+| Check | Result |
+| --- | --- |
+| `/health` | HTTP 200, `{"status":"alive","version":"0.2.2","mode":"read_only"}` |
+| `/ready` | HTTP 200, `{"status":"ready"}` throughout the observation window |
+| Service endpoint | `10.244.39.206:8000`; EndpointSlice ready `True` |
+| Scan errors | `error` remained `null`; `failures` remained `{}` |
+| Telemetry gaps | live engine `gap_count` remained `0` |
+| Unavailable optional categories | `pod_error`, `oom`, `pg_up`, `pg_connections`, `pg_max_connections`, `pg_deadlocks` |
+| Prometheus | in-cluster Prometheus pod `2/2` Running; collector reached `http://monitoring-kube-prometheus-prometheus.monitoring.svc:9090` |
+| CNPG | `postgresql-cluster` 3/3 healthy, primary `postgresql-cluster-2`; database TLS `true` |
+| Incident persistence | `sentinel_incidents` 2044; `sentinel_audit` rose from 127123 to 127130 across scans; incident API returned `open` and `resolved` |
+| Cache budget errors | no `cache_budget_exceeded` or `total_cache_budget_exceeded` in logs or scan status |
+| Keycloak | namespace `identity` was not created |
+
+### Scan intervals
+
+Five successful scans completed at the configured 300-second interval:
+
+| Scan | UTC | `last_scan` |
+| --- | --- | --- |
+| 1 | `2026-12-24T06:34:58Z` | 1798094098.373 |
+| 2 | `2026-12-24T06:39:58Z` | 1798094398.374 |
+| 3 | `2026-12-24T06:44:58Z` | 1798094698.376 |
+| 4 | `2026-12-24T06:49:58Z` | 1798094998.377 |
+| 5 | `2026-12-24T06:54:58Z` | 1798095298.377 |
+
+That covers four successful five-minute intervals after the baseline warm-up.
+
+### Cache sample counts
+
+The live API does not export cache occupancy. Counts were measured by running the deployed collector once in the pod with the same ConfigMap settings, after the first scan and again after the later incremental scans.
+
+| Category | Series | Samples after warm-up | Samples after later scans |
+| --- | --- | --- | --- |
+| `cpu` | 190 then 191 | 105,225 | 105,408 |
+| `memory` | 191 | 105,226 | 105,409 |
+| `disk` | 38 | 21,850 | 21,888 |
+| `network_traffic` | 130 then 131 | 71,300 | 71,424 |
+| `node_cpu` | 7 | 4,025 | 4,032 |
+| Total cache | | 377,456 | 377,995 |
+
+CPU and memory stayed near 552 samples per series, inside the mixed-resolution seven-day shape of about 577 samples per series. Both categories remained below `max_samples=250000`. The total cache remained below `SENTINEL_MAX_CACHE_SAMPLES=1000000`. Collector `failures` were empty.
+
+### Resources
+
+| Point | CPU | Memory |
+| --- | --- | --- |
+| Pre-deploy `0.2.1` | 4m | 400Mi |
+| First warm-up scan | 346m | 151Mi |
+| Idle between later scans | 4–5m | 198–232Mi |
+| Scan in progress | 99m | 232Mi |
+| Process high-water mark after observation | | 276Mi RSS |
+
+Usage stayed inside the existing 1 CPU / 1536Mi limits. Memory is lower than the previous densified `0.2.1` process.
+
+## Outcome
+
+The `0.2.2` rollout restored readiness, kept the Service endpoint Ready, completed repeated scans without cache-budget failures, and preserved CNPG persistence. Rollback was not required. The frontend, live API flags, Keycloak and Phase 3 were left unchanged.
+
+Stop here and wait for approval before Keycloak.
