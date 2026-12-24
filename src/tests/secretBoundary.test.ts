@@ -6,7 +6,7 @@ describe("browser secret boundary", () => {
     const session = {
       authenticated: true,
       authorised: true,
-      role: "SRE",
+      role: "Operator",
       source: "gateway" as const,
     };
     const fetcher = async (_path: string, init?: RequestInit) => {

@@ -17,7 +17,7 @@ import { intelligenceService } from "../services/mock";
 const authorisedSession = {
   authenticated: true,
   authorised: true,
-  role: "SRE",
+  role: "Operator",
   source: "gateway" as const,
 };
 
@@ -59,6 +59,9 @@ describe("demo and live service boundary", () => {
     ).toEqual({ allowed: false, reason: "unauthenticated" });
     expect(
       evaluateLiveAccess({ ...authorisedSession, role: "Viewer" }, true),
+    ).toEqual({ allowed: true });
+    expect(
+      evaluateLiveAccess({ ...authorisedSession, role: "Editor" }, true),
     ).toEqual({ allowed: false, reason: "unauthorised" });
   });
 

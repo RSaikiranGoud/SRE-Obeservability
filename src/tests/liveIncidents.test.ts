@@ -19,7 +19,7 @@ import { SERVICE_MODE } from "../services/boundary";
 const authorisedSession = {
   authenticated: true,
   authorised: true,
-  role: "SRE",
+  role: "Operator",
 };
 
 function jsonResponse(body: unknown, status = 200) {

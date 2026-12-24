@@ -1,9 +1,9 @@
 export const LIVE_API_ENABLED = false;
 
 export const LIVE_API_AUTHORISED_ROLES = [
-  "Administrator",
-  "SRE",
+  "Viewer",
   "Operator",
+  "Administrator",
 ] as const;
 
 export type LiveSession = {
