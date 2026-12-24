@@ -109,6 +109,69 @@ class Prometheus:
         return [Series(dict(key), sorted(points.items())) for key, points in merged.items()]
 
 
+HISTORICAL_CATEGORIES = frozenset({"cpu", "node_cpu", "memory", "disk", "network_traffic"})
+
+
+def align_timestamp(ts, step):
+    """Snap a timestamp to a step grid with half-up rounding."""
+    return math.floor(ts / step + 0.5) * step
+
+
+def _keep_nearest(buckets, aligned, ts, value):
+    previous = buckets.get(aligned)
+    if previous is None or abs(ts - aligned) < abs(previous[0] - aligned) or (abs(ts - aligned) == abs(previous[0] - aligned) and ts < previous[0]):
+        buckets[aligned] = (ts, value)
+
+
+def compact_points(points, now, cutoff, resolution, baseline_resolution, historical):
+    """Retain mixed-resolution samples: resolution for the latest 24h, baseline_resolution before that.
+
+    Recent timestamps snap to the scan resolution grid. Historical timestamps snap
+    to an epoch-aligned baseline grid so the retained set stays stable between
+    scans. The nearest observation wins; equal distance keeps the earlier
+    timestamp. Compaction is idempotent and does not invent values for empty buckets.
+    """
+    recent_start = now - 86400
+    recent, historical_buckets = {}, {}
+    for ts, value in points.items():
+        if ts < cutoff or ts > now or not math.isfinite(ts) or not math.isfinite(value):
+            continue
+        if not historical or ts >= recent_start:
+            aligned = align_timestamp(ts, resolution)
+            if cutoff <= aligned <= now and (not historical or aligned >= recent_start):
+                _keep_nearest(recent, aligned, ts, value)
+            continue
+        aligned = align_timestamp(ts, baseline_resolution)
+        if cutoff <= aligned < recent_start and aligned <= now:
+            _keep_nearest(historical_buckets, aligned, ts, value)
+    retained = {aligned: value for aligned, (_, value) in historical_buckets.items()}
+    retained.update({aligned: value for aligned, (_, value) in recent.items()})
+    return retained
+
+
+def incremental_compact(points, now, cutoff, previous_now, resolution, baseline_resolution, historical):
+    """Advance an already compacted cache without rebuilding every historical bucket."""
+    if not historical or previous_now is None:
+        return compact_points(points, now, cutoff, resolution, baseline_resolution, historical)
+    recent_start = now - 86400
+    previous_recent = previous_now - 86400
+    previous_cutoff = previous_now - (now - cutoff)
+    expired = align_timestamp(previous_cutoff, baseline_resolution)
+    while expired < cutoff:
+        points.pop(expired, None)
+        expired += baseline_resolution
+    buckets = {}
+    for ts in [ts for ts in points if previous_recent <= ts < recent_start]:
+        value = points.pop(ts)
+        aligned = align_timestamp(ts, baseline_resolution)
+        if cutoff <= aligned < recent_start:
+            _keep_nearest(buckets, aligned, ts, value)
+    for aligned, (_, value) in buckets.items():
+        if aligned not in points:
+            points[aligned] = value
+    return points
+
+
 # rate/increase account for counter resets. Aggregation retains pod and namespace identity.
 QUERIES = {
     "cpu": 'sum by (namespace,pod,container) (rate(container_cpu_usage_seconds_total{container!="",container!="POD"}[5m]))',
@@ -144,6 +207,7 @@ class Collector:
         self.client = client
         self.cache = {}
         self.last_success = {}
+        self.compacted = set()
 
     def query(self, category):
         query = QUERIES[category]
@@ -181,14 +245,19 @@ class Collector:
             if category not in QUERIES:
                 output.failures[category] = "unknown_category"
                 return
-            historical = category in {"cpu", "node_cpu", "memory", "disk", "network_traffic"}
+            historical = category in HISTORICAL_CATEGORIES
             window = self.client.settings.baseline_days * 86400 if historical else 86400 if category == "identity" else 3600
             cutoff = now - window
             start = max(cutoff, self.last_success.get(category, cutoff) - 2 * step)
+            recent_start = now - 86400
+            baseline_resolution = self.client.settings.baseline_resolution
             try:
-                if historical and category not in self.last_success and start < now - 86400:
-                    rows = await self.client.range(self.query(category), start, now - 86400 - step, self.client.settings.baseline_resolution)
-                    rows += await self.client.range(self.query(category), now - 86400, now, step)
+                if historical and start < recent_start:
+                    rows = []
+                    historical_end = recent_start - step
+                    if start <= historical_end:
+                        rows = await self.client.range(self.query(category), start, historical_end, baseline_resolution)
+                    rows += await self.client.range(self.query(category), max(start, recent_start), now, step)
                 else:
                     rows = await self.client.range(self.query(category), start, now, step)
                 current_keys = {tuple(sorted(r.labels.items())) for r in rows}
@@ -198,7 +267,11 @@ class Collector:
                     existing.setdefault(key, {}).update(row.points)
                     if not row.points:
                         output.gaps.append({"category": category, "labels": row.labels, "reason": "no_finite_samples"})
-                existing = {key: {t: v for t, v in points.items() if t >= cutoff} for key, points in existing.items()}
+                previous_now = self.last_success.get(category)
+                if historical and category in self.compacted and previous_now is not None:
+                    existing = {key: incremental_compact(points, now, cutoff, previous_now, step, baseline_resolution, historical) for key, points in existing.items()}
+                else:
+                    existing = {key: compact_points(points, now, cutoff, step, baseline_resolution, historical) for key, points in existing.items()}
                 existing = {key: points for key, points in existing.items() if points}
                 if len(existing) > self.client.settings.max_series or sum(len(p) for p in existing.values()) > self.client.settings.max_samples:
                     raise QueryError("cache_budget_exceeded")
@@ -207,6 +280,7 @@ class Collector:
                     raise QueryError("total_cache_budget_exceeded")
                 self.cache[category] = existing
                 self.last_success[category] = now
+                self.compacted.add(category)
                 output.series[category] = [Series(dict(key), sorted(points.items())) for key, points in existing.items()]
                 if not rows:
                     output.unavailable.append(category)

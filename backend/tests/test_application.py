@@ -168,14 +168,16 @@ class EngineTests(unittest.IsolatedAsyncioTestCase):
         requests = []
         def handler(req):
             start, end = float(req.url.params["start"]), float(req.url.params["end"])
+            step = float(req.url.params["step"])
             now = int(time.time() // 300 * 300)
             memory = "working_set_bytes" in req.url.params["query"]
             points = []
-            for i in reversed(range(7*288+1)):
-                t = now - i*300
-                if start <= t <= end:
-                    value = 500e6-min(i, 12)*20e6 if memory else 2 if i <= 3 else .1
-                    points.append([t, str(value)])
+            t = start
+            while t <= end + 1e-9:
+                i = int(round((now - t) / 300))
+                value = 500e6-min(i, 12)*20e6 if memory else 2 if i <= 3 else .1
+                points.append([t, str(value)])
+                t += step
             requests.append(req)
             return httpx.Response(200, json={"status": "success", "data": {"resultType": "matrix", "result": [{"metric": {"namespace": "demo", "pod": "api", "container": "api"}, "values": points}]}})
         s = Settings(prometheus_url="https://metrics.test", categories=("cpu", "memory"))
@@ -185,7 +187,7 @@ class EngineTests(unittest.IsolatedAsyncioTestCase):
         first = await engine.run()
         self.assertEqual(first["status"], "completed")
         self.assertEqual({i["anomaly"]["category"] for i in db.list()}, {"cpu_spike", "memory_growth"})
-        self.assertTrue(all(i["anomaly"]["evidence"]["baseline"]["samples"] > 1900 for i in db.list()))
+        self.assertTrue(all(500 <= i["anomaly"]["evidence"]["baseline"]["samples"] <= 700 for i in db.list()))
         self.assertTrue(all(i["diagnosis"]["remediation_recommendations"] for i in db.list()))
         await engine.run()
         self.assertEqual(len(db.list()), 2)
