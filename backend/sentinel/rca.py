@@ -2,7 +2,26 @@
 import copy
 import hashlib
 import json
+import re
 from .workload_investigation import assess_failure, WORKLOAD_CATEGORIES
+
+ABSENCE_VALUES = {
+    "not_found",
+    "unavailable",
+    "unavailable_or_unmapped",
+    "no_validated_volume_metric_mapping",
+    "no_validated_workload_latency_or_error_mapping",
+    "missing",
+    "stale",
+    "false",
+}
+UNSUPPORTED_ABSENCE_CAUSE = re.compile(
+    r"\b(?:removed|cordoned|descheduled|registration issue|disconnected|connectivity|attachment (?:is )?hindered|node loss|node down|missing or disconnected)\b",
+    re.I,
+)
+CONFIRMED_LEAK = re.compile(r"\bconfirmed (?:memory )?leak\b|\bmemory leak confirmed\b", re.I)
+RESOURCE_IDENTITY = re.compile(r"\bk8s-[\w-]+\b", re.I)
+CONTRADICTION = ("no abnormal", "consistent with normal baseline", "consistent with historical baseline", "normal baseline operations", "showing no abnormal")
 
 
 def scenario_for(anomaly):
@@ -41,6 +60,72 @@ def evidence_index(value, resource, observed_at, prefix="evidence"):
     return rows
 
 
+def cited_rows(anomaly, refs, now=0):
+    index = evidence_index(anomaly.evidence, anomaly.resource, now)
+    rows = []
+    for ref in refs:
+        rows.extend(row for row in index if row["reference"] == ref or row["reference"].startswith(str(ref) + "."))
+    return rows
+
+
+def invented_identities(anomaly, cause):
+    blob = json.dumps({"resource": anomaly.resource, "evidence": anomaly.evidence}, default=str).lower()
+    return [name for name in RESOURCE_IDENTITY.findall(str(cause)) if name.lower() not in blob]
+
+
+def absence_only(rows):
+    if not rows:
+        return True
+    for row in rows:
+        value = row.get("value")
+        ref = str(row.get("reference", ""))
+        text = str(value).lower()
+        if text in ABSENCE_VALUES or value is False:
+            continue
+        if ref.endswith(".reason") or ".unavailable" in ref or ref.endswith(".available"):
+            continue
+        if ref.endswith((".csi_driver", ".name", ".node", ".kind", ".namespace", ".uid")):
+            continue
+        return False
+    return True
+
+
+def unsupported_hypothesis(anomaly, hypothesis):
+    cause = str(hypothesis.get("cause", ""))
+    refs = hypothesis.get("evidence_refs") or []
+    if not refs or any(not str(ref).startswith("evidence.") for ref in refs):
+        return True
+    if invented_identities(anomaly, cause):
+        return True
+    if CONFIRMED_LEAK.search(cause) and anomaly.evidence.get("leak_confirmed") is not True:
+        return True
+    rows = cited_rows(anomaly, refs)
+    if UNSUPPORTED_ABSENCE_CAUSE.search(cause) and absence_only(rows):
+        return True
+    return False
+
+
+def independent_causal_support(anomaly, hypothesis):
+    refs = [str(ref) for ref in hypothesis.get("evidence_refs") or []]
+    if anomaly.category in WORKLOAD_CATEGORIES:
+        return any(token in ref for ref in refs for token in ("previous_termination", "waiting", "failure_signals", "explicit_exit", "previous_logs"))
+    if anomaly.evidence.get("leak_confirmed") is True:
+        return True
+    if any(item.get("confirmed") for item in anomaly.evidence.get("context", {}).get("findings") or []):
+        return True
+    blob = json.dumps(cited_rows(anomaly, refs), default=str).lower()
+    return "failedmount" in blob or "mountvolume" in blob
+
+
+def promotable_hypothesis(anomaly, hypothesis):
+    cause = str(hypothesis.get("cause", "")).lower()
+    if any(token in cause for token in CONTRADICTION):
+        return False
+    if unsupported_hypothesis(anomaly, hypothesis):
+        return False
+    return independent_causal_support(anomaly, hypothesis)
+
+
 def deterministic_finding(anomaly):
     context = anomaly.evidence.get("context", {})
     if anomaly.category in WORKLOAD_CATEGORIES:
@@ -58,13 +143,9 @@ def rca_report(anomaly, diagnosis, now):
     index = evidence_index(anomaly.evidence, anomaly.resource, now)
     allowed = {e["reference"] for e in index}
     supported = []
-    contradiction = ("no abnormal", "consistent with normal baseline", "consistent with historical baseline", "normal baseline operations", "showing no abnormal")
     for h in diagnosis.get("hypotheses", []):
         refs = h.get("evidence_refs", [])
-        cause = str(h.get("cause", "")).lower()
-        if any(token in cause for token in contradiction):
-            continue
-        if refs and all(ref in allowed or any(e.startswith(ref+".") for e in allowed) for ref in refs):
+        if refs and all(ref in allowed or any(e.startswith(ref+".") for e in allowed) for ref in refs) and promotable_hypothesis(anomaly, h):
             supported.append(h)
     if finding:
         status, confidence = "confirmed", min(finding.get("confidence", .9), 1)

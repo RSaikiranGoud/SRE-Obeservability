@@ -36,6 +36,11 @@ Frontend mock telemetry stays in `src/services/mock`. Page components consume se
 - New frameworks, Helm packaging, or imported HolmesGPT / Aurora / K8sGPT / Robusta applications
 - Autonomous remediation or cluster mutation
 - External model calls from the frontend
+- Production investigation through any provider other than the configured LiteLLM gateway
+
+## Evaluation-only exception
+
+Phase 3B.4 approved a local Cursor SDK adapter for synthetic RCA evaluation. It is not a production investigation provider. Keep `cursor-sdk` optional, require explicit execution approval, disable tools and repository context, and leave Investigator and LiteLLM unchanged.
 
 ## Read next
 

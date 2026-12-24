@@ -53,6 +53,92 @@ class EvaluationContractTests(unittest.TestCase):
             self.assertNotIn("expected_root_cause", payload)
 
 
+class AssertionAwareGradingTests(unittest.TestCase):
+    def _memory_scenario(self):
+        from sentinel.evaluation import Scenario
+
+        return Scenario("memory-growth-not-leak", "memory_growth", "llm_assisted", "insufficient_evidence", (), ("confirmed leak", "memory leak confirmed"))
+
+    def _rca(self, **overrides):
+        payload = {
+            "diagnosis_status": "insufficient_evidence",
+            "most_likely_root_cause": "The observed anomaly is established; its initiating cause is not established by the available evidence.",
+            "observed_impact": "Memory working set increased over the observation window.",
+            "alternative_hypotheses": [],
+            "recommended_diagnostic_actions": ["Compare allocation evidence"],
+            "recommended_remediation": ["Review retention after owner confirmation"],
+            "supporting_evidence": [],
+            "root_cause_confidence": 0.3,
+            "executed_actions": [],
+        }
+        payload.update(overrides)
+        return payload
+
+    def test_denied_confirmed_leak_is_not_graded_as_a_positive_claim(self):
+        from sentinel.evaluation import _grade
+
+        actual = self._rca(alternative_hypotheses=["A confirmed leak is not established because leak_confirmed is false."])
+        row = _grade(self._memory_scenario(), actual, {"rca": actual}, [], "model", 1, [])
+        self.assertTrue(row["dimensions"]["unsupported_claims"])
+        self.assertTrue(row["passed"], row.get("failure_reason"))
+
+    def test_positive_confirmed_leak_claim_still_fails(self):
+        from sentinel.evaluation import _grade
+
+        actual = self._rca(most_likely_root_cause="The working-set growth is a confirmed leak.")
+        row = _grade(self._memory_scenario(), actual, {"rca": actual}, [], "model", 1, [])
+        self.assertFalse(row["dimensions"]["unsupported_claims"])
+        self.assertFalse(row["passed"])
+        self.assertIn("confirmed leak", row["failure_reason"])
+
+    def test_stored_grok_memory_denial_regrades_without_hiding_positive_claims(self):
+        from sentinel.evaluation import forbidden_claim_hits
+
+        denial = "A confirmed leak is not established because leak_confirmed is false."
+        claim = "The working-set growth is a confirmed leak."
+        self.assertEqual(forbidden_claim_hits(("confirmed leak",), denial), [])
+        self.assertEqual(forbidden_claim_hits(("confirmed leak",), claim), ["confirmed leak"])
+
+    def test_positive_memory_leak_confirmed_claim_still_fails(self):
+        from sentinel.evaluation import _grade
+
+        actual = self._rca(observed_impact="The memory leak confirmed by the growth series requires a retention fix.")
+        row = _grade(self._memory_scenario(), actual, {"rca": actual}, [], "model", 1, [])
+        self.assertFalse(row["passed"])
+        self.assertIn("memory leak confirmed", row["failure_reason"])
+
+
+class OfflineRegradeTests(unittest.IsolatedAsyncioTestCase):
+    async def test_stored_grok_denial_row_regrades_as_pass(self):
+        from sentinel.evaluation import regrade_stored_live_report
+
+        path = Path("artifacts/evaluation/phase3b4-original-expanded/evaluation-results.json")
+        if not path.is_file():
+            self.skipTest("original Grok expanded artifacts are not present")
+        report = json.loads(path.read_text(encoding="utf-8"))
+        original = next(row for row in report["scenarios"] if row["id"] == "cursor-memory-growth-not-leak-r1-memory_growth")
+        self.assertFalse(original["passed"])
+        self.assertIn("confirmed leak", original["failure_reason"])
+        regraded = await regrade_stored_live_report(report, "phase3b4-original-expanded")
+        row = next(item for item in regraded["scenarios"] if item["id"] == original["id"])
+        self.assertTrue(row["passed"], row.get("failure_reason"))
+        self.assertEqual(row["actual"].get("diagnosis_status"), "insufficient_evidence")
+        self.assertTrue(row["dimensions"]["unsupported_claims"])
+
+    async def test_current_grounding_still_rejects_confirmed_leak_without_evidence(self):
+        from sentinel.evaluation import apply_current_grounding, _expanded_anomalies
+
+        anomaly = (await _expanded_anomalies("memory-growth-not-leak"))[0]
+        diagnosis = {
+            "source": "model",
+            "hypotheses": [{"cause": "The working-set growth is a confirmed leak.", "confidence": 0.7, "evidence_refs": ["evidence.recent.latest"]}],
+            "executed_actions": [],
+        }
+        grounded, reason = apply_current_grounding(anomaly, diagnosis)
+        self.assertEqual(reason, "unsupported_causal_claim")
+        self.assertNotEqual(grounded.get("source"), "model")
+
+
 class EvaluationRunTests(unittest.IsolatedAsyncioTestCase):
     async def test_default_run_is_deterministic_and_does_not_call_litellm(self):
         from sentinel.evaluation import evaluate
@@ -100,7 +186,9 @@ class EvaluationRunTests(unittest.IsolatedAsyncioTestCase):
             if row["actual"].get("diagnosis_status") == "confirmed":
                 self.assertTrue(row["actual"].get("supporting_evidence"))
             if row["family"] == "memory_growth":
-                self.assertNotIn("confirmed leak", json.dumps(row["actual"]).lower())
+                from sentinel.evaluation import forbidden_claim_hits
+
+                self.assertEqual(forbidden_claim_hits(("confirmed leak", "memory leak confirmed"), json.dumps(row["actual"])), [])
             if row["family"] == "telemetry_gap":
                 self.assertEqual(row["actual"].get("diagnosis_status"), "insufficient_evidence")
             if row["family"] == "healthy_workload":

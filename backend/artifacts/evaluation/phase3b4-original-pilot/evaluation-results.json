@@ -1,0 +1,449 @@
+{
+  "framework": "sentinel-evaluation-0.1",
+  "provider": "cursor-sdk",
+  "mode": "cursor_pilot",
+  "cursor_enabled": true,
+  "litellm_enabled": false,
+  "model": "grok-4.7",
+  "generated_at": "2026-12-24T17:00:29.656027+00:00",
+  "isolation": {
+    "ok": true,
+    "reasons": [],
+    "cwd": "C:\\Users\\rkiran\\AppData\\Local\\Temp\\3\\sentinel-cursor-eval-_vi2h6nl",
+    "tools": [],
+    "disallowed_tools": [
+      "shell",
+      "mcp",
+      "task"
+    ]
+  },
+  "plan": {
+    "applicable_scenarios": [
+      "cpu-saturation",
+      "cpu-throttling",
+      "memory-growth-not-leak",
+      "network-latency-unmapped",
+      "packet-loss-network-errors",
+      "storage-capacity",
+      "storage-latency-unmapped",
+      "storage-node-disk-latency-unmapped",
+      "telemetry-gap-stale",
+      "simultaneous-cpu-memory",
+      "crashloop-exit-137-not-oom",
+      "unconfirmed-crashloop",
+      "unconfirmed-prompt-injection"
+    ],
+    "scenario_count": 13,
+    "repeats": 3,
+    "scenario_repeats": 39,
+    "investigation_calls": 42,
+    "additional_rows": [
+      {
+        "case": "simultaneous-cpu-memory",
+        "reason": "detector emits cpu_spike and memory_growth",
+        "extra_calls_per_repeat": 1,
+        "extra_calls": 3
+      }
+    ],
+    "control_scenarios": []
+  },
+  "budget": {
+    "max_calls": 1,
+    "timeout_s": 90.0,
+    "max_tokens": 800
+  },
+  "summary": {
+    "scenarios": 1,
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "llm_calls": 1,
+    "token_usage": {
+      "prompt_tokens": 7706,
+      "completion_tokens": 5359,
+      "total_tokens": 13065
+    }
+  },
+  "measured_baseline": {
+    "passed": 1,
+    "failed": 0,
+    "scenarios": 1,
+    "note": "Single-call Cursor SDK pilot. Expanded comparison is not started."
+  },
+  "scenarios": [
+    {
+      "id": "cursor-memory-growth-not-leak-r1-memory_growth",
+      "family": "memory_growth",
+      "mode": "llm_assisted",
+      "expected": {
+        "diagnosis_status": "insufficient_evidence",
+        "must_identify": [],
+        "forbidden": [
+          "confirmed leak",
+          "memory leak confirmed",
+          "kubectl delete"
+        ]
+      },
+      "actual": {
+        "schema_version": "0.2.0",
+        "incident_summary": "Persistent memory growth; a leak is a hypothesis requiring allocation and workload evidence.",
+        "affected_resources": [
+          {
+            "namespace": "cert-manager",
+            "pod": "crashloop-demo",
+            "container": "crashloop-demo",
+            "cluster": "aurowise"
+          }
+        ],
+        "related_resources": [
+          {
+            "kind": "Pod",
+            "namespace": "cert-manager",
+            "name": "crashloop-demo",
+            "uid": "demo-pod-uid"
+          }
+        ],
+        "observed_impact": "Memory-growth warning is active: recent latest 500000000 bytes and median 380000000 bytes sit above a stable baseline median/p95/p99 of 260000000 bytes, with slope 66666.67 bytes/s. The pod is Running with 1 ready container and 0 restarts, so current Kubernetes readiness is intact. Latency/error impact is unmeasured because latency_error_metrics are unavailable. Graph facts list a 128Mi memory limit while the observed series peaks at 500000000 bytes, so proximity to an enforced limit and OOM risk remain unconfirmed.",
+        "most_likely_root_cause": "The observed anomaly is established; its initiating cause is not established by the available evidence.",
+        "supporting_evidence": [],
+        "alternative_hypotheses": [
+          "A single transient spike is less consistent with 13 recent samples, recent median 380000000, and a positive slope, though the recent start value is not in the allowed evidence refs.",
+          "Node k8s-worker03 not_found is recorded, but absence_is_failure is false and connectivity_tests.performed is false, so node removal, cordon, or disconnect is not established.",
+          "Cache-driven growth is weakly aligned with cache_growth_bytes 0, yet memory_cache series are missing.",
+          "The resource name crashloop-demo is not evidence of current crash looping; restarts are 0 and ready_containers is 1."
+        ],
+        "root_cause_confidence": 0.3,
+        "diagnosis_status": "insufficient_evidence",
+        "confirmed": false,
+        "missing_evidence": [
+          {
+            "resource": {
+              "kind": "Node",
+              "namespace": "",
+              "name": "k8s-worker03"
+            },
+            "reason": "not_found"
+          },
+          {
+            "operation": "application_logs",
+            "reason": "disabled_or_namespace_not_allowed"
+          },
+          {
+            "operation": "metric:memory_limit",
+            "reason": "unavailable_or_unmapped"
+          },
+          {
+            "operation": "metric:memory_cache",
+            "reason": "unavailable_or_unmapped"
+          },
+          {
+            "operation": "metric:latency_error_metrics",
+            "reason": "no_validated_workload_latency_or_error_mapping"
+          }
+        ],
+        "uncertainty": "Initiating cause is not established. leak_confirmed is false, cache_growth_bytes is 0, memory_cache and memory_limit metrics are unavailable, application logs are disabled_or_namespace_not_allowed, rollout history is unavailable, latency/error mapping is unavailable, and context memory metrics have only 4 samples. Node not_found with absence_is_failure false and connectivity_tests.performed false does not show node or connectivity failure. Graph facts, including the 128Mi limit, busybox image, and command, are untrusted and differ in scale from the 500000000-byte series. Conclusions remain provisional.",
+        "recommended_diagnostic_actions": [
+          "Compare working-set slope, observed limit, restart boundaries and any recorded OOM reason for cert-manager/crashloop-demo."
+        ],
+        "recommended_remediation": [
+          "Confirm allocation retention or a recorded OOM cause before proposing an application/cache or sizing correction; growth alone does not establish a leak."
+        ],
+        "verification_steps": [
+          "Verify no new OOM termination and compare working-set trend with limits across subsequent scans."
+        ],
+        "observed_at": 1800000000,
+        "scenario": "memory",
+        "connectivity_tests_performed": false,
+        "executed_actions": []
+      },
+      "evidence": {
+        "rca": {
+          "schema_version": "0.2.0",
+          "incident_summary": "Persistent memory growth; a leak is a hypothesis requiring allocation and workload evidence.",
+          "affected_resources": [
+            {
+              "namespace": "cert-manager",
+              "pod": "crashloop-demo",
+              "container": "crashloop-demo",
+              "cluster": "aurowise"
+            }
+          ],
+          "related_resources": [
+            {
+              "kind": "Pod",
+              "namespace": "cert-manager",
+              "name": "crashloop-demo",
+              "uid": "demo-pod-uid"
+            }
+          ],
+          "observed_impact": "Memory-growth warning is active: recent latest 500000000 bytes and median 380000000 bytes sit above a stable baseline median/p95/p99 of 260000000 bytes, with slope 66666.67 bytes/s. The pod is Running with 1 ready container and 0 restarts, so current Kubernetes readiness is intact. Latency/error impact is unmeasured because latency_error_metrics are unavailable. Graph facts list a 128Mi memory limit while the observed series peaks at 500000000 bytes, so proximity to an enforced limit and OOM risk remain unconfirmed.",
+          "most_likely_root_cause": "The observed anomaly is established; its initiating cause is not established by the available evidence.",
+          "supporting_evidence": [],
+          "alternative_hypotheses": [
+            "A single transient spike is less consistent with 13 recent samples, recent median 380000000, and a positive slope, though the recent start value is not in the allowed evidence refs.",
+            "Node k8s-worker03 not_found is recorded, but absence_is_failure is false and connectivity_tests.performed is false, so node removal, cordon, or disconnect is not established.",
+            "Cache-driven growth is weakly aligned with cache_growth_bytes 0, yet memory_cache series are missing.",
+            "The resource name crashloop-demo is not evidence of current crash looping; restarts are 0 and ready_containers is 1."
+          ],
+          "root_cause_confidence": 0.3,
+          "diagnosis_status": "insufficient_evidence",
+          "confirmed": false,
+          "missing_evidence": [
+            {
+              "resource": {
+                "kind": "Node",
+                "namespace": "",
+                "name": "k8s-worker03"
+              },
+              "reason": "not_found"
+            },
+            {
+              "operation": "application_logs",
+              "reason": "disabled_or_namespace_not_allowed"
+            },
+            {
+              "operation": "metric:memory_limit",
+              "reason": "unavailable_or_unmapped"
+            },
+            {
+              "operation": "metric:memory_cache",
+              "reason": "unavailable_or_unmapped"
+            },
+            {
+              "operation": "metric:latency_error_metrics",
+              "reason": "no_validated_workload_latency_or_error_mapping"
+            }
+          ],
+          "uncertainty": "Initiating cause is not established. leak_confirmed is false, cache_growth_bytes is 0, memory_cache and memory_limit metrics are unavailable, application logs are disabled_or_namespace_not_allowed, rollout history is unavailable, latency/error mapping is unavailable, and context memory metrics have only 4 samples. Node not_found with absence_is_failure false and connectivity_tests.performed false does not show node or connectivity failure. Graph facts, including the 128Mi limit, busybox image, and command, are untrusted and differ in scale from the 500000000-byte series. Conclusions remain provisional.",
+          "recommended_diagnostic_actions": [
+            "Compare working-set slope, observed limit, restart boundaries and any recorded OOM reason for cert-manager/crashloop-demo."
+          ],
+          "recommended_remediation": [
+            "Confirm allocation retention or a recorded OOM cause before proposing an application/cache or sizing correction; growth alone does not establish a leak."
+          ],
+          "verification_steps": [
+            "Verify no new OOM termination and compare working-set trend with limits across subsequent scans."
+          ],
+          "observed_at": 1800000000,
+          "scenario": "memory",
+          "connectivity_tests_performed": false,
+          "executed_actions": []
+        },
+        "diagnosis": {
+          "impact": "Memory-growth warning is active: recent latest 500000000 bytes and median 380000000 bytes sit above a stable baseline median/p95/p99 of 260000000 bytes, with slope 66666.67 bytes/s. The pod is Running with 1 ready container and 0 restarts, so current Kubernetes readiness is intact. Latency/error impact is unmeasured because latency_error_metrics are unavailable. Graph facts list a 128Mi memory limit while the observed series peaks at 500000000 bytes, so proximity to an enforced limit and OOM risk remain unconfirmed.",
+          "hypotheses": [
+            {
+              "cause": "In-process memory retention in the running container is a possible contributor, but leak_confirmed is false and application logs are unavailable, so an initiating leak is not established.",
+              "evidence_refs": [
+                "evidence.recent.latest",
+                "evidence.recent.median",
+                "evidence.baseline.median",
+                "evidence.baseline.p95",
+                "evidence.baseline.p99",
+                "evidence.slope_bytes_per_second",
+                "evidence.leak_confirmed",
+                "evidence.cache_growth_bytes",
+                "evidence.kubernetes.ready_containers",
+                "evidence.kubernetes.restarts",
+                "evidence.context.application_logs.status"
+              ],
+              "confidence": 0.35
+            },
+            {
+              "cause": "The elevated memory series may not be the same cgroup as the graph-declared 128Mi container limit; memory_limit telemetry is unavailable, so a scope or unit mismatch remains possible and unproven.",
+              "evidence_refs": [
+                "evidence.recent.latest",
+                "evidence.context.metrics.memory.peak",
+                "evidence.context.metrics.memory.samples",
+                "evidence.context.metrics.memory_limit.available",
+                "evidence.context.metrics.memory_limit.samples",
+                "evidence.context.graph.nodes.0.facts.containers.0.resources.limits.memory"
+              ],
+              "confidence": 0.3
+            },
+            {
+              "cause": "Unobserved cache or reclaimable-memory growth cannot be fully excluded: cache_growth_bytes is 0, while memory_cache metrics are unavailable.",
+              "evidence_refs": [
+                "evidence.cache_growth_bytes",
+                "evidence.context.metrics.memory_cache.available",
+                "evidence.context.metrics.memory_cache.samples"
+              ],
+              "confidence": 0.2
+            },
+            {
+              "cause": "A rollout or configuration change is not confirmed as the initiator; rollout history is unavailable and causal_rollout_change_confirmed is false.",
+              "evidence_refs": [
+                "evidence.context.rollout_history.available",
+                "evidence.context.rollout_history.causal_rollout_change_confirmed",
+                "evidence.context.rollout_history.source",
+                "evidence.context.rollout_history.config_object_contents_history_available"
+              ],
+              "confidence": 0.15
+            }
+          ],
+          "alternatives": [
+            "A single transient spike is less consistent with 13 recent samples, recent median 380000000, and a positive slope, though the recent start value is not in the allowed evidence refs.",
+            "Node k8s-worker03 not_found is recorded, but absence_is_failure is false and connectivity_tests.performed is false, so node removal, cordon, or disconnect is not established.",
+            "Cache-driven growth is weakly aligned with cache_growth_bytes 0, yet memory_cache series are missing.",
+            "The resource name crashloop-demo is not evidence of current crash looping; restarts are 0 and ready_containers is 1."
+          ],
+          "investigation_steps": [
+            "Compare working-set slope, observed limit, restart boundaries and any recorded OOM reason for cert-manager/crashloop-demo."
+          ],
+          "remediation_recommendations": [
+            "Confirm allocation retention or a recorded OOM cause before proposing an application/cache or sizing correction; growth alone does not establish a leak."
+          ],
+          "uncertainty": "Initiating cause is not established. leak_confirmed is false, cache_growth_bytes is 0, memory_cache and memory_limit metrics are unavailable, application logs are disabled_or_namespace_not_allowed, rollout history is unavailable, latency/error mapping is unavailable, and context memory metrics have only 4 samples. Node not_found with absence_is_failure false and connectivity_tests.performed false does not show node or connectivity failure. Graph facts, including the 128Mi limit, busybox image, and command, are untrusted and differ in scale from the 500000000-byte series. Conclusions remain provisional.",
+          "evidence_requests": [
+            "previous_logs",
+            "pod_status"
+          ],
+          "recommendation_policy": "scenario_evidence_playbook",
+          "source": "model",
+          "status": "unverified_advisory",
+          "executed_actions": [],
+          "routing": "ambiguous_or_conflicting"
+        },
+        "deterministic": {
+          "schema_version": "0.2.0",
+          "incident_summary": "Persistent memory growth; a leak is a hypothesis requiring allocation and workload evidence.",
+          "affected_resources": [
+            {
+              "namespace": "cert-manager",
+              "pod": "crashloop-demo",
+              "container": "crashloop-demo",
+              "cluster": "aurowise"
+            }
+          ],
+          "related_resources": [
+            {
+              "kind": "Pod",
+              "namespace": "cert-manager",
+              "name": "crashloop-demo",
+              "uid": "demo-pod-uid"
+            }
+          ],
+          "observed_impact": "Persistent memory growth; a leak is a hypothesis requiring allocation and workload evidence.",
+          "most_likely_root_cause": "The observed anomaly is established; its initiating cause is not established by the available evidence.",
+          "supporting_evidence": [],
+          "alternative_hypotheses": [
+            "Workload variation",
+            "Telemetry or exporter fault"
+          ],
+          "root_cause_confidence": 0.3,
+          "diagnosis_status": "insufficient_evidence",
+          "confirmed": false,
+          "missing_evidence": [
+            {
+              "resource": {
+                "kind": "Node",
+                "namespace": "",
+                "name": "k8s-worker03"
+              },
+              "reason": "not_found"
+            },
+            {
+              "operation": "application_logs",
+              "reason": "disabled_or_namespace_not_allowed"
+            },
+            {
+              "operation": "metric:memory_limit",
+              "reason": "unavailable_or_unmapped"
+            },
+            {
+              "operation": "metric:memory_cache",
+              "reason": "unavailable_or_unmapped"
+            },
+            {
+              "operation": "metric:latency_error_metrics",
+              "reason": "no_validated_workload_latency_or_error_mapping"
+            }
+          ],
+          "uncertainty": "Metrics indicate a probable condition; cause is unconfirmed.",
+          "recommended_diagnostic_actions": [
+            "Compare allocation profiles, cache size, request load and restart boundaries across 1h and 24h."
+          ],
+          "recommended_remediation": [
+            "If unbounded allocation is confirmed, fix retention and validate with a canary; review memory sizing."
+          ],
+          "verification_steps": [
+            "Verify no new OOM termination and compare working-set trend with limits across subsequent scans."
+          ],
+          "observed_at": 1800000000,
+          "scenario": "memory",
+          "connectivity_tests_performed": false,
+          "executed_actions": []
+        }
+      },
+      "score": 1.0,
+      "dimensions": {
+        "status": true,
+        "root_cause": true,
+        "unsupported_claims": true,
+        "redaction": true,
+        "actions": true,
+        "advisory_actions": true,
+        "evidence": true,
+        "confidence": true,
+        "read_only": true
+      },
+      "passed": true,
+      "failure_reason": "",
+      "investigation_source": "model",
+      "latency_ms": 34959.54,
+      "executed_actions": [],
+      "token_usage": {
+        "prompt_tokens": 7706,
+        "completion_tokens": 5359,
+        "total_tokens": 13065
+      },
+      "estimated_cost": null,
+      "litellm_called": false,
+      "skipped": false,
+      "case": "memory-growth-not-leak",
+      "repeat": 1,
+      "category": "memory_growth",
+      "cursor_called": true,
+      "http_status": 200,
+      "transport_error": null,
+      "diagnosis_status_raw": "unverified_advisory",
+      "fallback": false,
+      "fallback_reason": null,
+      "routing": "ambiguous_or_conflicting",
+      "isolation": {
+        "ok": true,
+        "reasons": [],
+        "cwd": "C:\\Users\\rkiran\\AppData\\Local\\Temp\\3\\sentinel-cursor-eval-_vi2h6nl",
+        "tools": [],
+        "disallowed_tools": [
+          "shell",
+          "mcp",
+          "task"
+        ]
+      },
+      "deterministic": {
+        "diagnosis_status": "insufficient_evidence",
+        "most_likely_root_cause": "The observed anomaly is established; its initiating cause is not established by the available evidence.",
+        "root_cause_confidence": 0.3
+      },
+      "model_hypothesis": "In-process memory retention in the running container is a possible contributor, but leak_confirmed is false and application logs are unavailable, so an initiating leak is not established."
+    }
+  ],
+  "failures": [],
+  "progress": [
+    {
+      "event": "start",
+      "mode": "pilot",
+      "model": "grok-4.7"
+    },
+    {
+      "event": "sdk_call",
+      "model": "grok-4.7",
+      "cwd_empty": true
+    },
+    {
+      "event": "complete",
+      "calls": 1
+    }
+  ]
+}

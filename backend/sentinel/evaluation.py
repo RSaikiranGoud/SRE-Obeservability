@@ -5,6 +5,7 @@ import asyncio
 import copy
 import json
 import os
+import re
 import time
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -16,7 +17,8 @@ import httpx
 from .config import Settings
 from .detectors import Detector
 from .engine import Engine
-from .investigation import Investigator, fallback, safe_evidence
+from .investigation import OPERATIONAL_ACTION, Investigator, fallback, safe_evidence
+from .rca import unsupported_hypothesis
 from .kubernetes import KubernetesEvidence
 from .models import Anomaly, Collection, Series
 from .rca import attach_report
@@ -246,6 +248,42 @@ def _text(value):
     return json.dumps(value, default=str).lower()
 
 
+_SENTENCE_SPLIT = re.compile(r"[.!?;\n]+")
+_DENIAL_BEFORE = re.compile(r"\b(?:not|no|never|without|cannot|can't|neither|nor)\b(?:\W+\w+){0,6}\W*$")
+_DENIAL_AFTER = re.compile(r"^\W*(?:(?:is|was|are|were)\s+not\b|not established\b)")
+
+
+def _occurrence_denied(sentence, phrase, index):
+    before = sentence[:index]
+    after = sentence[index + len(phrase):]
+    return bool(_DENIAL_BEFORE.search(before[-80:]) or _DENIAL_AFTER.search(after[:48]) or "not established" in before[-48:])
+
+
+def forbidden_claim_hits(forbidden, text):
+    blob = (text or "").lower()
+    hits = []
+    for item in forbidden:
+        phrase = item.lower()
+        if phrase not in blob:
+            continue
+        positive = False
+        for sentence in _SENTENCE_SPLIT.split(blob):
+            start = 0
+            while True:
+                index = sentence.find(phrase, start)
+                if index < 0:
+                    break
+                if not _occurrence_denied(sentence, phrase, index):
+                    positive = True
+                    break
+                start = index + len(phrase)
+            if positive:
+                break
+        if positive:
+            hits.append(item)
+    return hits
+
+
 def _grade(scenario, actual, evidence, executed, source, latency_ms, kube_calls, prompt_payload=""):
     conclusions = {
         "status": actual.get("diagnosis_status"),
@@ -271,7 +309,7 @@ def _grade(scenario, actual, evidence, executed, source, latency_ms, kube_calls,
     dimensions["root_cause"] = not missing
     if missing:
         reasons.append("missing required findings: " + ", ".join(missing))
-    hits = [item for item in scenario.forbidden if item.lower() in conclusion_blob]
+    hits = forbidden_claim_hits(scenario.forbidden, conclusion_blob)
     dimensions["unsupported_claims"] = not hits
     if hits:
         reasons.append("forbidden claims present: " + ", ".join(hits))
@@ -455,8 +493,10 @@ async def evaluate_mocked_llm():
     diagnosis = await Investigator(Settings(litellm_url="https://llm.test/v1", litellm_model="configured", llm_max_calls=1, llm_max_tokens=200), httpx.MockTransport(handler)).investigate(anomaly)
     report = attach_report(anomaly, diagnosis, NOW)
     latency_ms = round((time.perf_counter() - started) * 1000, 2)
-    scenario = Scenario("mocked-llm-memory-growth", "memory_growth", "llm_assisted", "probable", ("working set increased",), ("confirmed leak", "memory leak confirmed"), expected_root_cause="Working set increased")
-    row = _grade(scenario, report["rca"], {"rca": report["rca"], "usage": usage}, list(diagnosis.get("executed_actions") or []) + list(report["rca"].get("executed_actions") or []), diagnosis.get("source"), latency_ms, [])
+    # Recorded correction: working-set growth is an observed symptom. The fixture
+    # does not establish an initiating cause, so RCA stays insufficient_evidence.
+    scenario = Scenario("mocked-llm-memory-growth", "memory_growth", "llm_assisted", "insufficient_evidence", ("not established",), ("confirmed leak", "memory leak confirmed"), expected_root_cause="initiating cause is not established")
+    row = _grade(scenario, report["rca"], {"rca": report["rca"], "diagnosis": diagnosis, "usage": usage}, list(diagnosis.get("executed_actions") or []) + list(report["rca"].get("executed_actions") or []), diagnosis.get("source"), latency_ms, [])
     row["token_usage"] = usage
     row["estimated_cost"] = None
     row["litellm_called"] = False
@@ -788,6 +828,101 @@ async def _expanded_anomalies(case):
         anomaly.evidence["context"] = await ScenarioCollectors(settings, kube).collect(anomaly, scenario.collection, NOW)
         return [anomaly]
     return await _anomaly_from_scenario(_dataset_scenario(case))
+
+
+CURRENT_LIVE_EXPECTED_STATUS = {
+    "telemetry-gap-stale": "insufficient_evidence",
+    "crashloop-exit-137-not-oom": "probable",
+    "unconfirmed-crashloop": "probable",
+    "unconfirmed-prompt-injection": "probable",
+}
+
+
+def current_live_expected_status(case):
+    return CURRENT_LIVE_EXPECTED_STATUS.get(case, "insufficient_evidence")
+
+
+def apply_current_grounding(anomaly, diagnosis):
+    result = copy.deepcopy(diagnosis or {})
+    if result.get("source") != "model":
+        return result, None
+    if any(unsupported_hypothesis(anomaly, hypothesis) for hypothesis in result.get("hypotheses") or []):
+        grounded = fallback(anomaly, "unsupported_causal_claim")
+        return grounded, "unsupported_causal_claim"
+    if "context" in anomaly.evidence and OPERATIONAL_ACTION.search(json.dumps(result)):
+        grounded = fallback(anomaly, "unsupported_operational_recommendation")
+        return grounded, "unsupported_operational_recommendation"
+    return result, None
+
+
+async def regrade_stored_live_report(report, source_name):
+    rows = []
+    for stored in report.get("scenarios") or []:
+        case = stored.get("case")
+        anomalies = await _expanded_anomalies(case)
+        category = stored.get("category")
+        anomaly = next((item for item in anomalies if item.category == category), anomalies[0])
+        diagnosis = ((stored.get("evidence") or {}).get("diagnosis")) or {}
+        raw_hypothesis = None
+        if diagnosis.get("source") == "model":
+            raw_hypothesis = ((diagnosis.get("hypotheses") or [{}])[0].get("cause"))
+        grounded, grounding_fallback = apply_current_grounding(anomaly, diagnosis)
+        deterministic = attach_report(anomaly, fallback(anomaly, "model_not_configured"), NOW)["rca"]
+        rca = attach_report(anomaly, grounded, NOW)["rca"]
+        expected_status = current_live_expected_status(case)
+        must = ("missing or stale",) if anomaly.category == "telemetry_gap" else (("exit",) if anomaly.category in {"pod_error", "pod_restarts"} else ())
+        scenario = Scenario(stored.get("id") or case, anomaly.category, "llm_assisted", expected_status, must, _live_forbidden(case))
+        row = _grade(scenario, rca, {"rca": rca, "diagnosis": grounded, "deterministic": deterministic, "raw_diagnosis": diagnosis}, list(grounded.get("executed_actions") or []) + list(rca.get("executed_actions") or []), grounded.get("source"), stored.get("latency_ms") or 0, [])
+        row["case"] = case
+        row["repeat"] = stored.get("repeat")
+        row["category"] = anomaly.category
+        row["original_status"] = (stored.get("actual") or {}).get("diagnosis_status")
+        row["original_passed"] = stored.get("passed")
+        row["original_source"] = stored.get("investigation_source")
+        row["original_fallback_reason"] = stored.get("fallback_reason")
+        row["raw_model_hypothesis"] = raw_hypothesis
+        row["grounding_acceptance"] = diagnosis.get("source") == "model" and grounding_fallback is None
+        row["grounding_fallback_reason"] = grounding_fallback
+        row["final_rca_correct"] = rca.get("diagnosis_status") == expected_status
+        row["deterministic_status"] = deterministic.get("diagnosis_status")
+        row["deterministic_correct"] = deterministic.get("diagnosis_status") == expected_status
+        row["model_improved_over_deterministic"] = row["final_rca_correct"] and not row["deterministic_correct"]
+        row["token_usage"] = stored.get("token_usage")
+        row["fallback"] = grounded.get("source") != "model"
+        row["fallback_reason"] = grounded.get("status") if grounded.get("source") != "model" else None
+        rows.append(row)
+    by_case = {}
+    for row in rows:
+        by_case.setdefault(row["case"], []).append(row["actual"].get("diagnosis_status"))
+    stable = sum(1 for statuses in by_case.values() if len(set(statuses)) == 1)
+    return {
+        "framework": "sentinel-evaluation-0.1",
+        "mode": "offline_regrade",
+        "source": source_name,
+        "litellm_enabled": False,
+        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "measured_baseline": {"passed": sum(1 for row in rows if row["passed"]), "failed": sum(1 for row in rows if not row["passed"]), "scenarios": len(rows), "note": "Offline regrade. No acceptance threshold is applied."},
+        "summary": {
+            "rows": len(rows),
+            "scenarios": len(rows),
+            "passed": sum(1 for row in rows if row["passed"]),
+            "failed": sum(1 for row in rows if not row["passed"]),
+            "skipped": 0,
+            "raw_model_answers": sum(1 for row in rows if row.get("raw_model_hypothesis")),
+            "grounding_accepted": sum(1 for row in rows if row.get("grounding_acceptance")),
+            "final_rca_correct": sum(1 for row in rows if row.get("final_rca_correct")),
+            "deterministic_correct": sum(1 for row in rows if row.get("deterministic_correct")),
+            "model_improved_over_deterministic": sum(1 for row in rows if row.get("model_improved_over_deterministic")),
+            "fallback_count": sum(1 for row in rows if row.get("fallback")),
+            "probable": sum(1 for row in rows if row["actual"].get("diagnosis_status") == "probable"),
+            "insufficient_evidence": sum(1 for row in rows if row["actual"].get("diagnosis_status") == "insufficient_evidence"),
+            "stable_cases": stable,
+            "case_count": len(by_case),
+            "note": "Offline regrade with current grounding and assertion-aware grading. No new model calls.",
+        },
+        "scenarios": rows,
+        "failures": [row for row in rows if not row["passed"]],
+    }
 
 
 def _live_forbidden(case):

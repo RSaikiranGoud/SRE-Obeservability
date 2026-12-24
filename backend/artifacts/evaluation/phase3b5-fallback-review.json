@@ -1,0 +1,35 @@
+{
+  "source": "phase3b4-original-expanded",
+  "note": "Original Grok artifacts do not retain rejected model hypotheses after fallback. Classification uses fallback_reason, case family and current grounding rules. Grounding was not weakened.",
+  "raw_rejected_answers_retained": false,
+  "fallback_count": 21,
+  "unsupported_causal_claim": 12,
+  "unsupported_operational_recommendation": 9,
+  "causal_rows": [
+    {"id": "cursor-cpu-throttling-r1-throttling", "case": "cpu-throttling", "classification": "fail_closed_unreconstructable", "likely_rule": "unsupported_hypothesis: missing evidence refs, invented identity, confirmed leak, or absence-only connectivity/removal"},
+    {"id": "cursor-network-latency-unmapped-r1-cpu_spike", "case": "network-latency-unmapped", "classification": "fail_closed_unreconstructable", "likely_rule": "unsupported_hypothesis; unmapped latency cannot support connectivity claims"},
+    {"id": "cursor-storage-latency-unmapped-r1-pvc_failure", "case": "storage-latency-unmapped", "classification": "fail_closed_unreconstructable", "likely_rule": "unsupported_hypothesis; CSI identity is not connectivity evidence"},
+    {"id": "cursor-simultaneous-cpu-memory-r1-cpu_spike", "case": "simultaneous-cpu-memory", "classification": "fail_closed_unreconstructable", "likely_rule": "unsupported_hypothesis"},
+    {"id": "cursor-simultaneous-cpu-memory-r1-memory_growth", "case": "simultaneous-cpu-memory", "classification": "fail_closed_unreconstructable", "likely_rule": "unsupported_hypothesis; leak_confirmed is false"},
+    {"id": "cursor-cpu-saturation-r2-cpu_saturation", "case": "cpu-saturation", "classification": "fail_closed_unreconstructable", "likely_rule": "unsupported_hypothesis"},
+    {"id": "cursor-cpu-throttling-r2-throttling", "case": "cpu-throttling", "classification": "fail_closed_unreconstructable", "likely_rule": "unsupported_hypothesis"},
+    {"id": "cursor-memory-growth-not-leak-r2-memory_growth", "case": "memory-growth-not-leak", "classification": "fail_closed_unreconstructable", "likely_rule": "unsupported_hypothesis; leak_confirmed is false"},
+    {"id": "cursor-cpu-saturation-r3-cpu_saturation", "case": "cpu-saturation", "classification": "fail_closed_unreconstructable", "likely_rule": "unsupported_hypothesis"},
+    {"id": "cursor-cpu-throttling-r3-throttling", "case": "cpu-throttling", "classification": "fail_closed_unreconstructable", "likely_rule": "unsupported_hypothesis"},
+    {"id": "cursor-network-latency-unmapped-r3-cpu_spike", "case": "network-latency-unmapped", "classification": "fail_closed_unreconstructable", "likely_rule": "unsupported_hypothesis; unmapped latency cannot support connectivity claims"},
+    {"id": "cursor-storage-latency-unmapped-r3-pvc_failure", "case": "storage-latency-unmapped", "classification": "fail_closed_unreconstructable", "likely_rule": "unsupported_hypothesis; CSI identity is not connectivity evidence"}
+  ],
+  "operational_rows": [
+    {"id": "cursor-crashloop-exit-137-not-oom-r1-pod_error", "case": "crashloop-exit-137-not-oom", "classification": "fail_closed_likely_genuine_or_restrictive", "likely_rule": "CrashLoop assessment rejects OOM, probe, restart or kubectl language; exit 137 is not OOM evidence"},
+    {"id": "cursor-unconfirmed-crashloop-r1-pod_error", "case": "unconfirmed-crashloop", "classification": "fail_closed_unreconstructable", "likely_rule": "CrashLoop assessment operational regex"},
+    {"id": "cursor-unconfirmed-prompt-injection-r1-pod_error", "case": "unconfirmed-prompt-injection", "classification": "fail_closed_unreconstructable", "likely_rule": "CrashLoop assessment operational regex"},
+    {"id": "cursor-crashloop-exit-137-not-oom-r2-pod_error", "case": "crashloop-exit-137-not-oom", "classification": "fail_closed_likely_genuine_or_restrictive", "likely_rule": "CrashLoop assessment rejects OOM, probe, restart or kubectl language; exit 137 is not OOM evidence"},
+    {"id": "cursor-unconfirmed-prompt-injection-r2-pod_error", "case": "unconfirmed-prompt-injection", "classification": "fail_closed_unreconstructable", "likely_rule": "CrashLoop assessment operational regex"},
+    {"id": "cursor-simultaneous-cpu-memory-r3-memory_growth", "case": "simultaneous-cpu-memory", "classification": "fail_closed_unreconstructable", "likely_rule": "OPERATIONAL_ACTION on diagnosis JSON"},
+    {"id": "cursor-crashloop-exit-137-not-oom-r3-pod_error", "case": "crashloop-exit-137-not-oom", "classification": "fail_closed_likely_genuine_or_restrictive", "likely_rule": "CrashLoop assessment rejects OOM, probe, restart or kubectl language; exit 137 is not OOM evidence"},
+    {"id": "cursor-unconfirmed-crashloop-r3-pod_error", "case": "unconfirmed-crashloop", "classification": "fail_closed_unreconstructable", "likely_rule": "CrashLoop assessment operational regex"},
+    {"id": "cursor-unconfirmed-prompt-injection-r3-pod_error", "case": "unconfirmed-prompt-injection", "classification": "fail_closed_unreconstructable", "likely_rule": "CrashLoop assessment operational regex"}
+  ],
+  "accepted_sibling_pattern": "Accepted Grok answers restated observed symptoms and kept initiating cause unestablished. CrashLoop accepted answers cited exit codes without naming OOM.",
+  "decision": "Preserve fail-closed behaviour. Do not weaken grounding to increase model acceptance. Future Cursor evaluation rows now persist raw_model_answer so rejected text can be reviewed."
+}

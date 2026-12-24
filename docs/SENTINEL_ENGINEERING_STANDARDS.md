@@ -75,6 +75,7 @@ Keep the existing assertions. Quiet asyncio debug slow-callback logs in those te
 - Evaluate with fixture scenarios in the existing test suites.
 - HolmesGPT / Aurora Lab contribute required findings, wrong answers and published misses, not their runners.
 - No live model calls in unit tests. No frontend model calls.
+- Production investigation uses LiteLLM only. The local Cursor SDK adapter is evaluation-only: optional `cursor-sdk` dependency, explicit approval flags, isolated empty working directory, no tools or repository context, synthetic evidence, existing Diagnosis validation and independent grading.
 
 ## Security
 

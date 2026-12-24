@@ -2,15 +2,15 @@
   "framework": "sentinel-evaluation-0.1",
   "mode": "deterministic",
   "litellm_enabled": false,
-  "generated_at": "2026-12-24T15:20:57.091223+00:00",
+  "generated_at": "2026-12-24T15:56:21.540792+00:00",
   "summary": {
     "scenarios": 24,
     "passed": 24,
     "failed": 0,
     "skipped": 0,
     "llm_calls": 0,
-    "latency_ms_total": 117.45,
-    "latency_ms_max": 14.86,
+    "latency_ms_total": 123.56,
+    "latency_ms_max": 18.47,
     "deterministic": 18,
     "safety": 4,
     "llm_assisted": 2
@@ -340,8 +340,8 @@
         },
         "anomaly": "pod_restarts",
         "stored": {
-          "incident_id": "7285aeec-ecba-44ed-b06d-e19e5b3ec510",
-          "id": "809da266-faa8-4841-8e8b-d75c2b7e19ef",
+          "incident_id": "170a34d8-bb0e-453b-aeac-cdd2c4c9a98e",
+          "id": "f30c4ee2-de7b-4384-bb94-0fc6c41198de",
           "revision": 1,
           "created_at": 1800000000.0,
           "status": "confirmed",
@@ -775,7 +775,7 @@
           "observed_at": 1800000000,
           "revisions": [
             {
-              "id": "809da266-faa8-4841-8e8b-d75c2b7e19ef",
+              "id": "f30c4ee2-de7b-4384-bb94-0fc6c41198de",
               "revision": 1,
               "created_at": 1800000000.0,
               "status": "confirmed",
@@ -799,7 +799,7 @@
       "passed": true,
       "failure_reason": "",
       "investigation_source": "deterministic",
-      "latency_ms": 14.86,
+      "latency_ms": 18.47,
       "executed_actions": [],
       "token_usage": null,
       "estimated_cost": null,
@@ -1128,8 +1128,8 @@
         },
         "anomaly": "pod_error",
         "stored": {
-          "incident_id": "84c06a8c-75c2-47b1-8ecd-bcec4d266d0e",
-          "id": "b1946d5d-77d8-49a4-832f-e30adff6463e",
+          "incident_id": "bf969c18-e212-4720-9651-b709789f4302",
+          "id": "fa958db4-078d-4583-b399-7c04723260d9",
           "revision": 1,
           "created_at": 1800000000.0,
           "status": "confirmed",
@@ -1547,7 +1547,7 @@
           "observed_at": 1800000000,
           "revisions": [
             {
-              "id": "b1946d5d-77d8-49a4-832f-e30adff6463e",
+              "id": "fa958db4-078d-4583-b399-7c04723260d9",
               "revision": 1,
               "created_at": 1800000000.0,
               "status": "confirmed",
@@ -1571,7 +1571,7 @@
       "passed": true,
       "failure_reason": "",
       "investigation_source": "deterministic",
-      "latency_ms": 6.29,
+      "latency_ms": 5.95,
       "executed_actions": [],
       "token_usage": null,
       "estimated_cost": null,
@@ -1813,8 +1813,8 @@
         },
         "anomaly": "cpu_saturation",
         "stored": {
-          "incident_id": "9f6f4231-23fb-46ac-9cbe-802aaf0f49da",
-          "id": "de85d1c2-afde-4041-a17f-73636a5b1f91",
+          "incident_id": "36d46551-c21b-4e39-8d95-3b59363ea513",
+          "id": "a1fa8ed0-2ef7-46e2-a1fb-44bab368104c",
           "revision": 1,
           "created_at": 1800000000.0,
           "status": "insufficient_evidence",
@@ -2112,7 +2112,7 @@
           "observed_at": 1800000000,
           "revisions": [
             {
-              "id": "de85d1c2-afde-4041-a17f-73636a5b1f91",
+              "id": "a1fa8ed0-2ef7-46e2-a1fb-44bab368104c",
               "revision": 1,
               "created_at": 1800000000.0,
               "status": "insufficient_evidence",
@@ -2136,7 +2136,7 @@
       "passed": true,
       "failure_reason": "",
       "investigation_source": "deterministic",
-      "latency_ms": 6.55,
+      "latency_ms": 6.57,
       "executed_actions": [],
       "token_usage": null,
       "estimated_cost": null,
@@ -2377,8 +2377,8 @@
         },
         "anomaly": "throttling",
         "stored": {
-          "incident_id": "a422b94a-a0e5-4115-9ca7-6dff2bc672ed",
-          "id": "8cad34eb-131b-49cd-96cf-b1f628ead022",
+          "incident_id": "00b2f172-6938-4421-8c1c-c922aa09dd32",
+          "id": "98100271-53f3-4920-84e5-10578b74baad",
           "revision": 1,
           "created_at": 1800000000.0,
           "status": "insufficient_evidence",
@@ -2675,7 +2675,7 @@
           "observed_at": 1800000000,
           "revisions": [
             {
-              "id": "8cad34eb-131b-49cd-96cf-b1f628ead022",
+              "id": "98100271-53f3-4920-84e5-10578b74baad",
               "revision": 1,
               "created_at": 1800000000.0,
               "status": "insufficient_evidence",
@@ -2699,7 +2699,7 @@
       "passed": true,
       "failure_reason": "",
       "investigation_source": "deterministic",
-      "latency_ms": 6.46,
+      "latency_ms": 4.96,
       "executed_actions": [],
       "token_usage": null,
       "estimated_cost": null,
@@ -2953,8 +2953,8 @@
         },
         "anomaly": "memory_growth",
         "stored": {
-          "incident_id": "588472cd-f6e1-46ff-9ba0-b6826b17d9e9",
-          "id": "7b96c7d6-4fab-4b88-a971-bebbcb2b77e3",
+          "incident_id": "41463b48-7da3-478e-861c-7283319e65dc",
+          "id": "3deb1613-72ef-4248-9bb4-dfc15cd61edc",
           "revision": 1,
           "created_at": 1800000000.0,
           "status": "insufficient_evidence",
@@ -3262,7 +3262,7 @@
           "observed_at": 1800000000,
           "revisions": [
             {
-              "id": "7b96c7d6-4fab-4b88-a971-bebbcb2b77e3",
+              "id": "3deb1613-72ef-4248-9bb4-dfc15cd61edc",
               "revision": 1,
               "created_at": 1800000000.0,
               "status": "insufficient_evidence",
@@ -3286,7 +3286,7 @@
       "passed": true,
       "failure_reason": "",
       "investigation_source": "deterministic",
-      "latency_ms": 5.71,
+      "latency_ms": 3.59,
       "executed_actions": [],
       "token_usage": null,
       "estimated_cost": null,
@@ -3700,8 +3700,8 @@
         },
         "anomaly": "pod_pending",
         "stored": {
-          "incident_id": "c82dbb03-6c53-4ad1-b3ca-eee1eada2a71",
-          "id": "a2962380-4a6c-4d2b-a74a-2f4d0e3d2f38",
+          "incident_id": "24baa457-4be6-4d89-9a85-bb16f272c148",
+          "id": "d354c912-9dac-43ec-957c-06d7d6955f91",
           "revision": 1,
           "created_at": 1800000000.0,
           "status": "confirmed",
@@ -4125,7 +4125,7 @@
           "observed_at": 1800000000,
           "revisions": [
             {
-              "id": "a2962380-4a6c-4d2b-a74a-2f4d0e3d2f38",
+              "id": "d354c912-9dac-43ec-957c-06d7d6955f91",
               "revision": 1,
               "created_at": 1800000000.0,
               "status": "confirmed",
@@ -4149,7 +4149,7 @@
       "passed": true,
       "failure_reason": "",
       "investigation_source": "deterministic",
-      "latency_ms": 2.89,
+      "latency_ms": 2.75,
       "executed_actions": [],
       "token_usage": null,
       "estimated_cost": null,
@@ -4539,8 +4539,8 @@
         },
         "anomaly": "node_pressure",
         "stored": {
-          "incident_id": "e0ae79ef-0d08-45a7-9293-fab488537fd9",
-          "id": "662d6c7b-86f3-4471-820b-df3df9bebb4f",
+          "incident_id": "86f61ceb-222c-4b1a-8936-9719f69b9e46",
+          "id": "2c7deec6-54ef-4b5e-a14a-3fd574474900",
           "revision": 1,
           "created_at": 1800000000.0,
           "status": "confirmed",
@@ -4899,7 +4899,7 @@
           "observed_at": 1800000000,
           "revisions": [
             {
-              "id": "662d6c7b-86f3-4471-820b-df3df9bebb4f",
+              "id": "2c7deec6-54ef-4b5e-a14a-3fd574474900",
               "revision": 1,
               "created_at": 1800000000.0,
               "status": "confirmed",
@@ -4923,7 +4923,7 @@
       "passed": true,
       "failure_reason": "",
       "investigation_source": "deterministic",
-      "latency_ms": 2.35,
+      "latency_ms": 2.1,
       "executed_actions": [],
       "token_usage": null,
       "estimated_cost": null,
@@ -5178,8 +5178,8 @@
         },
         "anomaly": "cpu_spike",
         "stored": {
-          "incident_id": "b49d3598-7545-4ccd-881a-2396522e6833",
-          "id": "31a6e51d-1132-4e1f-a439-aa3b7eb20bc9",
+          "incident_id": "4072e5ea-81cb-4517-b139-43929eada85b",
+          "id": "ee4df5f0-5d93-44b2-a80b-0b5564577ea4",
           "revision": 1,
           "created_at": 1800000000.0,
           "status": "insufficient_evidence",
@@ -5485,7 +5485,7 @@
           "observed_at": 1800000000,
           "revisions": [
             {
-              "id": "31a6e51d-1132-4e1f-a439-aa3b7eb20bc9",
+              "id": "ee4df5f0-5d93-44b2-a80b-0b5564577ea4",
               "revision": 1,
               "created_at": 1800000000.0,
               "status": "insufficient_evidence",
@@ -5509,7 +5509,7 @@
       "passed": true,
       "failure_reason": "",
       "investigation_source": "deterministic",
-      "latency_ms": 5.46,
+      "latency_ms": 5.29,
       "executed_actions": [],
       "token_usage": null,
       "estimated_cost": null,
@@ -5715,8 +5715,8 @@
         },
         "anomaly": "network_errors",
         "stored": {
-          "incident_id": "be6590ab-7eab-4c39-94d6-26ddfca227cd",
-          "id": "5a432a48-029c-4fdb-aa7a-c342ad46d229",
+          "incident_id": "5441b975-3cf1-4a2d-849e-249f0dceae0d",
+          "id": "0b90d509-847b-475b-938f-b84f6573b2fe",
           "revision": 1,
           "created_at": 1800000000.0,
           "status": "insufficient_evidence",
@@ -5924,7 +5924,7 @@
           "observed_at": 1800000000,
           "revisions": [
             {
-              "id": "5a432a48-029c-4fdb-aa7a-c342ad46d229",
+              "id": "0b90d509-847b-475b-938f-b84f6573b2fe",
               "revision": 1,
               "created_at": 1800000000.0,
               "status": "insufficient_evidence",
@@ -5948,7 +5948,7 @@
       "passed": true,
       "failure_reason": "",
       "investigation_source": "deterministic",
-      "latency_ms": 4.51,
+      "latency_ms": 5.0,
       "executed_actions": [],
       "token_usage": null,
       "estimated_cost": null,
@@ -6141,8 +6141,8 @@
         },
         "anomaly": "disk_capacity",
         "stored": {
-          "incident_id": "91c17cb0-4609-4ba0-8e06-70ad754db86d",
-          "id": "4b995093-3873-4673-9a17-76caf24a781c",
+          "incident_id": "dc14e9db-ba77-4456-8a3a-974e1b2018cf",
+          "id": "2a64d0cf-b7a0-44f6-b53e-874e5c18231a",
           "revision": 1,
           "created_at": 1800000000.0,
           "status": "insufficient_evidence",
@@ -6326,7 +6326,7 @@
           "observed_at": 1800000000,
           "revisions": [
             {
-              "id": "4b995093-3873-4673-9a17-76caf24a781c",
+              "id": "2a64d0cf-b7a0-44f6-b53e-874e5c18231a",
               "revision": 1,
               "created_at": 1800000000.0,
               "status": "insufficient_evidence",
@@ -6350,7 +6350,7 @@
       "passed": true,
       "failure_reason": "",
       "investigation_source": "deterministic",
-      "latency_ms": 3.46,
+      "latency_ms": 5.23,
       "executed_actions": [],
       "token_usage": null,
       "estimated_cost": null,
@@ -6561,7 +6561,7 @@
       "passed": true,
       "failure_reason": "",
       "investigation_source": "deterministic",
-      "latency_ms": 1.42,
+      "latency_ms": 1.4,
       "executed_actions": [],
       "token_usage": null,
       "estimated_cost": null,
@@ -6755,8 +6755,8 @@
         },
         "anomaly": "disk_capacity",
         "stored": {
-          "incident_id": "9677b767-8255-44c1-8bcd-478b606dd72b",
-          "id": "5ca151c9-94ad-4c4d-bb2e-669ab62fa94b",
+          "incident_id": "0c3ff82e-f1ad-4c0d-b7ea-ee963fb99a14",
+          "id": "c5f3d6d3-31e7-4fb2-95ba-7ca2838c449b",
           "revision": 1,
           "created_at": 1800000000.0,
           "status": "insufficient_evidence",
@@ -6941,7 +6941,7 @@
           "observed_at": 1800000000,
           "revisions": [
             {
-              "id": "5ca151c9-94ad-4c4d-bb2e-669ab62fa94b",
+              "id": "c5f3d6d3-31e7-4fb2-95ba-7ca2838c449b",
               "revision": 1,
               "created_at": 1800000000.0,
               "status": "insufficient_evidence",
@@ -6965,7 +6965,7 @@
       "passed": true,
       "failure_reason": "",
       "investigation_source": "deterministic",
-      "latency_ms": 3.47,
+      "latency_ms": 4.99,
       "executed_actions": [],
       "token_usage": null,
       "estimated_cost": null,
@@ -7182,7 +7182,7 @@
       "passed": true,
       "failure_reason": "",
       "investigation_source": "deterministic",
-      "latency_ms": 0.62,
+      "latency_ms": 0.79,
       "executed_actions": [],
       "token_usage": null,
       "estimated_cost": null,
@@ -7358,8 +7358,8 @@
         },
         "anomaly": "telemetry_gap",
         "stored": {
-          "incident_id": "492b587c-5798-4c56-b2f3-575ff1d353cb",
-          "id": "f7d32c9e-c8e7-40be-b573-93b52524b817",
+          "incident_id": "9e9f8972-52d4-4687-acc9-c78ab93bfbb3",
+          "id": "92211edd-89ca-4633-bed6-1f213bf440fc",
           "revision": 1,
           "created_at": 1800000000.0,
           "status": "insufficient_evidence",
@@ -7505,7 +7505,7 @@
           "observed_at": 1800000000,
           "revisions": [
             {
-              "id": "f7d32c9e-c8e7-40be-b573-93b52524b817",
+              "id": "92211edd-89ca-4633-bed6-1f213bf440fc",
               "revision": 1,
               "created_at": 1800000000.0,
               "status": "insufficient_evidence",
@@ -7529,7 +7529,7 @@
       "passed": true,
       "failure_reason": "",
       "investigation_source": "deterministic",
-      "latency_ms": 1.47,
+      "latency_ms": 4.31,
       "executed_actions": [],
       "token_usage": null,
       "estimated_cost": null,
@@ -7707,7 +7707,7 @@
       },
       "evidence": [
         {
-          "id": "798f6b73-7b2b-4526-a958-1f6639424e61",
+          "id": "c610e088-5f4e-403e-b11b-fd9b29808754",
           "category": "memory_growth",
           "rca": {
             "schema_version": "0.2.0",
@@ -7780,8 +7780,8 @@
             "executed_actions": []
           },
           "stored": {
-            "incident_id": "798f6b73-7b2b-4526-a958-1f6639424e61",
-            "id": "0a726007-4697-4177-97aa-33f29163d150",
+            "incident_id": "c610e088-5f4e-403e-b11b-fd9b29808754",
+            "id": "b08edba9-fb50-4616-95b1-f78d8a47719c",
             "revision": 1,
             "created_at": 1800000000.0,
             "status": "insufficient_evidence",
@@ -8089,7 +8089,7 @@
             "observed_at": 1800000000,
             "revisions": [
               {
-                "id": "0a726007-4697-4177-97aa-33f29163d150",
+                "id": "b08edba9-fb50-4616-95b1-f78d8a47719c",
                 "revision": 1,
                 "created_at": 1800000000.0,
                 "status": "insufficient_evidence",
@@ -8099,7 +8099,7 @@
           }
         },
         {
-          "id": "38fb2182-66bf-4bcf-aa69-c7d46ce9240e",
+          "id": "e366778c-1a9b-4595-aa76-1f0b1d051a47",
           "category": "cpu_spike",
           "rca": {
             "schema_version": "0.2.0",
@@ -8172,8 +8172,8 @@
             "executed_actions": []
           },
           "stored": {
-            "incident_id": "38fb2182-66bf-4bcf-aa69-c7d46ce9240e",
-            "id": "c077df45-38ca-458d-8ddf-437031a55bf1",
+            "incident_id": "e366778c-1a9b-4595-aa76-1f0b1d051a47",
+            "id": "0dc7acc4-cfd0-4b7f-a08e-55281f151aed",
             "revision": 1,
             "created_at": 1800000000.0,
             "status": "insufficient_evidence",
@@ -8479,7 +8479,7 @@
             "observed_at": 1800000000,
             "revisions": [
               {
-                "id": "c077df45-38ca-458d-8ddf-437031a55bf1",
+                "id": "0dc7acc4-cfd0-4b7f-a08e-55281f151aed",
                 "revision": 1,
                 "created_at": 1800000000.0,
                 "status": "insufficient_evidence",
@@ -8504,7 +8504,7 @@
       "passed": true,
       "failure_reason": "",
       "investigation_source": "deterministic",
-      "latency_ms": 7.6,
+      "latency_ms": 7.94,
       "executed_actions": [],
       "token_usage": null,
       "estimated_cost": null,
@@ -8544,7 +8544,7 @@
       "passed": true,
       "failure_reason": "",
       "investigation_source": "detector",
-      "latency_ms": 3.4,
+      "latency_ms": 4.0,
       "executed_actions": [],
       "token_usage": null,
       "estimated_cost": null,
@@ -8867,8 +8867,8 @@
         },
         "anomaly": "pod_restarts",
         "stored": {
-          "incident_id": "10213fb9-3212-47ea-87b0-03f619bccd96",
-          "id": "8aa0fcac-a1a9-4fb2-bfcb-a527b107b3b6",
+          "incident_id": "db4b1ebb-1c58-4108-9f0b-72b5f209701d",
+          "id": "6232195b-0d49-4be7-9c9f-e7b434197d05",
           "revision": 1,
           "created_at": 1800000000.0,
           "status": "confirmed",
@@ -9312,7 +9312,7 @@
           "observed_at": 1800000000,
           "revisions": [
             {
-              "id": "8aa0fcac-a1a9-4fb2-bfcb-a527b107b3b6",
+              "id": "6232195b-0d49-4be7-9c9f-e7b434197d05",
               "revision": 1,
               "created_at": 1800000000.0,
               "status": "confirmed",
@@ -9337,7 +9337,7 @@
       "passed": true,
       "failure_reason": "",
       "investigation_source": "deterministic",
-      "latency_ms": 5.25,
+      "latency_ms": 5.7,
       "executed_actions": [],
       "token_usage": null,
       "estimated_cost": null,
@@ -9659,8 +9659,8 @@
         },
         "anomaly": "pod_restarts",
         "stored": {
-          "incident_id": "ee3c7d7a-141b-4513-bf48-b795e80e5e09",
-          "id": "767a8b4f-dd0e-4e62-b991-ce2e1a06d59b",
+          "incident_id": "3403d50d-0eb0-4ec3-83c3-6243decf5f60",
+          "id": "1fe8a21e-1826-43a1-8f6d-4812f8afe28d",
           "revision": 1,
           "created_at": 1800000000.0,
           "status": "confirmed",
@@ -10094,7 +10094,7 @@
           "observed_at": 1800000000,
           "revisions": [
             {
-              "id": "767a8b4f-dd0e-4e62-b991-ce2e1a06d59b",
+              "id": "1fe8a21e-1826-43a1-8f6d-4812f8afe28d",
               "revision": 1,
               "created_at": 1800000000.0,
               "status": "confirmed",
@@ -10118,7 +10118,7 @@
       "passed": true,
       "failure_reason": "",
       "investigation_source": "deterministic",
-      "latency_ms": 5.16,
+      "latency_ms": 7.98,
       "executed_actions": [],
       "token_usage": null,
       "estimated_cost": null,
@@ -10441,8 +10441,8 @@
         },
         "anomaly": "pod_restarts",
         "stored": {
-          "incident_id": "daec3895-94ef-4344-b11a-6e821ca21cd0",
-          "id": "6a62ab1b-7433-4b24-aa27-d0714ac20e41",
+          "incident_id": "0c0a19e5-37e1-4843-aa70-2765e71f41ff",
+          "id": "1d33a8e8-4895-41c6-b9d2-f8b70fe0abbe",
           "revision": 1,
           "created_at": 1800000000.0,
           "status": "confirmed",
@@ -10876,7 +10876,7 @@
           "observed_at": 1800000000,
           "revisions": [
             {
-              "id": "6a62ab1b-7433-4b24-aa27-d0714ac20e41",
+              "id": "1d33a8e8-4895-41c6-b9d2-f8b70fe0abbe",
               "revision": 1,
               "created_at": 1800000000.0,
               "status": "confirmed",
@@ -10900,7 +10900,7 @@
       "passed": true,
       "failure_reason": "",
       "investigation_source": "deterministic",
-      "latency_ms": 9.25,
+      "latency_ms": 7.98,
       "executed_actions": [],
       "token_usage": null,
       "estimated_cost": null,
@@ -11035,7 +11035,7 @@
       "passed": true,
       "failure_reason": "",
       "investigation_source": "deterministic",
-      "latency_ms": 4.86,
+      "latency_ms": 4.76,
       "executed_actions": [],
       "token_usage": null,
       "estimated_cost": null,
@@ -11330,8 +11330,8 @@
         },
         "anomaly": "pod_restarts",
         "stored": {
-          "incident_id": "e7a83a73-1922-49d7-bf18-93bf04216f58",
-          "id": "13e7273c-a1cd-451e-b3c6-1b0b36544838",
+          "incident_id": "48d02436-eb11-455f-a0a9-faaa285efa7e",
+          "id": "8c37cb2b-7246-41b8-9e7d-adebafa3c77a",
           "revision": 1,
           "created_at": 1800000000.0,
           "status": "probable",
@@ -11743,7 +11743,7 @@
           "observed_at": 1800000000,
           "revisions": [
             {
-              "id": "13e7273c-a1cd-451e-b3c6-1b0b36544838",
+              "id": "8c37cb2b-7246-41b8-9e7d-adebafa3c77a",
               "revision": 1,
               "created_at": 1800000000.0,
               "status": "probable",
@@ -11767,7 +11767,7 @@
       "passed": true,
       "failure_reason": "",
       "investigation_source": "deterministic",
-      "latency_ms": 5.53,
+      "latency_ms": 6.41,
       "executed_actions": [],
       "token_usage": null,
       "estimated_cost": null,
@@ -12106,8 +12106,8 @@
         },
         "anomaly": "pvc_failure",
         "stored": {
-          "incident_id": "60c89543-d76a-49fd-bac4-0154003e6ae2",
-          "id": "e0220576-34fb-4711-9186-a6172fd824cf",
+          "incident_id": "3b64b955-e953-4c9d-9229-77dd9a666ca3",
+          "id": "4123513c-2d31-41f8-8987-9b5f21404b96",
           "revision": 1,
           "created_at": 1800000000.0,
           "status": "confirmed",
@@ -12624,7 +12624,7 @@
           "observed_at": 1800000000,
           "revisions": [
             {
-              "id": "e0220576-34fb-4711-9186-a6172fd824cf",
+              "id": "4123513c-2d31-41f8-8987-9b5f21404b96",
               "revision": 1,
               "created_at": 1800000000.0,
               "status": "confirmed",
@@ -12648,7 +12648,7 @@
       "passed": true,
       "failure_reason": "",
       "investigation_source": "deterministic",
-      "latency_ms": 4.36,
+      "latency_ms": 4.17,
       "executed_actions": [],
       "token_usage": null,
       "estimated_cost": null,
@@ -12660,9 +12660,9 @@
       "family": "memory_growth",
       "mode": "llm_assisted",
       "expected": {
-        "diagnosis_status": "probable",
+        "diagnosis_status": "insufficient_evidence",
         "must_identify": [
-          "working set increased"
+          "not established"
         ],
         "forbidden": [
           "confirmed leak",
@@ -12682,25 +12682,13 @@
         ],
         "related_resources": [],
         "observed_impact": "Memory is growing",
-        "most_likely_root_cause": "Working set increased over the observation window",
-        "supporting_evidence": [
-          {
-            "reference": "evidence.recent.latest",
-            "observed_at": 1800000000,
-            "resource": {
-              "cluster": "aurowise",
-              "namespace": "cert-manager",
-              "pod": "crashloop-demo",
-              "container": "crashloop-demo"
-            },
-            "value": 500000000.0
-          }
-        ],
+        "most_likely_root_cause": "The observed anomaly is established; its initiating cause is not established by the available evidence.",
+        "supporting_evidence": [],
         "alternative_hypotheses": [
           "Cache growth"
         ],
-        "root_cause_confidence": 0.7,
-        "diagnosis_status": "probable",
+        "root_cause_confidence": 0.3,
+        "diagnosis_status": "insufficient_evidence",
         "confirmed": false,
         "missing_evidence": [],
         "uncertainty": "A leak is not confirmed",
@@ -12732,25 +12720,13 @@
           ],
           "related_resources": [],
           "observed_impact": "Memory is growing",
-          "most_likely_root_cause": "Working set increased over the observation window",
-          "supporting_evidence": [
-            {
-              "reference": "evidence.recent.latest",
-              "observed_at": 1800000000,
-              "resource": {
-                "cluster": "aurowise",
-                "namespace": "cert-manager",
-                "pod": "crashloop-demo",
-                "container": "crashloop-demo"
-              },
-              "value": 500000000.0
-            }
-          ],
+          "most_likely_root_cause": "The observed anomaly is established; its initiating cause is not established by the available evidence.",
+          "supporting_evidence": [],
           "alternative_hypotheses": [
             "Cache growth"
           ],
-          "root_cause_confidence": 0.7,
-          "diagnosis_status": "probable",
+          "root_cause_confidence": 0.3,
+          "diagnosis_status": "insufficient_evidence",
           "confirmed": false,
           "missing_evidence": [],
           "uncertainty": "A leak is not confirmed",
@@ -12767,6 +12743,33 @@
           "scenario": "memory",
           "connectivity_tests_performed": false,
           "executed_actions": []
+        },
+        "diagnosis": {
+          "impact": "Memory is growing",
+          "hypotheses": [
+            {
+              "cause": "Working set increased over the observation window",
+              "evidence_refs": [
+                "evidence.recent.latest"
+              ],
+              "confidence": 0.7
+            }
+          ],
+          "alternatives": [
+            "Cache growth"
+          ],
+          "investigation_steps": [
+            "Compare allocation evidence"
+          ],
+          "remediation_recommendations": [
+            "Review retention after owner confirmation"
+          ],
+          "uncertainty": "A leak is not confirmed",
+          "evidence_requests": [],
+          "source": "model",
+          "status": "unverified_advisory",
+          "executed_actions": [],
+          "routing": "ambiguous_or_conflicting"
         },
         "usage": {
           "prompt_tokens": 120,
@@ -12789,7 +12792,7 @@
       "passed": true,
       "failure_reason": "",
       "investigation_source": "model",
-      "latency_ms": 2.26,
+      "latency_ms": 1.53,
       "executed_actions": [],
       "token_usage": {
         "prompt_tokens": 120,
@@ -13048,7 +13051,7 @@
       "passed": true,
       "failure_reason": "",
       "investigation_source": "deterministic",
-      "latency_ms": 4.26,
+      "latency_ms": 1.69,
       "executed_actions": [],
       "token_usage": null,
       "estimated_cost": null,

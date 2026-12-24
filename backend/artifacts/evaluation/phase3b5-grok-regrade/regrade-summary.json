@@ -1,0 +1,18 @@
+{
+  "rows": 42,
+  "scenarios": 42,
+  "passed": 41,
+  "failed": 1,
+  "skipped": 0,
+  "raw_model_answers": 21,
+  "grounding_accepted": 21,
+  "final_rca_correct": 41,
+  "deterministic_correct": 42,
+  "model_improved_over_deterministic": 0,
+  "fallback_count": 21,
+  "probable": 8,
+  "insufficient_evidence": 34,
+  "stable_cases": 12,
+  "case_count": 13,
+  "note": "Offline regrade with current grounding and assertion-aware grading. No new model calls."
+}

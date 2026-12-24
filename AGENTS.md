@@ -8,7 +8,7 @@ Do not store API tokens, database URLs, kubeconfigs or model keys in browser sto
 
 Infrastructure access remains read-only. Do not add autonomous remediation or execute model recommendations. Human approval is required before any future executor.
 
-External model calls are allowed only from `backend/` through the configured LiteLLM gateway, with the existing evidence, budget and redaction controls. Do not add frontend model calls.
+External model calls are allowed only from `backend/` through the configured LiteLLM gateway, with the existing evidence, budget and redaction controls. Do not add frontend model calls. An approved evaluation-only exception allows the local Cursor SDK adapter in `backend/sentinel/evaluation_cursor.py` to call hosted models for synthetic RCA evaluation. That adapter must keep tools, MCP, skills, repository context and infrastructure access disabled, must stay out of production Investigator and LiteLLM configuration, and must not run unless `SENTINEL_EVAL_CURSOR=1` and `SENTINEL_EVAL_CURSOR_APPROVE=1`.
 
 Keep incident, alert and evidence scenarios internally consistent in demo mode. Preserve backend UUIDs, `open|resolved|retired` lifecycle states and RCA evidence provenance. Do not mix demo incident IDs with backend incident IDs. Dashboard JSON imports must be validated before persistence.
 
