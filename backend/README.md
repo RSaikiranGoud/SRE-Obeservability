@@ -71,7 +71,10 @@ retries and recovery of stale PostgreSQL connections without replaying writes.
 ```powershell
 python -m unittest discover -s tests -v
 python -m compileall -q sentinel tests
+python -m sentinel.evaluation
 ```
+
+The default evaluation run is deterministic and writes `artifacts/evaluation/evaluation-results.json` plus `artifacts/evaluation/evaluation-report.md`. Live LiteLLM evaluation stays off unless `SENTINEL_EVAL_LITELLM=1`.
 
 The default suite uses mocked HTTP, synthetic seven-day datasets, in-memory SQLite, and in-process FastAPI requests. An optional test uses `SENTINEL_TEST_POSTGRES_URL`; point it only to a dedicated disposable database (it creates Sentinel tables and writes a test incident). Do not point it at the existing CNPG service without separately provisioning an approved test database/role.
 

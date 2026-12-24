@@ -1,7 +1,7 @@
 # Integration Phase 3A — Stored RCA deployment
 
 **Date:** 24 December 2026  
-**Status:** Phase 3A stored RCA is deployed on frontend `1.7.0` and validated against existing lab incidents. Gateway `0.1.2`, backend `0.2.2`, Keycloak and PostgreSQL were unchanged. Investigation and analysis POST endpoints remain blocked. Phase 3B is not started.  
+**Status:** Phase 3A stored RCA is deployed on frontend `1.7.0` and validated against existing lab incidents. Gateway `0.1.2`, backend `0.2.2`, Keycloak and PostgreSQL were unchanged. Investigation and analysis POST endpoints remain blocked. Phase 3B local evaluation is documented in `docs/SENTINEL_INTEGRATION_PHASE3B.md`.  
 **Kubernetes context:** `kubernetes-admin@kubernetes`  
 **Active Directory modified:** temporary validation users `p3a-viewer`, `p3a-operator` and `p3a-admin`; they were removed after validation. `rkiran` and `gsupre` remain.  
 **Frontend flags:** Vite build-time `VITE_SERVICE_MODE=live` and `VITE_LIVE_API_ENABLED=true`  
@@ -61,4 +61,4 @@ Local `npm run build`, `npm run test` (79 tests), gateway authentication tests (
 
 ## Stop
 
-Phase 3A stored RCA is deployed and validated. Do not start Phase 3B or enable on-demand AI investigation until that work is approved.
+Phase 3A stored RCA is deployed and validated. Phase 3B local evaluation is documented separately. Do not start Phase 3C or enable on-demand AI investigation until that work is approved.

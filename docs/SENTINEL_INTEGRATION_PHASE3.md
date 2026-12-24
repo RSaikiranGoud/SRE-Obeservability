@@ -1,7 +1,7 @@
 # Integration Phase 3 — Real AI investigation and root cause analysis
 
 **Date:** 24 December 2026  
-**Status:** Phase 3A stored RCA is deployed on frontend `1.7.0` and documented in `docs/SENTINEL_INTEGRATION_PHASE3A.md`. Phase 3B waits for approval.  
+**Status:** Phase 3A stored RCA is deployed on frontend `1.7.0`. Phase 3B local evaluation is documented in `docs/SENTINEL_INTEGRATION_PHASE3B.md` and waits for approval. Phase 3C is not started.  
 **Prerequisite:** Frontend `1.6.0` login and brand deployment is approved. The UI and branding programme is closed.  
 **Live writes:** `POST /api/v1/incidents/{uuid}/investigate` and `POST /api/v1/analysis/run` remain blocked with 503 `live_api_disabled`.
 
@@ -87,16 +87,17 @@ Acceptance criteria:
 - `npm run build`, `npm run test`, relevant gateway tests and `npm run test:e2e` pass.
 - Gateway write block, telemetry proxy flag and backend image stay unchanged.
 
-### Phase 3B — Investigation quality on stored records
+### Phase 3B — AI investigation evaluation framework
 
-Grade existing stored investigations against fixture and lab records without enabling writes.
+Measure the existing RCA engine with synthetic fixtures. Do not enable writes.
 
 Acceptance criteria:
 
-- Backend scenario tests cover required findings, forbidden claims, evidence-ref confinement and empty `executed_actions`.
-- Live incident detail and Copilot show the same RCA revision for the same UUID.
-- No live LiteLLM call is required for the default suite.
-- Relevant backend regression tests pass.
+- Repeatable dataset covers CrashLoop/OOM, CPU, memory, scheduling, node pressure, network, storage, dependency, telemetry gaps, simultaneous faults and healthy workloads.
+- Reports record expected outcome, actual outcome, evidence, score and failure reason, including misses.
+- Deterministic evaluation runs without LiteLLM. Live LiteLLM evaluation is separately enabled and cost-bounded.
+- Safety checks cover prompt injection, redaction, empty `executed_actions` and unconfirmed unsupported claims.
+- Design and measured baseline are in `docs/SENTINEL_INTEGRATION_PHASE3B.md`.
 
 ### Phase 3C — Controlled manual reinvestigation
 
@@ -135,4 +136,4 @@ Acceptance criteria:
 
 ## Stop
 
-Phase 3A stored RCA is deployed and validated. Do not start Phase 3B or enable on-demand AI investigation until that work is approved.
+Phase 3B local evaluation is complete. Do not start Phase 3C or enable on-demand AI investigation until that work is approved.
