@@ -283,6 +283,8 @@ def create_app(
             return no_store(JSONResponse({"detail": "live_api_disabled"}, status_code=503))
         if path == "/api/v1/inventory" and not settings.inventory_query_enabled:
             return no_store(JSONResponse({"detail": "live_api_disabled"}, status_code=503))
+        if path.endswith("/logs") and not settings.loki_query_enabled:
+            return no_store(JSONResponse({"detail": "live_api_disabled"}, status_code=503))
         if not settings.live_proxy_enabled:
             return no_store(JSONResponse({"detail": "live_api_disabled"}, status_code=503))
         method = request.method.upper()
@@ -331,6 +333,10 @@ def create_app(
 
     @app.api_route("/api/v1/incidents/{incident_id}/investigation", methods=["GET"])
     async def incident_investigation(incident_id: str, request: Request):
+        return await guarded(request)
+
+    @app.api_route("/api/v1/incidents/{incident_id}/logs", methods=["GET"])
+    async def incident_logs(incident_id: str, request: Request):
         return await guarded(request)
 
     @app.api_route("/api/v1/incidents/{incident_id}/investigate", methods=["POST"])

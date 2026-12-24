@@ -180,6 +180,19 @@ export const liveBackendService = {
         liveApiEnabled,
       ),
     ),
+  logs: async (
+    id: string,
+    session?: LiveSession,
+    fetcher?: Fetcher,
+    liveApiEnabled?: boolean,
+  ) =>
+    liveRequest(
+      `/api/v1/incidents/${id}/logs`,
+      {},
+      session,
+      fetcher,
+      liveApiEnabled,
+    ),
   investigation: async (
     id: string,
     session?: LiveSession,

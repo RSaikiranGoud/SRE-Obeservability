@@ -10,6 +10,7 @@ const GET_PATHS = [
   /^\/api\/v1\/incidents$/,
   new RegExp(`^/api/v1/incidents/${UUID}$`),
   new RegExp(`^/api/v1/incidents/${UUID}/investigation$`),
+  new RegExp(`^/api/v1/incidents/${UUID}/logs$`),
   /^\/api\/v1\/investigation\/models$/,
   /^\/api\/v1\/telemetry\/catalogue$/,
   /^\/api\/v1\/telemetry\/query$/,

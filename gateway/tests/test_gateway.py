@@ -118,6 +118,7 @@ class GatewayAuthTests(unittest.TestCase):
         self.assertEqual(required_role("GET", "/api/v1/telemetry/query"), "Viewer")
         self.assertEqual(required_role("GET", "/api/v1/alerts"), "Viewer")
         self.assertEqual(required_role("GET", "/api/v1/inventory"), "Viewer")
+        self.assertEqual(required_role("GET", "/api/v1/incidents/3fa85f64-5717-4562-b3fc-2c963f66afa6/logs"), "Viewer")
         self.assertEqual(required_role("POST", "/api/v1/incidents/3fa85f64-5717-4562-b3fc-2c963f66afa6/investigate"), "Operator")
         self.assertEqual(required_role("POST", "/api/v1/analysis/run"), "Administrator")
         self.assertTrue(role_allows("Administrator", "Viewer"))
@@ -292,6 +293,9 @@ class GatewayAuthTests(unittest.TestCase):
         inventory = client.get("/api/v1/inventory")
         self.assertEqual(inventory.status_code, 503)
         self.assertEqual(inventory.json()["detail"], "live_api_disabled")
+        logs = client.get("/api/v1/incidents/3fa85f64-5717-4562-b3fc-2c963f66afa6/logs")
+        self.assertEqual(logs.status_code, 503)
+        self.assertEqual(logs.json()["detail"], "live_api_disabled")
 
     def test_investigate_flag_defaults_off_and_analysis_stays_blocked(self):
         settings = GatewaySettings(

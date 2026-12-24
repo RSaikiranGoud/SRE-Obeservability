@@ -33,6 +33,7 @@ import { InvestigateControls } from "../../components/investigation/InvestigateC
 import { LiveId, ResourceLabel } from "../../components/live/LiveLabels";
 import { LIVE_API_ENABLED } from "../../services/live/access";
 import { loadLiveInventory } from "../../services/inventory/live";
+import { loadLiveLogs } from "../../services/logs/live";
 import { download } from "../../utils/export";
 
 function liveErrorMessage(error: unknown): { title: string; description: string } {
@@ -111,6 +112,12 @@ export default function LiveIncidents() {
     queryKey: ["live-inventory", inventoryNamespace, inventoryResource],
     queryFn: () => loadLiveInventory(inventoryNamespace!, inventoryResource!),
     enabled: Boolean(inventoryNamespace && inventoryResource),
+    retry: false,
+  });
+  const logsQuery = useQuery({
+    queryKey: ["live-logs", id],
+    queryFn: () => loadLiveLogs(id!),
+    enabled: Boolean(id) && detailQuery.isSuccess,
     retry: false,
   });
 
@@ -308,6 +315,26 @@ export default function LiveIncidents() {
               />
             )}
             <p className="fine-print">{incident.anomaly.uncertainty}</p>
+          </Panel>
+          <Panel title="Log evidence" subtitle="Incident-scoped Loki excerpt. Untrusted text is redacted.">
+            {logsQuery.isLoading ? (
+              <LoadingState label="Loading log evidence" bars={false} />
+            ) : logsQuery.isError ? (
+              <Empty
+                title="Log evidence unavailable"
+                description="Loki is unavailable or disabled. Simulated logs were not loaded."
+              />
+            ) : logsQuery.data?.excerpt ? (
+              <>
+                <p className="fine-print">
+                  Errors {logsQuery.data.errorCount} · warnings {logsQuery.data.warningCount}
+                  {logsQuery.data.untrusted ? " · untrusted source" : ""}
+                </p>
+                <pre className="fine-print">{logsQuery.data.excerpt}</pre>
+              </>
+            ) : (
+              <Empty title="No log lines" description="Loki returned no lines in the investigation window." />
+            )}
           </Panel>
           <Panel title="Audit history">
             {incident.history.length ? (

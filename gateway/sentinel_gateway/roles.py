@@ -15,6 +15,7 @@ READ_PATHS = (
     re.compile(r"^/api/v1/incidents$"),
     re.compile(rf"^/api/v1/incidents/{UUID}$"),
     re.compile(rf"^/api/v1/incidents/{UUID}/investigation$"),
+    re.compile(rf"^/api/v1/incidents/{UUID}/logs$"),
     re.compile(r"^/api/v1/investigation/models$"),
     re.compile(r"^/api/v1/telemetry/catalogue$"),
     re.compile(r"^/api/v1/telemetry/query$"),

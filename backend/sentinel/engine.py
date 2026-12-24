@@ -226,6 +226,12 @@ class Engine:
                     anomaly.evidence["failure_metrics"] = failure_metrics(collection, anomaly.resource, anomaly.evidence["kubernetes"], now)
                 self.scenarios.kube = self.kubernetes
                 anomaly.evidence["context"] = await self.scenarios.collect(anomaly, collection, now)
+                if self.s.loki_query_enabled:
+                    from .loki import Loki, LokiError
+                    try:
+                        anomaly.evidence["loki"] = await Loki(self.s).query_incident(anomaly.resource, now)
+                    except (PermissionError, LokiError) as exc:
+                        anomaly.evidence["loki"] = {"status": str(exc), "untrusted": True}
                 if deterministic_finding(anomaly):
                     diagnosis = fallback(anomaly, "evidence_correlated")
                 elif self.s.llm_max_calls or (selection or {}).get("provider") in {"litellm", "grok"}:

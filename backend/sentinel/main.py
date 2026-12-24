@@ -18,6 +18,7 @@ from .prometheus import Prometheus
 from .telemetry_query import catalogue_payload, execute_query
 from .alertmanager import Alertmanager, AlertmanagerError, normalise_alerts
 from .inventory import InventoryError, collect as collect_inventory, incident_relationships
+from .loki import Loki, LokiError
 
 
 class InvestigateRequest(BaseModel):
@@ -39,6 +40,7 @@ def create_app(settings=None, collector=None, store=None, investigator=None, ale
     telemetry_client = getattr(collector, "client", None) or Prometheus(s)
     alertmanager = alertmanager or Alertmanager(s)
     kubernetes = kubernetes or engine.kubernetes
+    loki = Loki(s)
     state = {"database": False, "startup_error": None}
 
     async def initialize_database():
@@ -148,6 +150,20 @@ def create_app(settings=None, collector=None, store=None, investigator=None, ale
         if result is None:
             raise HTTPException(404, "incident_not_found")
         return result
+
+    @app.get("/api/v1/incidents/{incident_id}/logs", dependencies=[Depends(authenticate), Depends(storage_ready)])
+    async def incident_logs(incident_id: str, request: Request):
+        if request.query_params:
+            raise HTTPException(400, "unexpected_query")
+        incident = await asyncio.to_thread(db.get, incident_id)
+        if incident is None:
+            raise HTTPException(404, "incident_not_found")
+        try:
+            return await loki.query_incident((incident.get("anomaly") or {}).get("resource") or {}, incident.get("last_observed") or incident.get("last_detected"))
+        except PermissionError as exc:
+            raise HTTPException(503, str(exc)) from None
+        except LokiError as exc:
+            raise HTTPException(503, str(exc)) from None
 
     @app.get("/api/v1/investigation/models", dependencies=[Depends(authenticate)])
     async def investigation_models():

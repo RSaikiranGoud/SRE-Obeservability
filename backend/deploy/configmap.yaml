@@ -10,6 +10,7 @@ data:
   SENTINEL_ALERTMANAGER_QUERY_ENABLED: "false"
   SENTINEL_TELEMETRY_QUERY_ENABLED: "false"
   SENTINEL_INVENTORY_QUERY_ENABLED: "false"
+  SENTINEL_LOKI_QUERY_ENABLED: "false"
   SENTINEL_LITELLM_URL: http://litellm.ai-platform.svc:4000/v1
   SENTINEL_LITELLM_MODEL: gemini/gemini-3.5-flash-lite
   SENTINEL_KUBERNETES_URL: https://kubernetes.default.svc
