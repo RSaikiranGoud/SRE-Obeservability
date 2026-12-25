@@ -145,6 +145,22 @@ class Store:
                         self.audit(cursor, incident["id"], now, "retired_resource", retirement)
                         self.save(cursor, incident)
                         continue
+                    workload_retirement = (
+                        retirement
+                        and old_anomaly["category"] == "telemetry_gap"
+                        and retirement.get("classification") in {"retired_workload", "retired_identity"}
+                        and retirement.get("inventory", {}).get("complete") is True
+                        and (retirement.get("resource_absent") is True or retirement.get("identity_replaced") is True)
+                    )
+                    if workload_retirement:
+                        incident["absent_scans"] = incident.get("absent_scans", 0) + 1
+                        incident["last_observed"] = now
+                        if incident["absent_scans"] >= 2:
+                            incident.update(status="retired", classification=retirement["classification"], retired_at=now, retirement=retirement, clean_scans=0, diagnosis_status="superseded_by_retirement")
+                            self.audit(cursor, incident["id"], now, "retired_resource", retirement)
+                        self.save(cursor, incident)
+                        continue
+                    incident["absent_scans"] = 0
                     if key not in recoverable:
                         incident["clean_scans"] = 0
                         self.save(cursor, incident)

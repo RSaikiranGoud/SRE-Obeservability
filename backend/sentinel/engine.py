@@ -7,6 +7,7 @@ from .network_inventory import InventoryReader
 from .network_telemetry import NetworkTelemetry, investigation_groups, member_diagnosis
 from .workload_investigation import WORKLOAD_CATEGORIES, assess_failure, failure_diagnosis, failure_metrics
 from .scenario_collectors import ScenarioCollectors
+from .lifecycle import classify_retirements, condition_recovered, filter_gaps, replacement_series_healthy
 from .rca import attach_report, deterministic_finding
 
 
@@ -46,12 +47,17 @@ class Engine:
                 inputs = (labels.get("metric_category", ""),)
             if category in {"cpu_spike", "cpu_saturation"} and "instance" in labels:
                 inputs = ("node_cpu",)
+            if category == "telemetry_gap" and "identity" not in collection.failures:
+                metric = labels.get("metric_category", "")
+                if condition_recovered(collection, labels, metric, now, self.s.resolution) or replacement_series_healthy(collection, labels, metric, now, self.s.resolution):
+                    result.add(incident["fingerprint"])
+                    continue
             valid = True
             for source in inputs:
                 if source in collection.failures or source in collection.unavailable:
                     valid = False
                     break
-                rows = [r for r in collection.series.get(source, []) if all(r.labels.get(k) == v for k, v in labels.items() if k not in {"cluster", "metric_category", "reason", "phase", "condition"})]
+                rows = [r for r in collection.series.get(source, []) if all(r.labels.get(k) == v for k, v in labels.items() if k not in {"cluster", "metric_category", "reason", "phase", "condition", "uid", "container_id"})]
                 # Condition metrics often disappear when healthy. Absence alone cannot
                 # resolve them; explicit zero series or supporting state is required.
                 if not rows or not any(r.points and r.points[-1][0] >= now - 2*self.s.resolution for r in rows):
@@ -97,8 +103,10 @@ class Engine:
                 current_pods = {(r.labels.get("namespace"), r.labels.get("pod")) for r in identities if r.points and r.points[-1][0] >= now - 2*self.s.resolution}
                 if current_pods and "identity" not in collection.failures:
                     collection.gaps = [g for g in collection.gaps if "pod" not in g["labels"] or (g["labels"].get("namespace"), g["labels"].get("pod")) in current_pods]
+                collection.gaps = filter_gaps(collection, now, self.s.resolution)
                 incidents = await asyncio.to_thread(self.store.list, 100000)
                 retirements = await self.network.classify(collection, incidents, time.time)
+                retirements.update(classify_retirements(collection, incidents, now, self.s.resolution))
                 anomalies = await asyncio.to_thread(self.detector.detect, collection, now)
                 known = {i["fingerprint"]: i for i in incidents}
                 diagnoses = {}
