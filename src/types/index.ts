@@ -164,6 +164,9 @@ export interface DataSource {
   status: string;
   isDefault: boolean;
   scrapeIntervalSeconds?: number;
+  credentialRef?: string;
+  dashboardTemplate?: string;
+  lastCollection?: string;
 }
 export interface MetricQuery {
   expression: string;

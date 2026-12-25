@@ -13,6 +13,7 @@ const GET_PATHS = [
   new RegExp(`^/api/v1/incidents/${UUID}/logs$`),
   /^\/api\/v1\/investigation\/models$/,
   /^\/api\/v1\/datasources$/,
+  /^\/api\/v1\/intelligence$/,
   /^\/api\/v1\/intelligence\/fixtures$/,
   /^\/api\/v1\/detectors\/shadow$/,
   /^\/api\/v1\/telemetry\/catalogue$/,
@@ -24,6 +25,7 @@ const GET_PATHS = [
 const POST_PATHS = [
   /^\/api\/v1\/analysis\/run$/,
   new RegExp(`^/api/v1/incidents/${UUID}/investigate$`),
+  /^\/api\/v1\/datasources\/[a-z0-9_-]+\/test$/,
 ];
 
 const LIST_QUERY_KEYS = new Set(["limit", "offset", "status"]);

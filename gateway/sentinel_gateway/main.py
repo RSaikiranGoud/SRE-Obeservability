@@ -297,7 +297,8 @@ def create_app(
             return no_store(JSONResponse({"detail": "live_api_disabled"}, status_code=503))
         method = request.method.upper()
         investigate_post = method == "POST" and path.endswith("/investigate")
-        if method != "GET" and not (investigate_post and settings.live_investigate_enabled):
+        datasource_test = method == "POST" and path.startswith("/api/v1/datasources/") and path.endswith("/test")
+        if method != "GET" and not ((investigate_post and settings.live_investigate_enabled) or datasource_test):
             return no_store(JSONResponse({"detail": "live_api_disabled"}, status_code=503))
         if not settings.api_token:
             return no_store(JSONResponse({"detail": "api_auth_not_configured"}, status_code=503))
@@ -310,7 +311,7 @@ def create_app(
         if request.url.query:
             url = f"{url}?{request.url.query}"
         headers = {"Accept": "application/json", "Authorization": f"Bearer {settings.api_token}"}
-        body = await request.body() if investigate_post else None
+        body = await request.body() if investigate_post or datasource_test else None
         if body:
             headers["Content-Type"] = request.headers.get("content-type") or "application/json"
         timeout = 120.0 if investigate_post else 10.0
@@ -327,6 +328,7 @@ def create_app(
         "/api/v1/incidents",
         "/api/v1/investigation/models",
         "/api/v1/datasources",
+        "/api/v1/intelligence",
         "/api/v1/intelligence/fixtures",
         "/api/v1/detectors/shadow",
         "/api/v1/telemetry/catalogue",
@@ -352,6 +354,10 @@ def create_app(
 
     @app.api_route("/api/v1/incidents/{incident_id}/investigate", methods=["POST"])
     async def incident_investigate(incident_id: str, request: Request):
+        return await guarded(request)
+
+    @app.api_route("/api/v1/datasources/{source_id}/test", methods=["POST"])
+    async def datasource_test(source_id: str, request: Request):
         return await guarded(request)
 
     return app

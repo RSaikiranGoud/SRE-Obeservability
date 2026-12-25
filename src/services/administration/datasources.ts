@@ -54,21 +54,29 @@ export const DATA_SOURCE_CATALOGUE: DataSourceCatalogueItem[] = [
     id: "sqlserver",
     name: "SQL Server",
     state: "implemented_disabled",
-    detail: "Read-only fixture intelligence is implemented. Live collection stays disabled.",
+    detail: "Read-only blocking, deadlock, wait, capacity and availability collection is implemented. Activation stays server-side.",
   },
   {
     id: "elasticsearch",
     name: "Elasticsearch",
     state: "implemented_disabled",
-    detail: "Read-only fixture intelligence is implemented. Live collection stays disabled.",
+    detail: "Read-only cluster, shard, JVM, disk and thread-pool collection is implemented. Activation stays server-side.",
   },
   {
     id: "kafka",
     name: "Kafka",
     state: "implemented_disabled",
-    detail: "Read-only fixture intelligence is implemented. Live collection stays disabled.",
+    detail: "Read-only broker, consumer-lag and partition collection is implemented. Activation stays server-side.",
   },
 ];
+
+export const DASHBOARD_TEMPLATES: Record<string, string> = {
+  Prometheus: "dash-1",
+  "SQL Server": "dash-5",
+  Elasticsearch: "dash-8",
+  Kafka: "dash-9",
+  PostgreSQL: "dash-6",
+};
 
 export function dataSourceStateLabel(state: DataSourceState) {
   if (state === "implemented_disabled") return "Implemented, activation disabled";
@@ -76,7 +84,14 @@ export function dataSourceStateLabel(state: DataSourceState) {
   return "Unconfigured";
 }
 
-export function validateDataSourceEndpoint(endpoint: string) {
+export function validateDataSourceEndpoint(endpoint: string, type = "Prometheus") {
+  if (type === "SQL Server" || type === "Kafka") {
+    if (!endpoint.trim()) return "Enter a host without credentials.";
+    if (endpoint.includes("@") || /password|pwd|secret/i.test(endpoint)) {
+      return "Endpoints must not include credentials.";
+    }
+    return "";
+  }
   try {
     const url = new URL(endpoint);
     if (!["https:", "http:"].includes(url.protocol)) return "Enter a valid HTTP or HTTPS endpoint.";
@@ -88,5 +103,5 @@ export function validateDataSourceEndpoint(endpoint: string) {
 }
 
 export function canRecordLocalDataSource(type: string) {
-  return ["Prometheus", "Thanos", "Alertmanager", "Loki", "Kubernetes"].includes(type);
+  return ["Prometheus", "Thanos", "Alertmanager", "Loki", "Kubernetes", "SQL Server", "Elasticsearch", "Kafka"].includes(type);
 }

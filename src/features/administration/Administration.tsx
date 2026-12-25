@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import {
   Activity,
@@ -27,9 +27,10 @@ import {
 } from "../../components/ui";
 import { useStore } from "../../stores/useStore";
 import { uid } from "../../utils/export";
-import { liveIncidentMode } from "../../services/boundary";
+import { liveIncidentMode, liveServices } from "../../services/boundary";
 import {
   DATA_SOURCE_CATALOGUE,
+  DASHBOARD_TEMPLATES,
   canRecordLocalDataSource,
   dataSourceStateLabel,
   validateDataSourceEndpoint,
@@ -124,6 +125,19 @@ export default function Administration() {
     [endpoint, setEndpoint] = useState("https://prometheus.example.internal"),
     [role, setRole] = useState("Viewer"),
     [type, setType] = useState("Prometheus"),
+    [credentialRef, setCredentialRef] = useState("sentinel-secrets"),
+    [dashboardTemplate, setDashboardTemplate] = useState("dash-1"),
+    [liveSources, setLiveSources] = useState<
+      {
+        id: string;
+        health: string;
+        configured: boolean;
+        last_successful_collection: string | number | null;
+        capabilities?: string[];
+        dashboard_templates?: string[];
+        credential_reference?: string;
+      }[]
+    >([]),
     [pendingRemove, setPendingRemove] = useState<{
       kind: "source" | "account";
       id: string;
@@ -135,6 +149,18 @@ export default function Administration() {
   const serviceAccounts = Object.entries(store.settings).filter(([k]) =>
     k.startsWith("service-accounts:"),
   );
+  useEffect(() => {
+    if (!liveIncidentMode() || section !== "data-sources") return;
+    liveServices()
+      .datasources()
+      .then((payload) => {
+        const items = (payload as { items?: typeof liveSources }).items ?? [];
+        setLiveSources(items);
+      })
+      .catch(() => {
+        setNotice("Live data-source catalogue is unavailable. No simulated catalogue was loaded.");
+      });
+  }, [section]);
   function save() {
     store.set({ settings: { ...store.settings, ...values } });
     store.log(`Saved ${tile?.name || "administration"} preferences`);
@@ -143,7 +169,7 @@ export default function Administration() {
   function add() {
     if (!name.trim()) return;
     if (section === "data-sources") {
-      const invalid = validateDataSourceEndpoint(endpoint);
+      const invalid = validateDataSourceEndpoint(endpoint, type);
       if (invalid) {
         setNotice(invalid);
         return;
@@ -160,9 +186,11 @@ export default function Administration() {
             name: name.trim(),
             endpoint,
             type,
-            auth: "Gateway managed",
+            auth: credentialRef.trim() ? `Secret ${credentialRef.trim()}` : "Server secret",
             status: "Not tested",
             isDefault: false,
+            credentialRef: credentialRef.trim(),
+            dashboardTemplate,
           },
         ],
       });
@@ -450,6 +478,68 @@ export default function Administration() {
                 </tbody>
               </DataTable>
             </Panel>
+            {liveIncidentMode() && (
+            <Panel
+              title="Registered data sources"
+              subtitle="Server-side catalogue. Credentials are never returned to the browser."
+            >
+              {liveSources.length === 0 ? (
+                <Empty
+                  title="No live catalogue"
+                  description="The live data-source catalogue has not been loaded."
+                />
+              ) : (
+                <DataTable>
+                  <thead>
+                    <tr>
+                      <th>Source</th>
+                      <th>Health</th>
+                      <th>Capabilities</th>
+                      <th>Templates</th>
+                      <th>Credential reference</th>
+                      <th>Last collection</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {liveSources.map((item) => (
+                      <tr key={item.id}>
+                        <td>{item.id}</td>
+                        <td>
+                          <Badge tone={item.configured ? "green" : "amber"}>{item.health}</Badge>
+                        </td>
+                        <td>{(item.capabilities || []).join(", ") || "None"}</td>
+                        <td>{(item.dashboard_templates || []).join(", ") || "None"}</td>
+                        <td>{item.credential_reference || "unconfigured"}</td>
+                        <td>{item.last_successful_collection || "Not collected"}</td>
+                        <td>
+                          <Button
+                            onClick={() => {
+                              liveServices()
+                                .testDataSource(item.id)
+                                .then((payload) => {
+                                  const result = payload as { health?: string; fabricated?: boolean };
+                                  if (result.fabricated) {
+                                    setNotice("The server refused a fabricated connection result.");
+                                    return;
+                                  }
+                                  setNotice(`Connection health: ${result.health || "unknown"}.`);
+                                })
+                                .catch(() => {
+                                  setNotice("Live connection test failed. No simulated result was recorded.");
+                                });
+                            }}
+                          >
+                            Test connection
+                          </Button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </DataTable>
+              )}
+            </Panel>
+            )}
             {!liveIncidentMode() && (
             <Panel
               title="Telemetry data sources"
@@ -894,7 +984,13 @@ export default function Administration() {
                 <Select
                   label="Data source type"
                   value={type}
-                  onChange={setType}
+                      onChange={(value) => {
+                        setType(value);
+                        setDashboardTemplate(DASHBOARD_TEMPLATES[value] || "");
+                        if (value === "SQL Server") setEndpoint("sqlserver.example.internal:1433");
+                        else if (value === "Kafka") setEndpoint("kafka.example.internal:9092");
+                        else setEndpoint("https://prometheus.example.internal");
+                      }}
                   options={[
                     "Prometheus",
                     "Thanos",
@@ -911,14 +1007,29 @@ export default function Administration() {
                 Endpoint
                 <input
                   required
-                  type="url"
                   value={endpoint}
                   onChange={(e) => setEndpoint(e.target.value)}
                 />
               </label>
+              <label>
+                Credential reference
+                <input
+                  value={credentialRef}
+                  onChange={(e) => setCredentialRef(e.target.value)}
+                  aria-label="Credential reference"
+                />
+              </label>
+              <label>
+                Dashboard template
+                <input
+                  value={dashboardTemplate}
+                  onChange={(e) => setDashboardTemplate(e.target.value)}
+                  aria-label="Dashboard template"
+                />
+              </label>
               <p className="fine-print">
-                Authentication will be gateway managed. No credentials are
-                collected.
+                Store only a secret name. Passwords and tokens stay in server-side
+                secret configuration and are never collected here.
               </p>
             </>
           ) : (

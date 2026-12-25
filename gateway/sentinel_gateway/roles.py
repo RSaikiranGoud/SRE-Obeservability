@@ -18,6 +18,7 @@ READ_PATHS = (
     re.compile(rf"^/api/v1/incidents/{UUID}/logs$"),
     re.compile(r"^/api/v1/investigation/models$"),
     re.compile(r"^/api/v1/datasources$"),
+    re.compile(r"^/api/v1/intelligence$"),
     re.compile(r"^/api/v1/intelligence/fixtures$"),
     re.compile(r"^/api/v1/detectors/shadow$"),
     re.compile(r"^/api/v1/telemetry/catalogue$"),
@@ -28,7 +29,10 @@ READ_PATHS = (
 )
 
 OPERATOR_PATHS = (re.compile(rf"^/api/v1/incidents/{UUID}/investigate$"),)
-ADMIN_PATHS = (re.compile(r"^/api/v1/analysis/run$"),)
+ADMIN_PATHS = (
+    re.compile(r"^/api/v1/analysis/run$"),
+    re.compile(r"^/api/v1/datasources/[a-z0-9_-]+/test$"),
+)
 
 
 def safe_next_path(value: str | None) -> str:

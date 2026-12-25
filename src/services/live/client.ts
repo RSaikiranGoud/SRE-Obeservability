@@ -285,6 +285,24 @@ export const liveBackendService = {
     liveApiEnabled?: boolean,
   ) =>
     liveRequest("/api/v1/alerts", {}, session, fetcher, liveApiEnabled),
+  datasources: async (
+    session?: LiveSession,
+    fetcher?: Fetcher,
+    liveApiEnabled?: boolean,
+  ) => liveRequest("/api/v1/datasources", {}, session, fetcher, liveApiEnabled),
+  testDataSource: async (
+    sourceId: string,
+    session?: LiveSession,
+    fetcher?: Fetcher,
+    liveApiEnabled?: boolean,
+  ) =>
+    liveRequest(
+      `/api/v1/datasources/${sourceId}/test`,
+      { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" },
+      session,
+      fetcher,
+      liveApiEnabled,
+    ),
   telemetryQuery: async (
     params: Record<string, string>,
     session?: LiveSession,

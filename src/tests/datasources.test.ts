@@ -26,7 +26,10 @@ describe("data source administration", () => {
   it("rejects credentialed endpoints and planned local records", () => {
     expect(validateDataSourceEndpoint("https://user:pass@prometheus.example")).toMatch(/credentials/);
     expect(validateDataSourceEndpoint("https://prometheus.example")).toBe("");
-    expect(canRecordLocalDataSource("Kafka")).toBe(false);
+    expect(validateDataSourceEndpoint("sql.example:1433", "SQL Server")).toBe("");
+    expect(validateDataSourceEndpoint("user:pass@sql.example", "SQL Server")).toMatch(/credentials/);
+    expect(canRecordLocalDataSource("Kafka")).toBe(true);
     expect(canRecordLocalDataSource("Prometheus")).toBe(true);
+    expect(canRecordLocalDataSource("OpenTelemetry")).toBe(false);
   });
 });
