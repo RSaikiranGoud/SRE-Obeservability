@@ -3,7 +3,7 @@
 **Date:** 25 December 2026  
 **Programme:** Overnight deployment and product engineering  
 **Approved checkpoint reviewed:** `23451af`  
-**Local source after overnight product commits:** `893276f`, plus the documentation commit that contains this report  
+**Local HEAD after overnight commits:** `73effce`  
 **Lab deploy of overnight source:** not performed  
 **High availability:** not claimed  
 **Tenant isolation:** not claimed  
@@ -48,6 +48,7 @@ Overnight local commits after `23451af`, not pushed to remote `main`:
 | `c68994d` | Sentinel process metrics that are not estate detector inputs |
 | `b55caab` | Technology-specific PostgreSQL, Elasticsearch and Kafka demonstration dashboards |
 | `893276f` | CI gates, SBOM generation and command-centre end-to-end checks |
+| `73effce` | Product documentation, demonstration screenshots and this report |
 
 `origin/main` was not updated. Untracked leftovers were left uncommitted: `.cursor/mcp.json`, `backend/artifacts/evaluation/phase3b2-src-backup/`, `docs/SENTINEL_BACKEND_ARCHITECTURE_AUDIT.md`, `docs/SENTINEL_BACKEND_INTEGRATION_ASSESSMENT.md`.
 
