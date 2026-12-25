@@ -1,6 +1,6 @@
 # Backend 0.2.8 prepared release
 
-**Status:** prepared for review. Not built, published or deployed.  
+**Status:** image built on the authorised jumpbox. Not published or deployed. Publish remains blocked without a valid project-scoped Harbor robot.  
 **Do not reuse:** backend `0.2.7`  
 **Current lab rollback image:** `sentinel:0.2.6@sha256:db30cc7e6b42ecfc2a712146d45861993e60a11c32e48b0e59df6c6d0f30b4fe`
 
@@ -42,6 +42,12 @@ If a later authorised 0.2.8 deploy fails validation:
 3. Leave frontend `1.8.2` and gateway `0.1.4` unchanged.
 4. Do not reconcile incidents as part of rollback.
 
+## Local build record
+
+The authorised jumpbox built `harbor.k8s.ad.aurowise.com/sentinel/sentinel:0.2.8` from `6fa4db1`. The local image ID is `sha256:392e0009432e2f343b52b39f01412904f54081b21ebcbfba8f5f9afa19aa8f24`. The digest in `deployment.yaml` stays `PENDING_APPROVED_BUILD` until a registry push succeeds.
+
+Shadow observation can use `scripts/shadow_observe_live.py` after a digest-pinned shadow deploy. Persistence, Grok, remediation and historical reconciliation stay disabled.
+
 ## Stop
 
-Stop for review before building, publishing or deploying this release.
+Do not publish with Harbor administrator credentials. Do not deploy until the image is published and digest-pinned.
