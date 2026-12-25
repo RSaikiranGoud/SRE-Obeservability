@@ -1,0 +1,100 @@
+# Customer deployments override these values. No home-lab DNS, registry or issuer is required.
+nameOverride: sentinel
+namespace: sentinel
+
+image:
+  pullPolicy: IfNotPresent
+  pullSecrets: []
+  frontend:
+    repository: sentinel-frontend
+    tag: "1.8.2"
+    digest: ""
+  backend:
+    repository: sentinel
+    tag: "0.2.8"
+    digest: ""
+  gateway:
+    repository: sentinel-auth-gateway
+    tag: "0.1.4"
+    digest: ""
+
+frontend:
+  replicas: 2
+  servicePort: 80
+  containerPort: 8080
+  liveProxyEnabled: false
+  resources:
+    requests: { cpu: 50m, memory: 64Mi }
+    limits: { cpu: 250m, memory: 256Mi }
+
+backend:
+  # One replica until leader election and concurrent writers are validated.
+  replicas: 1
+  strategy: Recreate
+  servicePort: 8000
+  clusterName: default
+  prometheusUrl: ""
+  thanosUrl: ""
+  alertmanagerUrl: ""
+  lokiUrl: ""
+  elasticsearchUrl: ""
+  otlpUrl: ""
+  litellmUrl: ""
+  litellmModel: ""
+  litellmModels: ""
+  llmMaxCalls: 3
+  llmMaxTokens: 1200
+  llmCostCeilingUsd: 0
+  kubernetesUrl: https://kubernetes.default.svc
+  detectorShadowEnabled: true
+  incidentPersistenceEnabled: false
+  historicalReconciliationEnabled: false
+  labGrokEnabled: false
+  resources:
+    requests: { cpu: 250m, memory: 512Mi }
+    limits: { cpu: "1", memory: 1536Mi }
+
+gateway:
+  enabled: true
+  replicas: 2
+  liveProxyEnabled: false
+  oidcIssuer: ""
+  oidcClientId: ""
+  oidcRedirectUrl: ""
+  publicOrigin: ""
+  resources:
+    requests: { cpu: 50m, memory: 64Mi }
+    limits: { cpu: 250m, memory: 256Mi }
+
+postgresql:
+  # Use an existing database. This chart does not install PostgreSQL.
+  external: true
+  existingSecret: sentinel-secrets
+  databaseUrlKey: SENTINEL_DATABASE_URL
+
+secrets:
+  existingSecret: sentinel-secrets
+
+ingress:
+  enabled: true
+  className: ""
+  host: sentinel.example.com
+  tlsSecretName: sentinel-tls
+  clusterIssuer: ""
+
+networkPolicy:
+  enabled: true
+  dnsNamespace: kube-system
+  postgresPort: 5432
+  prometheusPort: 9090
+  extraEgress: []
+
+serviceAccount:
+  create: true
+  name: sentinel
+
+rbac:
+  create: true
+
+migration:
+  enabled: true
