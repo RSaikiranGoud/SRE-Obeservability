@@ -1,7 +1,7 @@
 # Aurowise Sentinel — programme progress
 
 **Date:** 25 December 2026  
-**Status:** Lab console is live for authenticated incident, anomaly, stored RCA, Prometheus, inventory, Alertmanager and Loki reads. Stage F is closed at `240140e`. Manual investigations remain active. Stage G and the fault lab are prepared and not activated.  
+**Status:** Lab console is live on backend `0.2.6`, frontend `1.8.2` and gateway `0.1.4`. The hardening deploy was rolled back after a live telemetry-gap storm. The second fault-lab evaluation was not started. Grok remains disabled.  
 **Lab console:** `https://sentinel.k8s.ad.aurowise.com`
 
 This document is a single history of work completed on Sentinel from the original console and backend through the current evaluation phase. Detailed evidence stays in the phase documents linked below.
@@ -172,7 +172,7 @@ Default local configuration remains `SERVICE_MODE=demo` and `LIVE_API_ENABLED=fa
 - Autonomous remediation
 - Live Prometheus browser validation marked as passed
 
-Stage F comparison is in [SENTINEL_STAGE_F_INVESTIGATION_REPORT.md](SENTINEL_STAGE_F_INVESTIGATION_REPORT.md). Stage G prerequisites and the current live incident snapshot are in [SENTINEL_STAGE_G_PREPARATION.md](SENTINEL_STAGE_G_PREPARATION.md). Fault-lab design is in [SENTINEL_FAULT_LAB_EVALUATION.md](SENTINEL_FAULT_LAB_EVALUATION.md).
+Stage F comparison is in [SENTINEL_STAGE_F_INVESTIGATION_REPORT.md](SENTINEL_STAGE_F_INVESTIGATION_REPORT.md). Stage G prerequisites and the current live incident snapshot are in [SENTINEL_STAGE_G_PREPARATION.md](SENTINEL_STAGE_G_PREPARATION.md). Fault-lab design is in [SENTINEL_FAULT_LAB_EVALUATION.md](SENTINEL_FAULT_LAB_EVALUATION.md). The original live evaluation remains [SENTINEL_REAL_WORLD_EVALUATION_REPORT.md](SENTINEL_REAL_WORLD_EVALUATION_REPORT.md). Hardening is recorded in [SENTINEL_DETECTION_HARDENING_REPORT.md](SENTINEL_DETECTION_HARDENING_REPORT.md). The rolled-back lab deploy is recorded in [SENTINEL_FAULT_LAB_V2_REPORT.md](SENTINEL_FAULT_LAB_V2_REPORT.md).
 
 ## Document map
 
