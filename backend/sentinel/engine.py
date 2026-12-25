@@ -16,6 +16,7 @@ from .lifecycle import (
     replacement_series_healthy,
 )
 from .rca import attach_report, deterministic_finding
+from .correlation import correlate
 
 
 INPUTS = {
@@ -201,6 +202,8 @@ class Engine:
                         diagnoses[member.fingerprint] = member_diagnosis(diagnosis, anomaly, members)
                 recoverable = self.recoverable(incidents, collection, now)
                 await asyncio.to_thread(self.store.reconcile, anomalies, diagnoses, now, recoverable, retirements)
+                correlated = await asyncio.to_thread(self.store.list, 100000)
+                await asyncio.to_thread(self.store.apply_correlations, correlate(correlated, now), now)
                 self.last_scan = now
                 self.last_collection = collection
                 self.anomalies = anomalies

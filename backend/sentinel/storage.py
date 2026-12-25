@@ -187,6 +187,28 @@ class Store:
         self.sql(cursor, "INSERT INTO sentinel_investigations (id,incident_id,revision,created_at,status,supersedes,payload) VALUES (?,?,?,?,?,?,?)", (str(uuid.uuid4()), incident_id, revision, now, diagnosis["rca"]["diagnosis_status"], old[0] if old else None, json.dumps(payload, allow_nan=False)))
         return revision
 
+    def apply_correlations(self, assignments, now):
+        with self.lock, self.transaction():
+            with closing(self.connection.cursor()) as cursor:
+                rows = self.sql(cursor, "SELECT id,payload FROM sentinel_incidents").fetchall()
+                for incident_id, payload in rows:
+                    incident = json.loads(payload)
+                    previous = incident.get("correlation")
+                    current = assignments.get(incident_id)
+                    if current:
+                        incident["correlation"] = current
+                        rca = ((incident.get("diagnosis") or {}).get("rca"))
+                        if isinstance(rca, dict):
+                            rca["correlated_incident_ids"] = current["related_ids"]
+                            rca["primary_incident_id"] = current["primary_id"]
+                    elif previous:
+                        incident.pop("correlation", None)
+                    else:
+                        continue
+                    if previous != incident.get("correlation"):
+                        self.audit(cursor, incident_id, now, "correlated", incident.get("correlation") or {"cleared": True})
+                    self.save(cursor, incident)
+
     def investigation(self, incident_id):
         with self.lock, self.transaction():
             with closing(self.connection.cursor()) as cursor:
