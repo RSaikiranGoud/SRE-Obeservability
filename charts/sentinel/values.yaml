@@ -33,6 +33,10 @@ backend:
   strategy: Recreate
   servicePort: 8000
   clusterName: default
+  environment: default
+  sqlserverHost: ""
+  kafkaBootstrap: ""
+  kafkaSecurityProtocol: PLAINTEXT
   prometheusUrl: ""
   thanosUrl: ""
   alertmanagerUrl: ""
@@ -87,6 +91,9 @@ networkPolicy:
   dnsNamespace: kube-system
   postgresPort: 5432
   prometheusPort: 9090
+  sqlserverPort: 1433
+  kafkaPort: 9092
+  elasticsearchPort: 9200
   extraEgress: []
 
 serviceAccount:

@@ -1,0 +1,20 @@
+# Minimal portable install: frontend and backend only. No home-lab DNS, registry,
+# identity provider or certificate issuer is required.
+namespace: sentinel
+gateway:
+  enabled: false
+ingress:
+  enabled: false
+frontend:
+  replicas: 1
+  liveProxyEnabled: false
+backend:
+  replicas: 1
+  detectorShadowEnabled: true
+  incidentPersistenceEnabled: false
+  historicalReconciliationEnabled: false
+  labGrokEnabled: false
+networkPolicy:
+  enabled: false
+migration:
+  enabled: true

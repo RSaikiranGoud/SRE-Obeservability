@@ -1,0 +1,47 @@
+# Enterprise-oriented values. This profile does not claim high availability.
+# Backend remains one replica with Recreate. Tenant isolation is not claimed.
+namespace: sentinel
+image:
+  pullPolicy: IfNotPresent
+frontend:
+  replicas: 2
+  liveProxyEnabled: false
+  resources:
+    requests: { cpu: 100m, memory: 128Mi }
+    limits: { cpu: 500m, memory: 512Mi }
+backend:
+  replicas: 1
+  strategy: Recreate
+  clusterName: default
+  environment: production
+  detectorShadowEnabled: true
+  incidentPersistenceEnabled: false
+  historicalReconciliationEnabled: false
+  labGrokEnabled: false
+  resources:
+    requests: { cpu: 500m, memory: 1Gi }
+    limits: { cpu: "2", memory: 2Gi }
+gateway:
+  enabled: true
+  replicas: 2
+  liveProxyEnabled: false
+  oidcIssuer: https://idp.example.com
+  oidcClientId: sentinel
+  oidcRedirectUrl: https://sentinel.example.com/oauth2/callback
+  publicOrigin: https://sentinel.example.com
+ingress:
+  enabled: true
+  className: nginx
+  host: sentinel.example.com
+  tlsSecretName: sentinel-tls
+  clusterIssuer: ""
+networkPolicy:
+  enabled: true
+  extraEgress: []
+postgresql:
+  external: true
+  existingSecret: sentinel-secrets
+secrets:
+  existingSecret: sentinel-secrets
+rbac:
+  create: true

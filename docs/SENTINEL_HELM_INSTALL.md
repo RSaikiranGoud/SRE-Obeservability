@@ -17,6 +17,20 @@ helm upgrade --install sentinel charts/sentinel -n sentinel --create-namespace -
 
 The first backend activation keeps `detectorShadowEnabled=true` and `incidentPersistenceEnabled=false`. Gateway probes use `/healthz`. Frontend and gateway live-proxy flags stay false until the customer OIDC issuer, client and public origin are configured.
 
+Value examples:
+
+- `charts/sentinel/values-minimal.yaml` — frontend and backend only
+- `charts/sentinel/values-standard.yaml` — gateway, Ingress TLS secret reference and NetworkPolicy
+- `charts/sentinel/values-enterprise.yaml` — larger resource requests and OIDC placeholders
+
+The chart installs without home-lab DNS, Harbor, a specific identity provider or a certificate issuer. Supply a TLS Secret name; cert-manager is optional.
+
+Disposable validation covers fresh install, external PostgreSQL, migration hook, OIDC placeholders, Ingress TLS secret references, NetworkPolicy, resource requests, upgrade, rollback and uninstall. Uninstall must leave the external database in place.
+
+## Unsupported high availability
+
+This chart does not claim high availability. Backend replicas stay at 1 with Recreate. There is no leader election, multi-writer persistence or PodDisruptionBudget. Frontend and gateway replica counts are availability aids for stateless processes only.
+
 ## Upgrade
 
 1. Run the chart migration hook. `Store.open()` creates or verifies Sentinel tables.

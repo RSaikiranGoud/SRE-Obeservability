@@ -35,6 +35,12 @@ spec:
         - protocol: TCP
           port: {{ .Values.networkPolicy.prometheusPort }}
         - protocol: TCP
+          port: {{ .Values.networkPolicy.sqlserverPort | default 1433 }}
+        - protocol: TCP
+          port: {{ .Values.networkPolicy.kafkaPort | default 9092 }}
+        - protocol: TCP
+          port: {{ .Values.networkPolicy.elasticsearchPort | default 9200 }}
+        - protocol: TCP
           port: 443
     {{- with .Values.networkPolicy.extraEgress }}
     {{- toYaml . | nindent 4 }}
