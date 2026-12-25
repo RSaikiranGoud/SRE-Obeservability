@@ -15,7 +15,7 @@ Stage A and checkpoint `0fa190b` were approved before this activation. No new im
 | B Prometheus catalogue | `c0dce9e` | Backend and gateway telemetry query true |
 | C Inventory and namespace reads | `64c81c8` | Inventory flags true; `namespaces` get/list added |
 | D Alertmanager | `958147d` | Alertmanager flags true |
-| E Loki | recorded with this report | Loki URL, flag and `:3100` egress to `loki-0` |
+| E Loki | `6d65c9f` | Loki URL, flag and `:3100` egress to `loki-0` |
 
 ## Shared validation after every stage
 

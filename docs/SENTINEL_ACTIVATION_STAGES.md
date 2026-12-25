@@ -49,7 +49,7 @@ Rollback: set the Alertmanager flag false.
 
 ## Stage E — Loki URL and narrowly scoped NetworkPolicy egress
 
-**Activated:** 25 December 2026.  
+**Activated:** 25 December 2026. Checkpoint `6d65c9f`.  
 Set `SENTINEL_LOKI_URL=http://loki.logging.svc:3100`, added backend egress to `loki-0` only, and enabled `SENTINEL_LOKI_QUERY_ENABLED=true`.
 
 Result: passed. Backend reached Loki ready. Loki canary and Alloy timed out. Incident `780b1f21-d364-41ee-9970-15991225960a` returned 9 redacted untrusted lines for `identity/keycloak-0`. Browser LogQL was rejected. Model prompts still exclude raw logs. Investigation writes stayed disabled.
