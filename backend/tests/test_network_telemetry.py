@@ -218,7 +218,7 @@ class RetirementStorageTests(unittest.IsolatedAsyncioTestCase):
     async def retirement(self):
         kube = AsyncMock(); kube.node_lifecycle.return_value = {"available": True, "scope": "node_only"}
         reader = AsyncMock(); reader.read.return_value = {INSTANCE: snapshot()}
-        return await NetworkTelemetry(Settings(), reader, kube).classify(Collection(), self.store.list(), lambda: NOW)
+        return await NetworkTelemetry(Settings(cluster="aurowise"), reader, kube).classify(Collection(), self.store.list(), lambda: NOW)
 
     async def test_retire_existing_incident_and_preserve_audit(self):
         before = self.store.get(self.incident_id)
@@ -266,7 +266,7 @@ class GroupingTests(unittest.IsolatedAsyncioTestCase):
             async def collect(self, now):
                 return Collection(gaps=copy.deepcopy(gaps), series={"targets": [Series({"instance": INSTANCE}, [(NOW, 1)])]})
         model = AsyncMock()
-        engine = Engine(Settings(), Collector(), store, model)
+        engine = Engine(Settings(cluster="aurowise"), Collector(), store, model)
         engine.network.reader = AsyncMock(); engine.network.reader.read.return_value = {INSTANCE: snapshot()}
         with patch("sentinel.engine.time.time", return_value=NOW):
             result = await engine.run()

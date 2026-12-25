@@ -41,8 +41,8 @@ class GatewaySettings:
     loki_query_enabled: bool = False
     live_investigate_enabled: bool = False
     api_token: str = field(default="", repr=False)
-    backend_url: str = "http://sentinel.sentinel-ai-sre.svc.cluster.local:8000"
-    prometheus_url: str = "http://monitoring-kube-prometheus-prometheus.monitoring.svc.cluster.local:9090"
+    backend_url: str = ""
+    prometheus_url: str = ""
     tls_ca_file: str = ""
 
     def __post_init__(self) -> None:
@@ -105,14 +105,8 @@ class GatewaySettings:
             loki_query_enabled=os.getenv("SENTINEL_LOKI_QUERY_ENABLED", "false").lower() == "true",
             live_investigate_enabled=os.getenv("SENTINEL_LIVE_INVESTIGATE_ENABLED", "false").lower() == "true",
             api_token=os.getenv("SENTINEL_API_TOKEN", ""),
-            backend_url=os.getenv(
-                "SENTINEL_BACKEND_URL",
-                "http://sentinel.sentinel-ai-sre.svc.cluster.local:8000",
-            ),
-            prometheus_url=os.getenv(
-                "SENTINEL_PROMETHEUS_URL",
-                "http://monitoring-kube-prometheus-prometheus.monitoring.svc.cluster.local:9090",
-            ),
+            backend_url=os.getenv("SENTINEL_BACKEND_URL", ""),
+            prometheus_url=os.getenv("SENTINEL_PROMETHEUS_URL", ""),
             tls_ca_file=os.getenv("SENTINEL_TLS_CA_FILE", ""),
         )
 

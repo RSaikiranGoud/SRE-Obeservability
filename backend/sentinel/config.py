@@ -30,6 +30,7 @@ class Settings:
     litellm_url: str = ""
     litellm_key: str = field(default="", repr=False)
     litellm_model: str = ""
+    litellm_models: tuple[str, ...] = ()
     investigation_provider: str = "litellm"
     lab_grok_enabled: bool = False
     grok_model: str = "grok-4.7"
@@ -49,7 +50,7 @@ class Settings:
     application_log_namespaces: tuple[str, ...] = ()
     ingress_controller_namespace: str = ""
     ingress_controller_selector: str = ""
-    cluster: str = "aurowise"
+    cluster: str = "default"
     scan_interval: int = 300
     condition_scan_interval: int = 60
     telemetry_scan_interval: int = 180
@@ -77,9 +78,15 @@ class Settings:
     lifecycle_epoch: float = 0.0
     detector_shadow_enabled: bool = False
     incident_persistence_enabled: bool = True
+    elasticsearch_url: str = ""
+    otlp_url: str = ""
+    sqlserver_dsn: str = field(default="", repr=False)
+    postgresql_monitor_dsn: str = field(default="", repr=False)
+    kafka_bootstrap: str = field(default="", repr=False)
+    llm_cost_ceiling_usd: float = 0.0
 
     def __post_init__(self):
-        for name in ("prometheus_url", "thanos_url", "alertmanager_url", "litellm_url", "kubernetes_url", "loki_url"):
+        for name in ("prometheus_url", "thanos_url", "alertmanager_url", "litellm_url", "kubernetes_url", "loki_url", "elasticsearch_url", "otlp_url"):
             object.__setattr__(self, name, validate_url(getattr(self, name), name))
         for name in ("scan_interval", "condition_scan_interval", "telemetry_scan_interval", "baseline_days", "resolution", "baseline_resolution", "concurrency", "max_series", "max_samples", "max_cache_samples", "max_response_bytes", "llm_max_tokens", "llm_input_bytes", "kubernetes_max_investigations", "investigation_max_requests", "manual_investigation_interval"):
             if getattr(self, name) <= 0:
@@ -92,6 +99,8 @@ class Settings:
             raise ValueError("invalid detector thresholds")
         if self.investigation_provider not in {"litellm", "grok", "deterministic"}:
             raise ValueError("investigation_provider must be litellm, grok or deterministic")
+        if self.llm_cost_ceiling_usd < 0:
+            raise ValueError("llm_cost_ceiling_usd must be zero or positive")
         if self.prometheus_token and self.prometheus_username:
             raise ValueError("choose bearer or basic authentication")
         # Injected label selectors are not accepted; these are server-controlled settings.
