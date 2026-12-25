@@ -201,12 +201,22 @@ export const apiErrorSchema = z
   })
   .strict();
 
+export const liveCapabilitiesSchema = z.strictObject({
+  telemetry_query: z.boolean(),
+  alertmanager_query: z.boolean(),
+  inventory_query: z.boolean(),
+  loki_query: z.boolean(),
+  live_investigate: z.boolean(),
+  analysis_run: z.boolean(),
+});
+
 export const liveSessionSchema = z.strictObject({
   authenticated: z.boolean(),
   authorised: z.boolean(),
   role: z.string().nullable(),
   subject: z.string().optional(),
   name: z.string().optional(),
+  capabilities: liveCapabilitiesSchema.optional(),
 });
 
 export const authConfigSchema = z.strictObject({

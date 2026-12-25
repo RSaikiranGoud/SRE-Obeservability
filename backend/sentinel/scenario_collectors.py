@@ -44,28 +44,28 @@ class ScenarioCollectors:
             return {"status": "disabled_or_namespace_not_allowed"}
         if not self.s.loki_url or not ns or not pod:
             return {"status": "loki_or_resource_not_configured"}
-        query = '{namespace='+json.dumps(ns)+',pod='+json.dumps(pod)+'}'
-        if resource.get("container"):
-            query = query[:-1]+',container='+json.dumps(resource["container"])+'}'
-        headers = {"Authorization": "Bearer "+self.s.loki_token} if self.s.loki_token else {}
+        from .loki import Loki, LokiError
         try:
-            async with httpx.AsyncClient(timeout=self.s.query_timeout, transport=self.transport, follow_redirects=False, trust_env=False) as client:
-                async with client.stream("GET", self.s.loki_url+"/loki/api/v1/query_range", params={"query": query, "start": int((now-900)*1e9), "end": int(now*1e9), "limit": 50, "direction": "backward"}, headers=headers) as response:
-                    response.raise_for_status()
-                    raw = bytearray()
-                    async for chunk in response.aiter_bytes():
-                        raw.extend(chunk)
-                        if len(raw) > 64000:
-                            return {"status": "log_response_budget_exceeded"}
-                    data = json.loads(raw)
-                    if data.get("status") != "success":
-                        return {"status": "loki_query_failed"}
-                    lines = [(float(ts)/1e9, value) for stream in data.get("data", {}).get("result", []) for ts,value in stream.get("values", []) if now-900 <= float(ts)/1e9 <= now]
-                    lines.sort()
-                    excerpt = redact.text("\n".join(value for _,value in lines[-50:]), 4000)
-                    return {"status": "collected", "source": "loki", "observed_at": now, "start": lines[0][0] if lines else None, "end": lines[-1][0] if lines else None, "excerpt": excerpt, "signals": self.kube.log_signals(excerpt), "limited": len(lines) >= 50}
+            result = await Loki(self.s, transport=self.transport).query_incident(resource, now, require_enabled=False)
+        except LokiError as exc:
+            reason = str(exc)
+            if reason in {"log_response_budget_exceeded", "loki_query_failed"}:
+                return {"status": reason}
+            return {"status": "logs_unavailable"}
         except (OSError, ValueError, TypeError, httpx.HTTPError):
             return {"status": "logs_unavailable"}
+        excerpt = redact.text(result.get("excerpt") or "", 4000)
+        return {
+            "status": "collected",
+            "source": "loki",
+            "untrusted": True,
+            "observed_at": now,
+            "start": result.get("start"),
+            "end": result.get("end"),
+            "excerpt": excerpt,
+            "signals": self.kube.log_signals(excerpt),
+            "limited": bool(result.get("limited")),
+        }
 
     async def collect(self, anomaly, collection, now, requested=()):
         for key, entry in list(self.cache.items()):

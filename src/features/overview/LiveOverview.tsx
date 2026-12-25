@@ -27,6 +27,10 @@ import {
 import { LIVE_API_ENABLED } from "../../services/live/access";
 import { loadLiveAlerts } from "../../services/alerts/live";
 import {
+  formatEstateHealth,
+  loadLiveEstateHealth,
+} from "../../services/overview/estateHealth";
+import {
   affectedLiveResources,
   liveCommandStatus,
   liveNextAction,
@@ -68,6 +72,11 @@ export default function LiveOverview() {
   const alertsQuery = useQuery({
     queryKey: ["live-alerts"],
     queryFn: loadLiveAlerts,
+    retry: false,
+  });
+  const estateQuery = useQuery({
+    queryKey: ["live-estate-health"],
+    queryFn: loadLiveEstateHealth,
     retry: false,
   });
   const firingAlerts = (alertsQuery.data ?? []).filter((alert) => alert.state === "Firing");
@@ -200,7 +209,7 @@ export default function LiveOverview() {
       )}
       <Panel
         title="Estate summary"
-        subtitle="Compact live health from backend incidents, anomalies and scan status"
+        subtitle="Compact live health from incidents, anomalies, Prometheus, inventory and Alertmanager"
         action={<Badge tone="green">LIVE BACKEND</Badge>}
       >
         <div className="estate-summary">
@@ -253,7 +262,15 @@ export default function LiveOverview() {
             </strong>
           </span>
           <span>
-            Estate telemetry <strong>Unavailable</strong>
+            Estate telemetry{" "}
+            <strong>
+              {!LIVE_API_ENABLED
+                ? "Unavailable"
+                : formatEstateHealth(
+                    estateQuery.data,
+                    estateQuery.isLoading ? "loading" : estateQuery.isError ? "error" : "ready",
+                  )}
+            </strong>
           </span>
         </div>
       </Panel>

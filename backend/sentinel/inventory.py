@@ -2,6 +2,7 @@
 
 import json
 import re
+import time
 from urllib.parse import quote
 
 from .redaction import Redactor
@@ -23,6 +24,11 @@ KINDS = {
 SENSITIVE = ("password", "token", "secret", "authorization", "credential", "key")
 NAME = re.compile(r"^[a-z0-9]([-a-z0-9]*[a-z0-9])?$")
 MAX_ITEMS = 200
+PAGE_SIZE = 50
+MAX_PAGES = 8
+MAX_LIST_BYTES = 4_000_000
+LIST_TIME_SECONDS = 15.0
+CONTINUE = re.compile(r"^[A-Za-z0-9._~+/=-]{1,2048}$")
 ALLOWED_QUERY = {"kind", "namespace", "name", "scope"}
 INCIDENT_KINDS = ("pods", "services", "nodes", "deployments", "statefulsets", "daemonsets", "jobs", "cronjobs")
 
@@ -146,6 +152,39 @@ def _path(kind_key, namespace, name):
     return path
 
 
+async def _list_objects(kubernetes, path):
+    started = time.monotonic()
+    objects, token, pages, used = [], "", 0, 0
+    truncated = False
+    while True:
+        if pages >= MAX_PAGES or (time.monotonic() - started) > LIST_TIME_SECONDS:
+            truncated = True
+            break
+        params = {"limit": PAGE_SIZE}
+        if token:
+            if not CONTINUE.fullmatch(token):
+                raise InventoryError("invalid_continue_token")
+            params["continue"] = token
+        raw = await kubernetes.get(path, params)
+        used += len(raw)
+        if used > MAX_LIST_BYTES:
+            raise InventoryError("inventory_byte_budget_exceeded")
+        payload = json.loads(raw)
+        if not isinstance(payload, dict):
+            raise InventoryError("invalid_inventory_payload")
+        objects.extend(obj for obj in (payload.get("items") or []) if isinstance(obj, dict))
+        pages += 1
+        token = str((payload.get("metadata") or {}).get("continue") or "")
+        if not token:
+            break
+        if len(objects) >= MAX_ITEMS:
+            truncated = True
+            break
+    if len(objects) > MAX_ITEMS:
+        truncated = True
+    return objects[:MAX_ITEMS], truncated
+
+
 async def collect(settings, kubernetes, params=None):
     if not settings.inventory_query_enabled:
         raise PermissionError("live_api_disabled")
@@ -162,12 +201,14 @@ async def collect(settings, kubernetes, params=None):
         if namespaced is False and namespace and key not in {"nodes", "namespaces", "persistentvolumes"}:
             continue
         try:
-            raw = json.loads(await kubernetes.get(_path(key, namespace, name), None if name else {"limit": MAX_ITEMS}))
+            if name:
+                raw = json.loads(await kubernetes.get(_path(key, namespace, name), None))
+                objects, truncated = ([raw] if isinstance(raw, dict) else []), False
+            else:
+                objects, truncated = await _list_objects(kubernetes, _path(key, namespace, name))
         except Exception:
             unavailable.append({"kind": type_name, "reason": "kubernetes_unavailable_or_denied"})
             continue
-        objects = [raw] if name else list(raw.get("items") or [])[:MAX_ITEMS]
-        truncated = (not name) and bool((raw.get("metadata") or {}).get("continue") or len(raw.get("items") or []) > MAX_ITEMS)
         for obj in objects:
             if isinstance(obj, dict):
                 items.append(summarise(type_name, obj, redactor))
@@ -185,8 +226,11 @@ async def collect(settings, kubernetes, params=None):
 
 async def _read_kind(kubernetes, kind_key, namespace, name, redactor):
     type_name, _, _ = KINDS[kind_key]
-    raw = json.loads(await kubernetes.get(_path(kind_key, namespace, name), None if name else {"limit": MAX_ITEMS}))
-    objects = [raw] if name else list(raw.get("items") or [])[:MAX_ITEMS]
+    if name:
+        raw = json.loads(await kubernetes.get(_path(kind_key, namespace, name), None))
+        objects = [raw] if isinstance(raw, dict) else []
+    else:
+        objects, _ = await _list_objects(kubernetes, _path(kind_key, namespace, name))
     return [summarise(type_name, obj, redactor) for obj in objects if isinstance(obj, dict)]
 
 

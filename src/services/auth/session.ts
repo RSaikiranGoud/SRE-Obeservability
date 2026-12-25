@@ -6,12 +6,22 @@ export type AuthConfig = {
   loginPath: string;
 };
 
+export type LiveCapabilities = {
+  telemetry_query: boolean;
+  alertmanager_query: boolean;
+  inventory_query: boolean;
+  loki_query: boolean;
+  live_investigate: boolean;
+  analysis_run: boolean;
+};
+
 export type AuthSession = {
   authenticated: boolean;
   authorised: boolean;
   role: string | null;
   subject?: string;
   name?: string;
+  capabilities?: LiveCapabilities;
 };
 
 export function safeNextPath(value: string | null | undefined): string {

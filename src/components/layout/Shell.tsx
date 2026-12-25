@@ -27,6 +27,10 @@ import { useStore } from "../../stores/useStore";
 import { ContextualAI } from "../intelligence/Intelligence";
 import { useAuth } from "../../features/auth/AuthContext";
 import { liveIncidentMode } from "../../services/boundary";
+import {
+  liveRuntimeBanner,
+  liveRuntimeFooter,
+} from "../../services/live/runtimeStatus";
 const groups = [
   {
     label: "Overview",
@@ -127,6 +131,8 @@ export function Shell() {
   const [refreshed, setRefreshed] = useState("10:00:00");
   const searchRef = useRef<HTMLInputElement>(null);
   const liveIncidents = liveIncidentMode();
+  const capabilities = auth.session?.capabilities;
+  const capabilitiesLoading = liveIncidents && !auth.ready;
   const navGroups = liveIncidents
     ? groups.map((item) =>
         item.label === "Incidents"
@@ -529,7 +535,7 @@ export function Shell() {
         <main id="main" tabIndex={-1}>
           {liveIncidents && !dashboardCanvas && (
             <p className="fine-print" role="status">
-              Live incident, anomaly and stored RCA data is active. Alertmanager, telemetry catalogue and investigation writes stay disabled until activation approval.
+              {liveRuntimeBanner(capabilities, Boolean(capabilitiesLoading), auth.session?.role)}
             </p>
           )}
           <Outlet />
@@ -540,8 +546,7 @@ export function Shell() {
               </span>
             ) : liveIncidents ? (
               <span>
-                <span className="pulse-dot" /> Live backend incidents and
-                anomalies · Alertmanager and catalogue flags remain off
+                <span className="pulse-dot" /> {liveRuntimeFooter(capabilities, Boolean(capabilitiesLoading))}
               </span>
             ) : (
               <>

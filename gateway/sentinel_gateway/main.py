@@ -220,6 +220,14 @@ def create_app(
                 "role": session.role,
                 "subject": session.sub,
                 "name": session.name or session.sub,
+                "capabilities": {
+                    "telemetry_query": settings.telemetry_query_enabled,
+                    "alertmanager_query": settings.alertmanager_query_enabled,
+                    "inventory_query": settings.inventory_query_enabled,
+                    "loki_query": settings.loki_query_enabled,
+                    "live_investigate": settings.live_investigate_enabled,
+                    "analysis_run": False,
+                },
             }
         )
         response.set_cookie(

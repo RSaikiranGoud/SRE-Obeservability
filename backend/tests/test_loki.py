@@ -45,6 +45,17 @@ class LokiAdapterTests(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn("user@example.com", text)
         self.assertIn("[UNTRUSTED_INSTRUCTION]", text)
 
+    def test_preserves_timestamps_while_redacting_phone_numbers(self):
+        text = defend(
+            "1800000000 2026-12-25T09:42:25.31099 09:42:25:31,099 caller +1-555-123-4567 alt 555-123-4567",
+            Redactor(self.settings()),
+        )
+        self.assertIn("1800000000", text)
+        self.assertIn("2026-12-25T09:42:25.31099", text)
+        self.assertIn("09:42:25:31,099", text)
+        self.assertNotIn("555-123-4567", text)
+        self.assertIn("[REDACTED_PHONE]", text)
+
     async def test_disabled_and_unconfigured_fail_closed(self):
         with self.assertRaises(PermissionError):
             await Loki(self.settings(loki_query_enabled=False)).query_incident({"namespace": "demo", "pod": "api"}, 1800000100)
@@ -64,6 +75,7 @@ class LokiAdapterTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result["signals"]["warning_count"], 1)
         self.assertTrue(result["untrusted"])
         self.assertNotIn("hidden", result["excerpt"])
+        self.assertIn("1800000000", result["excerpt"])
         self.assertTrue(any("loki.test/loki/api/v1/query_range" in url for url in seen))
         self.assertFalse(any("query=%7B" in url and "evil" in url for url in seen))
         self.assertIn("namespace", json.dumps(seen))

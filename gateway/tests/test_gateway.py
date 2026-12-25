@@ -183,6 +183,14 @@ class GatewayAuthTests(unittest.TestCase):
                 "role": "Operator",
                 "subject": "user-1",
                 "name": "user-1",
+                "capabilities": {
+                    "telemetry_query": False,
+                    "alertmanager_query": False,
+                    "inventory_query": False,
+                    "loki_query": False,
+                    "live_investigate": False,
+                    "analysis_run": False,
+                },
             },
         )
         self.assertNotIn("token", session.text.lower())

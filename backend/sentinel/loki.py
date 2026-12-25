@@ -13,7 +13,11 @@ MAX_BYTES = 64000
 WINDOW_SECONDS = 900
 INJECTION = re.compile(r"(?i)(ignore previous instructions|system prompt|you are now|run kubectl|delete pod)")
 EMAIL = re.compile(r"\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b", re.I)
-PHONE = re.compile(r"\b(?:\+?\d[\d\s().-]{8,}\d)\b")
+# Formatted numbers and E.164 only. Bare digit runs, unix timestamps and
+# clock fragments such as 09:42:25:31,099 are retained.
+PHONE = re.compile(r"(?<![\w.])(?:\+\d{1,3}[\s.-]*)?(?:\(?\d{2,4}\)?[\s.-]+){2,}\d{2,4}(?!\d)")
+E164 = re.compile(r"(?<!\d)\+[1-9]\d{9,14}(?!\d)")
+DATE = re.compile(r"\d{4}-\d{2}-\d{2}|\d{2}-\d{2}-\d{4}")
 ERROR = re.compile(r"\b(error|exception|fail(?:ed|ure)?|oom|crash)\b", re.I)
 WARNING = re.compile(r"\b(warn(?:ing)?|backoff|timeout|timed out)\b", re.I)
 
@@ -39,7 +43,8 @@ def server_query(resource):
 def defend(text, redactor):
     cleaned = redactor.text(text, 4000)
     cleaned = EMAIL.sub("[REDACTED_EMAIL]", cleaned)
-    cleaned = PHONE.sub("[REDACTED_PHONE]", cleaned)
+    cleaned = E164.sub("[REDACTED_PHONE]", cleaned)
+    cleaned = PHONE.sub(lambda match: match.group(0) if DATE.fullmatch(match.group(0)) else "[REDACTED_PHONE]", cleaned)
     cleaned = INJECTION.sub("[UNTRUSTED_INSTRUCTION]", cleaned)
     return cleaned
 
@@ -55,8 +60,8 @@ class Loki:
         self.settings = settings
         self.transport = transport
 
-    async def query_incident(self, resource, now=None):
-        if not self.settings.loki_query_enabled:
+    async def query_incident(self, resource, now=None, require_enabled=True):
+        if require_enabled and not self.settings.loki_query_enabled:
             raise PermissionError("live_api_disabled")
         if not self.settings.loki_url:
             raise LokiError("loki_unconfigured")

@@ -120,3 +120,29 @@ class InventoryTests(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn("Event", kinds)
         with self.assertRaises(ValueError):
             await collect(settings, kube, {"scope": "incident", "namespace": "demo"})
+
+    async def test_paginates_with_continue_tokens_and_fails_closed_on_invalid_tokens(self):
+        settings = self.settings()
+        pages = {
+            "": {"metadata": {"continue": "page-2"}, "items": [POD]},
+            "page-2": {"metadata": {}, "items": [{**POD, "metadata": {**POD["metadata"], "name": "api-2", "uid": "pod-2"}}]},
+        }
+
+        class PagingKubernetes:
+            async def get(self, path, params=None):
+                token = (params or {}).get("continue") or ""
+                if path != "/api/v1/namespaces/demo/pods" or token not in pages:
+                    raise OSError("missing")
+                return json.dumps(pages[token]).encode()
+
+        payload = await collect(settings, PagingKubernetes(), {"kind": "pods", "namespace": "demo"})
+        self.assertEqual([item["name"] for item in payload["items"]], ["api", "api-2"])
+        self.assertEqual(payload["unavailable"], [])
+
+        class BadTokenKubernetes:
+            async def get(self, path, params=None):
+                return json.dumps({"metadata": {"continue": "bad token"}, "items": [POD]}).encode()
+
+        rejected = await collect(settings, BadTokenKubernetes(), {"kind": "pods", "namespace": "demo"})
+        self.assertEqual(rejected["items"], [])
+        self.assertEqual(rejected["unavailable"][0]["reason"], "kubernetes_unavailable_or_denied")
