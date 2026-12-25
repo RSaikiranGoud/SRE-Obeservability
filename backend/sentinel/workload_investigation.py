@@ -5,7 +5,7 @@ import math
 import re
 from datetime import datetime
 
-WORKLOAD_CATEGORIES = frozenset({"pod_error", "pod_restarts", "oom_killed"})
+WORKLOAD_CATEGORIES = frozenset({"pod_error", "pod_restarts", "oom_killed", "pod_not_ready", "container_creating"})
 EVIDENCE_VERSION = 2
 
 

@@ -51,6 +51,11 @@ export const rcaReportSchema = z
     scenario: z.string(),
     connectivity_tests_performed: z.boolean(),
     executed_actions: z.array(z.unknown()).max(0),
+    symptoms: z.array(z.string()).optional(),
+    contributing_factors: z.array(z.string()).optional(),
+    underlying_cause: z.string().nullable().optional(),
+    correlated_incident_ids: z.array(z.string()).optional(),
+    primary_incident_id: z.string().nullable().optional(),
   })
   .strict();
 

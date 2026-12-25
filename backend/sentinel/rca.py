@@ -40,8 +40,10 @@ def scenario_for(anomaly):
         return "dependency"
     if category in {"service_failure", "ingress_failure", "network_errors", "network_traffic"}:
         return "network"
-    if category in {"node_pressure", "node_not_ready", "pod_pending"}:
+    if category in {"node_pressure", "node_not_ready", "pod_pending", "pod_unschedulable"}:
         return "node"
+    if category in {"pod_not_ready", "container_creating"}:
+        return "deployment"
     return "telemetry"
 
 
@@ -132,10 +134,13 @@ def deterministic_finding(anomaly):
         root = assess_failure(anomaly.evidence.get("kubernetes", {}))
         if root["confirmed"]:
             return {"category": root["category"], "confirmed": True, "confidence": root["confidence"], "statement": root["explanation"], "evidence_refs": root["evidence_refs"], "recommendation": root["recommendation"]}
-    for finding in context.get("findings", []):
-        if finding.get("confirmed"):
-            return finding
-    return None
+    preferred = ("image_error", "oom_kill", "missing_configuration", "failed_probe", "failed_readiness_probe", "unmatched_scheduling_constraint", "insufficient_resources", "unschedulable", "no_ready_endpoints", "intentional_exit")
+    confirmed = [finding for finding in context.get("findings", []) if finding.get("confirmed")]
+    for category in preferred:
+        match = next((finding for finding in confirmed if finding.get("category") == category), None)
+        if match:
+            return match
+    return confirmed[0] if confirmed else None
 
 
 def rca_report(anomaly, diagnosis, now):
@@ -196,7 +201,10 @@ def rca_report(anomaly, diagnosis, now):
             "missing_evidence": missing, "uncertainty": diagnosis.get("uncertainty", anomaly.uncertainty),
             "recommended_diagnostic_actions": diagnosis.get("investigation_steps", []), "recommended_remediation": remediation,
             "verification_steps": verification, "observed_at": now, "scenario": scenario_for(anomaly),
-            "connectivity_tests_performed": False, "executed_actions": []}
+            "connectivity_tests_performed": False, "executed_actions": [],
+            "symptoms": [anomaly.summary],
+            "contributing_factors": [finding["statement"] for finding in anomaly.evidence.get("context", {}).get("findings", []) if finding.get("statement") and finding.get("statement") != root][:5],
+            "underlying_cause": root if status != "insufficient_evidence" else None}
 
 
 def attach_report(anomaly, diagnosis, now):

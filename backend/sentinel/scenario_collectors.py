@@ -188,8 +188,15 @@ class ScenarioCollectors:
         for i,node in enumerate(graph.get("nodes", [])):
             kind, facts = node["resource"]["kind"], node["facts"]
             for j,condition in enumerate(facts.get("conditions", [])):
-                if kind == "Pod" and condition.get("type") == "PodScheduled" and condition.get("status") == "False" and condition.get("reason") == "Unschedulable" and "insufficient" in condition.get("message", "").lower():
-                    finding(i, "insufficient_resources", "The scheduler reports insufficient resources for this Pod.", "Compare the Pod's observed resource requests with node allocatable capacity and scheduling constraints before proposing placement or sizing changes.", f"conditions.{j}")
+                if kind == "Pod" and condition.get("type") == "PodScheduled" and condition.get("status") == "False" and condition.get("reason") == "Unschedulable":
+                    message = condition.get("message", "").lower()
+                    selector = facts.get("node_selector") or {}
+                    if "insufficient" in message:
+                        finding(i, "insufficient_resources", "The scheduler reports insufficient resources for this Pod.", "Compare the Pod's observed resource requests with node allocatable capacity and scheduling constraints before proposing placement or sizing changes.", f"conditions.{j}")
+                    elif selector or "didn't match" in message or "node selector" in message or "taint" in message:
+                        findings.append({"category": "unmatched_scheduling_constraint", "confirmed": True, "confidence": .92, "statement": "The scheduler reports the Pod is Unschedulable because its node selector, affinity or taint constraints are not satisfied.", "recommendation": "Compare the recorded nodeSelector, tolerations and FailedScheduling message with current node labels and taints. Do not cordon or relabel nodes from this finding.", "evidence_refs": [f"evidence.context.graph.nodes.{i}.facts.conditions.{j}", f"evidence.context.graph.nodes.{i}.facts.node_selector"]})
+                    else:
+                        finding(i, "unschedulable", "The scheduler reports the Pod is Unschedulable.", "Inspect the FailedScheduling message, node conditions and recorded placement constraints before proposing a scheduling change.", f"conditions.{j}")
                 if kind == "Node" and ((condition.get("type") == "Ready" and condition.get("status") == "False") or (condition.get("type") in {"MemoryPressure", "DiskPressure", "PIDPressure"} and condition.get("status") == "True")):
                     finding(i, "node_condition", "Kubernetes reports an unhealthy node condition: "+condition["type"]+"="+condition["status"]+".", "Inspect this node condition's reason, timestamped events and corresponding capacity/usage signals; the underlying cause is not established by the condition alone.", f"conditions.{j}")
                 if kind == "Deployment" and condition.get("type") == "Progressing" and condition.get("status") == "False" and condition.get("reason") == "ProgressDeadlineExceeded":
@@ -198,6 +205,10 @@ class ScenarioCollectors:
                     finding(i, "route_reference_unresolved", "The Gateway route controller reports unresolved backend references.", "Compare the route's referenced Service names, namespaces and ports with the observed objects and controller condition before changing routing.", f"conditions.{j}")
             if kind == "Service" and facts.get("selector") and not facts.get("publish_not_ready_addresses") and facts.get("backend_inventory_complete") and facts.get("ready_endpoints") == 0 and facts.get("unknown_readiness_endpoints") == 0:
                 finding(i, "no_ready_endpoints", "The Service's complete EndpointSlice inventory has no ready backend endpoints.", "Compare the Service selector/target port with its selected Pod labels, declared container ports and readiness evidence. No network path or policy fault is inferred.", "ready_endpoints")
+            if kind == "Pod":
+                probes = [c.get("probes", {}).get("readinessProbe") for c in facts.get("containers", [])]
+                if facts.get("ready") == "False" and any(probes):
+                    findings.append({"category": "failed_readiness_probe", "confirmed": True, "confidence": .88, "statement": "The Pod is Running or selected but not Ready, and a readiness probe is configured.", "recommendation": "Compare the readiness probe result with the application listen path and EndpointSlice readiness. Do not change the probe from this finding alone.", "evidence_refs": [f"evidence.context.graph.nodes.{i}.facts.ready"]})
             if kind == "Service" and facts.get("named_port_mismatches"):
                 finding(i, "named_target_port_unresolved", "A selected Pod does not declare the named targetPort required by its Service.", "Have the workload owner reconcile the recorded named targetPort with the selected container's declared port name, then verify EndpointSlice port resolution.", "named_port_mismatches")
             if kind == "PersistentVolumeClaim" and facts.get("phase") == "Lost":

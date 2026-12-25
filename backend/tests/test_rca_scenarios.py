@@ -377,6 +377,72 @@ class SecondPassTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(package["unavailable"][0]["reason"], "unapproved_evidence_operation")
         self.assertEqual(kube.calls, [])
 
+    async def test_unmatched_node_selector_is_confirmed_for_pending_pods(self):
+        pod = pod_fixture(command=["app"])
+        pod["spec"]["nodeSelector"] = {"sentinel.aurowise.com/no-such-node": "true"}
+        pod["status"]["phase"] = "Pending"
+        pod["status"]["conditions"] = [{"type": "PodScheduled", "status": "False", "reason": "Unschedulable", "message": "0/6 nodes are available: 6 node(s) didn't match Pod's node affinity/selector."}]
+        kube = FixtureKubernetes(pod=pod)
+        anomaly = make_anomaly("pod_pending", {"namespace": NS, "pod": POD})
+        anomaly.evidence["context"] = await ScenarioCollectors(kube.s, kube).collect(anomaly, Collection(), NOW)
+        report = attach_report(anomaly, fallback(anomaly, "test"), NOW)["rca"]
+        self.assertEqual(report["diagnosis_status"], "confirmed")
+        self.assertIn("unmatched_scheduling_constraint", {f["category"] for f in anomaly.evidence["context"]["findings"]})
+        self.assertIn("node selector", report["most_likely_root_cause"].lower())
+
+    async def test_image_pull_is_preferred_over_rollout_deadline(self):
+        pod = pod_fixture(command=["app"], waiting="ImagePullBackOff")
+        pod["metadata"]["ownerReferences"] = [owner("ReplicaSet", "app-new")]
+        pod["status"]["containerStatuses"][0]["state"]["waiting"] = {"reason": "ImagePullBackOff", "message": "Back-off pulling image"}
+        deployment = obj("Deployment", "app", {"replicas": 1, "selector": {"matchLabels": {"app": "demo"}}}, {"availableReplicas": 0, "conditions": [{"type": "Progressing", "status": "False", "reason": "ProgressDeadlineExceeded", "message": "timed out"}]})
+        replica = obj("ReplicaSet", "app-new", owners=[owner("Deployment", "app")])
+        objects = {
+            f"/apis/apps/v1/namespaces/{NS}/deployments/app": deployment,
+            f"/apis/apps/v1/namespaces/{NS}/replicasets/app-new": replica,
+            f"/api/v1/namespaces/{NS}/pods": {"items": [pod]},
+            f"/api/v1/namespaces/{NS}/pods/{POD}": pod,
+        }
+        kube = FixtureKubernetes(pod=pod, objects=objects)
+        anomaly = make_anomaly("workload_unavailable", {"namespace": NS, "deployment": "app"})
+        anomaly.evidence["context"] = await ScenarioCollectors(kube.s, kube).collect(anomaly, collected(), NOW)
+        report = attach_report(anomaly, fallback(anomaly, "test"), NOW)["rca"]
+        self.assertEqual(report["diagnosis_status"], "confirmed")
+        self.assertIn("image", report["most_likely_root_cause"].lower())
+        self.assertNotIn("progress deadline", report["most_likely_root_cause"].lower())
+
+    async def test_failed_readiness_is_named_from_pod_ready_condition(self):
+        pod = pod_fixture(command=["app"])
+        pod["spec"]["containers"][0]["readinessProbe"] = {"httpGet": {"path": "/ready", "port": 8080}}
+        pod["status"]["conditions"] = [{"type": "Ready", "status": "False", "reason": "ContainersNotReady"}]
+        pod["status"]["containerStatuses"][0]["ready"] = False
+        pod["status"]["containerStatuses"][0]["state"] = {"running": {"startedAt": "2026-01-01T00:00:00Z"}}
+        pod["status"]["containerStatuses"][0]["restartCount"] = 0
+        kube = FixtureKubernetes(pod=pod)
+        anomaly = make_anomaly("pod_not_ready", {"namespace": NS, "pod": POD, "container": CONTAINER})
+        anomaly.evidence["context"] = await ScenarioCollectors(kube.s, kube).collect(anomaly, Collection(), NOW)
+        report = attach_report(anomaly, fallback(anomaly, "test"), NOW)["rca"]
+        self.assertIn("failed_readiness_probe", {f["category"] for f in anomaly.evidence["context"]["findings"]})
+        self.assertIn("readiness", report["most_likely_root_cause"].lower())
+
+    async def test_missing_dependency_requires_configured_reference_and_empty_endpoints(self):
+        pod = pod_fixture(command=["sh", "-c", "wget -T 2 -q -O - http://missing-dependency:8080/; exit 1"])
+        objects = {
+            f"/api/v1/namespaces/{NS}/services/missing-dependency": obj("Service", "missing-dependency", {"selector": {"app": "missing-dependency-backend"}, "ports": [{"port": 8080}]}),
+            f"/apis/discovery.k8s.io/v1/namespaces/{NS}/endpointslices": {"items": []},
+        }
+        kube = FixtureKubernetes(pod=pod, objects=objects)
+        anomaly = make_anomaly("pod_error", {"namespace": NS, "pod": POD, "container": CONTAINER})
+        anomaly.evidence["kubernetes"] = await kube.failure_context(anomaly, NOW)
+        anomaly.evidence["context"] = await ScenarioCollectors(kube.s, kube).collect(anomaly, collected(), NOW)
+        report = attach_report(anomaly, fallback(anomaly, "test"), NOW)["rca"]
+        self.assertIn("no_ready_endpoints", {f["category"] for f in anomaly.evidence["context"]["findings"]})
+        self.assertIn("endpoint", report["most_likely_root_cause"].lower())
+        lone = make_anomaly("pod_error", {"namespace": NS, "pod": POD, "container": CONTAINER})
+        lone.evidence["kubernetes"] = await FixtureKubernetes(pod=pod_fixture(command=["app"])).failure_context(lone, NOW)
+        lone_report = attach_report(lone, fallback(lone, "test"), NOW)["rca"]
+        self.assertNotEqual(lone_report.get("underlying_cause"), report.get("underlying_cause"))
+        self.assertNotIn("no_ready_endpoints", lone_report["most_likely_root_cause"].lower())
+
     async def test_investigation_timeout_is_explicit(self):
         import asyncio
         kube = FixtureKubernetes()

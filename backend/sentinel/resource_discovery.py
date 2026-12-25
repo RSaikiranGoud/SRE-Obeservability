@@ -105,7 +105,7 @@ class Discovery:
         if kind == "Pod":
             for container in spec.get("containers", [])+spec.get("initContainers", []):
                 self.redact.values.update(Redactor(self.s, container).values)
-            facts = {"phase": status.get("phase"), "node": spec.get("nodeName"), "service_account": spec.get("serviceAccountName"), "dns_policy": spec.get("dnsPolicy"), "conditions": self.conditions(status), "containers": [], "configuration_references": [], "pvc_references": [], "dependency_references": self.dependencies(obj)}
+            facts = {"phase": status.get("phase"), "node": spec.get("nodeName"), "service_account": spec.get("serviceAccountName"), "dns_policy": spec.get("dnsPolicy"), "node_selector": spec.get("nodeSelector") or {}, "tolerations": [{"key": t.get("key"), "operator": t.get("operator"), "effect": t.get("effect")} for t in spec.get("tolerations", [])[:20]], "conditions": self.conditions(status), "ready": next((c.get("status") for c in status.get("conditions", []) if c.get("type") == "Ready"), None), "containers": [], "configuration_references": [], "pvc_references": [], "dependency_references": self.dependencies(obj)}
             for container in (spec.get("containers", [])+spec.get("initContainers", []))[:10]:
                 probes = {}
                 for kind_probe in ("startupProbe", "livenessProbe", "readinessProbe"):
@@ -143,7 +143,7 @@ class Discovery:
                 self.redact.values.update(Redactor(self.s, container).values)
                 facts["template_containers"].append({"name": container.get("name"), "image": self.redact.text(container.get("image"), 1000), "command": self.redact.argv(container.get("command", [])), "args": self.redact.argv(container.get("args", [])), "resources": container.get("resources", {}), "configuration_references": [{"source": source, "name": env[source].get("name")} for env in container.get("envFrom", []) for source in ("secretRef", "configMapRef") if source in env]})
         elif kind == "Node":
-            facts = {"conditions": self.conditions(status), "capacity": status.get("capacity", {}), "allocatable": status.get("allocatable", {}), "addresses": [{"type": a.get("type"), "address": a.get("address")} for a in status.get("addresses", [])]}
+            facts = {"conditions": self.conditions(status), "capacity": status.get("capacity", {}), "allocatable": status.get("allocatable", {}), "taints": [{"key": t.get("key"), "effect": t.get("effect")} for t in spec.get("taints", [])[:20]], "labels": {k: v for k, v in (obj.get("metadata", {}).get("labels") or {}).items() if k.startswith("sentinel.") or k in {"kubernetes.io/hostname", "node-role.kubernetes.io/worker"}}, "addresses": [{"type": a.get("type"), "address": a.get("address")} for a in status.get("addresses", [])]}
         elif kind == "Service":
             facts = {"type": spec.get("type"), "selector": spec.get("selector", {}), "cluster_ip": spec.get("clusterIP"), "external_name": spec.get("externalName"), "publish_not_ready_addresses": spec.get("publishNotReadyAddresses", False), "ports": [{k:p[k] for k in ("name", "port", "targetPort", "protocol") if k in p} for p in spec.get("ports", [])]}
         elif kind == "EndpointSlice":
@@ -180,21 +180,39 @@ class Discovery:
 
     @staticmethod
     def dependencies(pod):
+        import re
         result = []
+        namespace = pod.get("metadata", {}).get("namespace", "")
+        values = []
         for container in pod.get("spec", {}).get("containers", []):
-            for env in container.get("env", []):
-                value = env.get("value", "")
-                if not isinstance(value, str):
-                    continue
+            values.extend(env.get("value", "") for env in container.get("env", []))
+            values.extend(container.get("command", []) or [])
+            values.extend(container.get("args", []) or [])
+        hosts = []
+        for value in values:
+            if not isinstance(value, str):
+                continue
+            hosts.extend(re.findall(r"https?://([A-Za-z0-9.-]+)", value))
+            hosts.extend(re.findall(r"\b([a-z0-9-]+(?:\.[a-z0-9-]+)*\.svc(?:\.[a-z0-9.-]+)?)\b", value))
+            if "://" in value and " " not in value:
                 try:
-                    host = urlsplit(value).hostname if "://" in value else value
+                    parsed = urlsplit(value).hostname
+                    if parsed:
+                        hosts.append(parsed)
                 except ValueError:
-                    continue
-                parts = (host or "").split(".")
-                if len(parts) >= 3 and parts[2] == "svc" and all(p and all(c.islower() or c.isdigit() or c == "-" for c in p) for p in parts[:2]):
-                    item = {"kind": "Service", "namespace": parts[1], "name": parts[0], "source": "explicit_service_dns_reference"}
-                    if item not in result:
-                        result.append(item)
+                    pass
+        for host in hosts:
+            host = (host or "").split(":")[0]
+            if host and "." not in host and namespace and all(c.islower() or c.isdigit() or c == "-" for c in host):
+                item = {"kind": "Service", "namespace": namespace, "name": host, "source": "explicit_service_dns_reference"}
+                if item not in result:
+                    result.append(item)
+                continue
+            parts = host.split(".")
+            if len(parts) >= 3 and parts[2] == "svc" and all(p and all(c.islower() or c.isdigit() or c == "-" for c in p) for p in parts[:2]):
+                item = {"kind": "Service", "namespace": parts[1], "name": parts[0], "source": "explicit_service_dns_reference"}
+                if item not in result:
+                    result.append(item)
         return result[:5]
 
     def edge(self, source, relation, target):
@@ -260,8 +278,8 @@ class Discovery:
                         await self.storage(ns, claim, ref("Pod", pod, ns))
         if primary_kind == "PersistentVolumeClaim":
             await self.storage(ns, primary_name)
+        services = []
         if scenario in {"network", "dependency", "deployment"} or "service_backends" in requested:
-            services = []
             if primary_kind == "Service":
                 services = [primary]
             else:
@@ -275,13 +293,16 @@ class Discovery:
                 for pod in pods:
                     if service.get("spec", {}).get("selector") and all(pod.get("metadata", {}).get("labels", {}).get(k) == v for k,v in service["spec"]["selector"].items()):
                         self.edge(ref("Pod", pod, ns), "selected_by", ref("Service", service, ns))
-            if scenario == "dependency":
-                for pod in pods:
-                    for dependency in self.dependencies(pod):
-                        value = await self.fetch("Service", dependency["namespace"], dependency["name"])
-                        if value:
-                            await self.service(dependency["namespace"], value)
-                            self.edge(ref("Pod", pod, ns), "configured_dependency", ref("Service", value, dependency["namespace"]))
+        if scenario in {"dependency", "crashloop", "deployment"}:
+            for pod in pods:
+                for dependency in self.dependencies(pod):
+                    value = await self.fetch("Service", dependency["namespace"], dependency["name"])
+                    if value:
+                        await self.service(dependency["namespace"], value)
+                        self.edge(ref("Pod", pod, ns), "configured_dependency", ref("Service", value, dependency["namespace"]))
+                    else:
+                        self.unavailable.append({"resource": {"kind": "Service", "namespace": dependency["namespace"], "name": dependency["name"]}, "reason": "not_found"})
+        if scenario in {"network", "dependency", "deployment"} or "service_backends" in requested:
             if scenario == "network" or primary_kind == "Ingress":
                 if primary_kind in {"Ingress", "HTTPRoute"}:
                     for backend in self.backends(primary_kind, primary):
