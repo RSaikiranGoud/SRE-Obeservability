@@ -43,7 +43,11 @@ export default function LiveAlerts() {
       <PageHeader
         title="Alert centre"
         description="Read-only Alertmanager signals. Acknowledge, silence and rule changes stay disabled."
-        actions={<Badge tone="green">LIVE ALERTS</Badge>}
+        actions={
+          <Badge tone={query.isSuccess ? "green" : "amber"}>
+            {query.isSuccess ? "LIVE ALERTS" : "UNAVAILABLE"}
+          </Badge>
+        }
       />
       <FilterBar>
         <SearchInput

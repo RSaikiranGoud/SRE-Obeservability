@@ -23,7 +23,8 @@ KINDS = {
 SENSITIVE = ("password", "token", "secret", "authorization", "credential", "key")
 NAME = re.compile(r"^[a-z0-9]([-a-z0-9]*[a-z0-9])?$")
 MAX_ITEMS = 200
-ALLOWED_QUERY = {"kind", "namespace", "name"}
+ALLOWED_QUERY = {"kind", "namespace", "name", "scope"}
+INCIDENT_KINDS = ("pods", "services", "nodes", "deployments", "statefulsets", "daemonsets", "jobs", "cronjobs")
 
 
 class InventoryError(Exception):
@@ -119,15 +120,20 @@ def validate_query(params):
     kind = params.get("kind") or ""
     namespace = params.get("namespace") or ""
     name = params.get("name") or ""
+    scope = params.get("scope") or ""
     if kind and kind not in KINDS:
         raise ValueError("kind_not_allowlisted")
     if namespace and not NAME.fullmatch(namespace):
         raise ValueError("invalid_namespace")
     if name and not NAME.fullmatch(name):
         raise ValueError("invalid_name")
+    if scope and scope != "incident":
+        raise ValueError("scope_not_allowlisted")
+    if scope == "incident" and (not namespace or not name):
+        raise ValueError("incident_scope_requires_namespace_and_pod")
     if name and kind and KINDS[kind][2] and not namespace:
         raise ValueError("namespace_required")
-    return kind, namespace, name
+    return kind, namespace, name, scope
 
 
 def _path(kind_key, namespace, name):
@@ -145,8 +151,10 @@ async def collect(settings, kubernetes, params=None):
         raise PermissionError("live_api_disabled")
     if not settings.kubernetes_url:
         raise InventoryError("kubernetes_unconfigured")
-    kind, namespace, name = validate_query(params or {})
+    kind, namespace, name, scope = validate_query(params or {})
     redactor = Redactor(settings)
+    if scope == "incident":
+        return await collect_incident(settings, kubernetes, namespace, name, redactor)
     selected = [kind] if kind else list(KINDS)
     items, unavailable = [], []
     for key in selected:
@@ -175,12 +183,73 @@ async def collect(settings, kubernetes, params=None):
     }
 
 
+async def _read_kind(kubernetes, kind_key, namespace, name, redactor):
+    type_name, _, _ = KINDS[kind_key]
+    raw = json.loads(await kubernetes.get(_path(kind_key, namespace, name), None if name else {"limit": MAX_ITEMS}))
+    objects = [raw] if name else list(raw.get("items") or [])[:MAX_ITEMS]
+    return [summarise(type_name, obj, redactor) for obj in objects if isinstance(obj, dict)]
+
+
+async def collect_incident(settings, kubernetes, namespace, pod, redactor):
+    items, unavailable = [], []
+    try:
+        pods = await _read_kind(kubernetes, "pods", namespace, pod, redactor)
+        items.extend(pods)
+    except Exception:
+        unavailable.append({"kind": "Pod", "reason": "kubernetes_unavailable_or_denied"})
+        pods = []
+    try:
+        items.extend(await _read_kind(kubernetes, "services", namespace, "", redactor))
+    except Exception:
+        unavailable.append({"kind": "Service", "reason": "kubernetes_unavailable_or_denied"})
+    node = ((pods[0].get("status") or {}).get("node") if pods else None) or ""
+    if node and NAME.fullmatch(node):
+        try:
+            items.extend(await _read_kind(kubernetes, "nodes", "", node, redactor))
+        except Exception:
+            unavailable.append({"kind": "Node", "reason": "kubernetes_unavailable_or_denied"})
+    owners = ((pods[0].get("status") or {}).get("owners") if pods else None) or []
+    owner = owners[0] if owners else None
+    owner_kind = {
+        "Deployment": "deployments",
+        "StatefulSet": "statefulsets",
+        "DaemonSet": "daemonsets",
+        "Job": "jobs",
+        "CronJob": "cronjobs",
+    }.get((owner or {}).get("kind") or "")
+    owner_name = (owner or {}).get("name") or ""
+    if (owner or {}).get("kind") == "ReplicaSet" and owner_name and NAME.fullmatch(owner_name):
+        try:
+            raw = json.loads(await kubernetes.get(
+                "/apis/apps/v1/namespaces/" + quote(namespace, safe="") + "/replicasets/" + quote(owner_name, safe=""),
+                None,
+            ))
+            if isinstance(raw, dict):
+                items.append(summarise("ReplicaSet", raw, redactor))
+        except Exception:
+            unavailable.append({"kind": "ReplicaSet", "reason": "kubernetes_unavailable_or_denied"})
+    elif owner_kind and owner_name and NAME.fullmatch(owner_name):
+        try:
+            items.extend(await _read_kind(kubernetes, owner_kind, namespace, owner_name, redactor))
+        except Exception:
+            unavailable.append({"kind": KINDS[owner_kind][0], "reason": "kubernetes_unavailable_or_denied"})
+    return {
+        "status": "ok" if items else "empty",
+        "environment": settings.cluster,
+        "items": items,
+        "relationships": relationships(items),
+        "unavailable": unavailable,
+        "total": len(items),
+        "scope": "incident",
+    }
+
+
 async def correlate_resource(settings, kubernetes, resource):
     namespace, pod = resource.get("namespace"), resource.get("pod")
     if not settings.inventory_query_enabled or not namespace or not pod:
         return {"status": "disabled_or_unmapped"}
     try:
-        inventory = await collect(settings, kubernetes, {"namespace": namespace})
+        inventory = await collect(settings, kubernetes, {"scope": "incident", "namespace": namespace, "name": pod})
     except (PermissionError, InventoryError, ValueError):
         return {"status": "inventory_unavailable"}
     related = incident_relationships(inventory, resource)

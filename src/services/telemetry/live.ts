@@ -12,11 +12,35 @@ export type LiveTelemetryCatalogue = {
   steps: number[];
 };
 
+export const KUBERNETES_PANEL_IDS: Record<string, string> = {
+  "ready-nodes": "ready-nodes",
+  "window-restarts": "restarts",
+  "memory-capacity": "node-memory",
+  "memory-ranking": "node-memory",
+  "memory-trend": "node-memory",
+  "p-0": "node-cpu",
+  "p-1": "node-memory",
+  "p-2": "restarts",
+};
+
 export const KUBERNETES_PANEL_QUERIES: Record<string, string> = {
   "Node CPU utilization": "node-cpu",
   "Node memory utilization": "node-memory",
   "Pod restart rate": "restarts",
+  "Ready nodes": "ready-nodes",
+  "Restarts in selected window": "restarts",
+  "Peak node memory utilization": "node-memory",
+  "Memory utilization by node": "node-memory",
+  "Memory pressure over time": "node-memory",
 };
+
+export function livePanelCatalogueId(panel?: { id?: string; title?: string }) {
+  if (!panel) return undefined;
+  if (panel.id && KUBERNETES_PANEL_IDS[panel.id]) return KUBERNETES_PANEL_IDS[panel.id];
+  if (panel.title && KUBERNETES_PANEL_QUERIES[panel.title])
+    return KUBERNETES_PANEL_QUERIES[panel.title];
+  return undefined;
+}
 
 function seriesName(metric: Record<string, string> | undefined, index: number) {
   return metric?.instance ?? metric?.node ?? metric?.pod ?? metric?.__name__ ?? `Series ${index + 1}`;

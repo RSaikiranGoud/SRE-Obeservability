@@ -5,6 +5,7 @@ import { isAllowlistedLiveRequest } from "../services/live/allowlist";
 describe("live inventory", () => {
   it("allowlists bounded inventory reads", () => {
     expect(isAllowlistedLiveRequest("/api/v1/inventory?kind=pods&namespace=demo")).toBe(true);
+    expect(isAllowlistedLiveRequest("/api/v1/inventory?scope=incident&namespace=demo&name=api")).toBe(true);
     expect(isAllowlistedLiveRequest("/api/v1/inventory?url=https://evil.test")).toBe(false);
     expect(isAllowlistedLiveRequest("/api/v1/inventory", "POST")).toBe(false);
   });

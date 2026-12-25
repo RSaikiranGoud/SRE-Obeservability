@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
 import {
   Copy,
   Download,
@@ -34,6 +35,7 @@ import {
 import type { Dashboard } from "../../types";
 import { GrafanaImport } from "./GrafanaImport";
 import { liveIncidentMode } from "../../services/boundary";
+import { loadLiveTelemetryCatalogue } from "../../services/telemetry/live";
 import { DashboardGroupBrowser } from "./DashboardGroupBrowser";
 import {
   dashboardGroup,
@@ -208,6 +210,13 @@ export const importSchema = z.object({
 export default function Catalogue() {
   const store = useStore(),
     navigate = useNavigate();
+  const liveCatalogue = useQuery({
+    queryKey: ["live-telemetry-catalogue"],
+    queryFn: loadLiveTelemetryCatalogue,
+    enabled: liveIncidentMode(),
+    retry: false,
+  });
+  const liveTelemetry = Boolean(liveCatalogue.data?.enabled);
   const [params] = useSearchParams();
   const view = params.get("view") || "groups";
   const group = dashboardGroups.find((item) => item.id === params.get("group"));
@@ -315,7 +324,11 @@ export default function Catalogue() {
         description="Find dashboards by workspace, group, team, data source or tag."
         actions={
           <>
-            {liveIncidentMode() && <Badge tone="purple">SIMULATED</Badge>}
+            {liveIncidentMode() && (
+              <Badge tone={liveTelemetry ? "green" : "amber"}>
+                {liveTelemetry ? "LIVE TELEMETRY" : "UNAVAILABLE"}
+              </Badge>
+            )}
             <details className="variable-select">
               <summary>
                 <Upload size={15} /> Import dashboard

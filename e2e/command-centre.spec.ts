@@ -109,6 +109,34 @@ async function mockLiveCommandCentre(page: Page) {
       }),
     });
   });
+  await page.route("**/api/v1/telemetry/catalogue", async (route) => {
+    await route.fulfill({
+      status: 503,
+      contentType: "application/json",
+      body: JSON.stringify({ detail: "live_api_disabled" }),
+    });
+  });
+  await page.route("**/api/v1/telemetry/query**", async (route) => {
+    await route.fulfill({
+      status: 503,
+      contentType: "application/json",
+      body: JSON.stringify({ detail: "live_api_disabled" }),
+    });
+  });
+  await page.route("**/api/v1/inventory**", async (route) => {
+    await route.fulfill({
+      status: 503,
+      contentType: "application/json",
+      body: JSON.stringify({ detail: "live_api_disabled" }),
+    });
+  });
+  await page.route(`**/api/v1/incidents/${INCIDENT_ID}/logs`, async (route) => {
+    await route.fulfill({
+      status: 503,
+      contentType: "application/json",
+      body: JSON.stringify({ detail: "live_api_disabled" }),
+    });
+  });
   await page.route("**/api/v1/investigation/models", async (route) => {
     await route.fulfill({
       status: 200,
@@ -237,5 +265,19 @@ test.describe("command centre visual baseline", () => {
     await expect(page.getByText("INC-2041")).toHaveCount(0);
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.screenshot({ path: "test-results/live-alerts-1440.png", fullPage: true });
+
+    await page.goto(`${liveOrigin}/dashboards/dash-1`);
+    await expect(page.getByRole("heading", { name: "Kubernetes Operations" })).toBeVisible();
+    await expect(page.getByText("36 nodes")).toHaveCount(0);
+    await expect(page.getByText("elasticsearch-0")).toHaveCount(0);
+    await expect(page.getByText("Memory pressure on worker-03")).toHaveCount(0);
+    await expect(page.getByText("INC-2041")).toHaveCount(0);
+    await expect(page.getByText("Demonstration values were not loaded").first()).toBeVisible();
+    await page.screenshot({ path: "test-results/live-dashboard-1440.png", fullPage: true });
+
+    await page.goto(`${liveOrigin}/explore`);
+    await expect(page.getByRole("heading", { name: "Metrics explorer" })).toBeVisible();
+    await expect(page.getByText("INC-2041")).toHaveCount(0);
+    await page.screenshot({ path: "test-results/live-explorer-1440.png", fullPage: true });
   });
 });

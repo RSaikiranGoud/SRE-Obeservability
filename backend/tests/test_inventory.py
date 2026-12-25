@@ -103,3 +103,20 @@ class InventoryTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(body["environment"], "aurowise")
         redacted = summarise("Pod", {"metadata": {"name": "api", "annotations": {"password": "hidden"}}}, Redactor(settings))
         self.assertEqual(redacted["annotations"]["password"], "[REDACTED]")
+
+    async def test_incident_scope_reads_only_relevant_namespace_resources(self):
+        settings = self.settings()
+        kube = FakeKubernetes({
+            "/api/v1/namespaces/demo/pods/api": POD,
+            "/api/v1/namespaces/demo/services": {"items": [SERVICE]},
+            "/api/v1/nodes/worker-03": {"metadata": {"name": "worker-03"}, "status": {"conditions": [{"type": "Ready", "status": "True"}]}},
+            "/apis/apps/v1/namespaces/demo/replicasets/api-abc": {"metadata": {"name": "api-abc", "namespace": "demo"}, "spec": {}, "status": {}},
+        })
+        payload = await collect(settings, kube, {"scope": "incident", "namespace": "demo", "name": "api"})
+        kinds = sorted({item["kind"] for item in payload["items"]})
+        self.assertEqual(payload["scope"], "incident")
+        self.assertEqual(kinds, ["Node", "Pod", "ReplicaSet", "Service"])
+        self.assertEqual(payload["relationships"][0]["pod"], "demo/api")
+        self.assertNotIn("Event", kinds)
+        with self.assertRaises(ValueError):
+            await collect(settings, kube, {"scope": "incident", "namespace": "demo"})

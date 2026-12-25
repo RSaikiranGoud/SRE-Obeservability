@@ -24,7 +24,7 @@ import {
 import { seriesFor, telemetryService } from "../../services/mock";
 import { liveIncidentMode } from "../../services/boundary";
 import {
-  KUBERNETES_PANEL_QUERIES,
+  livePanelCatalogueId,
   queryLiveTelemetry,
 } from "../../services/telemetry/live";
 import {
@@ -52,10 +52,9 @@ export function usePanelData(
     panel && !panel.fixture
       ? panelRequests(panel, variables, sources, range)
       : { issues: [], requests: [] };
-  const liveCatalogueId =
-    liveIncidentMode() && panel?.title
-      ? KUBERNETES_PANEL_QUERIES[panel.title]
-      : undefined;
+  const liveCatalogueId = liveIncidentMode()
+    ? livePanelCatalogueId(panel)
+    : undefined;
   const remote = useQuery({
     queryKey: ["dashboard-targets", plan.requests, environment, range, liveCatalogueId],
     enabled: Boolean(
@@ -100,9 +99,7 @@ export function usePanelData(
             : 30_000,
   });
   let series: MetricSeries[] = [];
-  if (liveCatalogueId) series = remote.data ?? [];
-  else if (liveIncidentMode() && (panel?.query.trim() || panel?.targets))
-    series = [];
+  if (liveIncidentMode()) series = liveCatalogueId ? (remote.data ?? []) : [];
   else if (panel?.targets) series = remote.data ?? [];
   else if (panel?.fixture)
     series = dashboardFixture(panel.fixture, range) ?? [];
@@ -254,7 +251,8 @@ export function PanelVisual({
     );
   const composition = type === "Pie" || type === "Donut";
   const tableFixture =
-    panel.fixture === "workloads-table" || panel.fixture === "sql-table";
+    !liveIncidentMode() &&
+    (panel.fixture === "workloads-table" || panel.fixture === "sql-table");
   if (panel.migration?.unsupported)
     return (
       <p className="visual-message">
@@ -267,13 +265,15 @@ export function PanelVisual({
   if (data.error)
     return (
       <p className="visual-message" role="alert">
-        {data.error}
+        {liveIncidentMode()
+          ? "Live telemetry is unavailable for this panel. Demonstration values were not loaded."
+          : data.error}
       </p>
     );
   if (data.busy && !data.series.length)
     return (
       <p className="visual-message" role="status">
-        Loading demo fixture…
+        {liveIncidentMode() ? "Loading live telemetry…" : "Loading demo fixture…"}
       </p>
     );
   if (!rows.length && !tableFixture)
@@ -281,11 +281,15 @@ export function PanelVisual({
       <div>
         {details}
         <p className="visual-message">
-          {panel.targets && data.requests.length
-            ? "No demo fixture matches this Grafana query. Live execution requires a backend connection."
-            : panel.targets && !data.issues.length
-              ? "All query targets are hidden."
-              : "No samples are available for this panel."}
+          {liveIncidentMode()
+            ? livePanelCatalogueId(panel)
+              ? "Live telemetry is unavailable for this panel. Demonstration values were not loaded."
+              : "This panel is not connected to a live telemetry source. Demonstration values were not loaded."
+            : panel.targets && data.requests.length
+              ? "No demo fixture matches this Grafana query. Live execution requires a backend connection."
+              : panel.targets && !data.issues.length
+                ? "All query targets are hidden."
+                : "No samples are available for this panel."}
         </p>
       </div>
     );

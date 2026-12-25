@@ -61,7 +61,9 @@ export function LiveCatalogueExplorer() {
         description="Run a catalogue query, inspect the series and keep the evidence for the investigation."
         actions={
           <>
-            <Badge tone="green">LIVE TELEMETRY</Badge>
+            <Badge tone={catalogue.data?.enabled ? "green" : "amber"}>
+              {catalogue.data?.enabled ? "LIVE TELEMETRY" : "UNAVAILABLE"}
+            </Badge>
             <Button
               variant="default"
               disabled={!catalogue.data?.enabled || result.isFetching}

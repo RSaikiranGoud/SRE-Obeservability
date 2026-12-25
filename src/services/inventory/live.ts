@@ -25,8 +25,12 @@ export function mapInventoryRelationships(payload: unknown, resource: string): L
 
 export async function loadLiveInventory(namespace: string, resource: string) {
   const session = await requireLiveSession();
+  const pod = resource.includes("/") ? resource.slice(resource.indexOf("/") + 1) : resource;
   return mapInventoryRelationships(
-    await liveBackendService.inventory({ namespace }, session),
+    await liveBackendService.inventory(
+      { scope: "incident", namespace, name: pod },
+      session,
+    ),
     resource,
   );
 }

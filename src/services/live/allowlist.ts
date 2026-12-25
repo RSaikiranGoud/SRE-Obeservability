@@ -37,7 +37,7 @@ function queryAllowed(pathname: string, query: string): boolean {
   if (pathname === "/api/v1/telemetry/catalogue" || pathname === "/api/v1/alerts") return query === "";
   if (pathname === "/api/v1/inventory") {
     const params = new URLSearchParams(query);
-    const allowed = new Set(["kind", "namespace", "name"]);
+    const allowed = new Set(["kind", "namespace", "name", "scope"]);
     for (const key of params.keys()) {
       if (!allowed.has(key)) return false;
     }

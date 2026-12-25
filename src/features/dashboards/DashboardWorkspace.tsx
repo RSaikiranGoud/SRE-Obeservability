@@ -318,7 +318,8 @@ export default function DashboardWorkspace({
     ...new Set(
       draft.panels
         .map((panel) => dashboardLink(panel.link, store.range, draft.variables))
-        .filter((href): href is string => Boolean(href)),
+        .filter((href): href is string => Boolean(href))
+        .filter((href) => !(liveIncidentMode() && /\/incidents\/INC-/i.test(href.split(/[?#]/)[0] ?? href))),
     ),
   ];
   return (
@@ -569,16 +570,20 @@ export default function DashboardWorkspace({
           <Sparkles size={16} />
           <strong>Sentinel synopsis</strong>
           <span>
-            {draft.id === "dash-5"
-              ? "Eight blocked sessions on sql-prod-02. Check the LCK_M_X wait and the 09:30 UTC onset."
-              : "Memory pressure on worker-03. Three restarts correlate with a 34% increase in Elasticsearch RSS."}
+            {liveIncidentMode()
+              ? "Live dashboard synopsis is unavailable. Demonstration findings were not loaded."
+              : draft.id === "dash-5"
+                ? "Eight blocked sessions on sql-prod-02. Check the LCK_M_X wait and the 09:30 UTC onset."
+                : "Memory pressure on worker-03. Three restarts correlate with a 34% increase in Elasticsearch RSS."}
           </span>
           <Badge tone={liveIncidentMode() ? "amber" : "purple"}>
             {liveIncidentMode() ? "UNAVAILABLE" : "SIMULATED"}
           </Badge>
-          <Button variant="ghost" onClick={() => store.set({ aiOpen: true })}>
-            Inspect context
-          </Button>
+          {!liveIncidentMode() && (
+            <Button variant="ghost" onClick={() => store.set({ aiOpen: true })}>
+              Inspect context
+            </Button>
+          )}
         </div>
       )}
       <div className="studio-layout">

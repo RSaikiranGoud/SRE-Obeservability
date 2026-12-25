@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { liveStep } from "../features/time/timeRange";
 import { isAllowlistedLiveRequest } from "../services/live/allowlist";
-import { parseLiveTelemetrySeries } from "../services/telemetry/live";
+import { livePanelCatalogueId, parseLiveTelemetrySeries } from "../services/telemetry/live";
 
 describe("live telemetry catalogue", () => {
   it("keeps live steps on the nginx allowlist", () => {
@@ -22,6 +22,13 @@ describe("live telemetry catalogue", () => {
     ).toBe(true);
     expect(isAllowlistedLiveRequest("/api/v1/telemetry/query?query=up")).toBe(false);
     expect(isAllowlistedLiveRequest("/api/v1/query?query=up")).toBe(false);
+  });
+
+  it("maps Kubernetes Operations panels by stable identifier", () => {
+    expect(livePanelCatalogueId({ id: "ready-nodes", title: "Ready nodes" })).toBe("ready-nodes");
+    expect(livePanelCatalogueId({ id: "memory-capacity", title: "Renamed gauge" })).toBe("node-memory");
+    expect(livePanelCatalogueId({ id: "workloads-table", title: "Affected workloads" })).toBeUndefined();
+    expect(livePanelCatalogueId({ id: "custom", title: "Node CPU utilization" })).toBe("node-cpu");
   });
 
   it("preserves empty live results without inventing samples", () => {

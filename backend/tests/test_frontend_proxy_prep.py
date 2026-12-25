@@ -16,6 +16,11 @@ class FrontendProxyPreparationTests(unittest.TestCase):
         self.assertIn("name: sentinel-frontend-nginx-auth", deployment)
         self.assertIn("sha256:34ee645d6883b506866a2d19aac65b9a355597a5ac8999ab630a44d916212dcf", deployment)
         self.assertIn("location = /api/v1/incidents", nginx)
+        self.assertIn("location = /api/v1/investigation/models", nginx)
+        self.assertIn("location = /api/v1/telemetry/catalogue", nginx)
+        self.assertIn("location = /api/v1/alerts", nginx)
+        self.assertIn("location = /api/v1/inventory", nginx)
+        self.assertIn("/logs$", nginx)
         self.assertIn("location = /api/sentinel/session", nginx)
         self.assertIn("auth_request /internal/sentinel-auth", nginx)
         self.assertIn("location = /api/telemetry/live", nginx)
@@ -26,6 +31,10 @@ class FrontendProxyPreparationTests(unittest.TestCase):
         self.assertNotIn("proxy_pass http://sentinel_backend", nginx)
         self.assertNotIn("SENTINEL_API_TOKEN", nginx)
         self.assertIn("location = /api/telemetry/live { return 404; }", docker_nginx)
+        self.assertIn("location = /api/v1/investigation/models", docker_nginx)
+        self.assertIn("location = /api/v1/telemetry/catalogue", docker_nginx)
+        self.assertIn("location = /api/v1/alerts", docker_nginx)
+        self.assertIn("location = /api/v1/inventory", docker_nginx)
         self.assertNotIn("SENTINEL_API_TOKEN", docker_nginx)
 
     def test_prepared_proxy_authenticates_before_injecting_the_server_token(self):

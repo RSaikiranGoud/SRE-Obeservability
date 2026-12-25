@@ -63,9 +63,22 @@ CATALOGUE = {
 }
 
 PANEL_CATALOGUE = {
+    "ready-nodes": "ready-nodes",
+    "window-restarts": "restarts",
+    "memory-capacity": "node-memory",
+    "memory-ranking": "node-memory",
+    "memory-trend": "node-memory",
+    "p-0": "node-cpu",
+    "p-1": "node-memory",
+    "p-2": "restarts",
     "Node CPU utilization": "node-cpu",
     "Node memory utilization": "node-memory",
     "Pod restart rate": "restarts",
+    "Ready nodes": "ready-nodes",
+    "Restarts in selected window": "restarts",
+    "Peak node memory utilization": "node-memory",
+    "Memory utilization by node": "node-memory",
+    "Memory pressure over time": "node-memory",
 }
 
 
