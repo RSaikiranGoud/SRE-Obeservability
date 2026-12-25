@@ -1,7 +1,7 @@
 # Sentinel integration and release validation
 
 **Date:** 25 December 2026  
-**Status:** Release blockers are resolved. Immutable images are published. Stage A is deployed with every new integration and investigation flag disabled. Stages B–G are prepared and not activated.  
+**Status:** Stage A is approved. Stages B–E are activated. Stages F and G remain disabled. See `docs/SENTINEL_ACTIVATION_REPORT.md`.  
 **HEAD at image build:** `477b11a`  
 **Lab console:** `https://sentinel.k8s.ad.aurowise.com` runs frontend `1.8.0`, gateway `0.1.3` and backend `0.2.3`.
 

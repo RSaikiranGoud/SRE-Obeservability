@@ -17,18 +17,15 @@ class ActivationStagePreparationTests(unittest.TestCase):
         self.assertIn('SENTINEL_INVENTORY_QUERY_ENABLED: "true"', gateway)
         self.assertIn('SENTINEL_ALERTMANAGER_QUERY_ENABLED: "true"', backend)
         self.assertIn('SENTINEL_ALERTMANAGER_QUERY_ENABLED: "true"', gateway)
+        self.assertIn('SENTINEL_LOKI_QUERY_ENABLED: "true"', backend)
+        self.assertIn('SENTINEL_LOKI_QUERY_ENABLED: "true"', gateway)
+        self.assertIn("SENTINEL_LOKI_URL: http://loki.logging.svc:3100", backend)
+        self.assertIn('SENTINEL_LAB_GROK_ENABLED: "false"', backend)
         for flag in (
-            'SENTINEL_LOKI_QUERY_ENABLED: "false"',
-            'SENTINEL_LAB_GROK_ENABLED: "false"',
-        ):
-            self.assertIn(flag, backend)
-        for flag in (
-            'SENTINEL_LOKI_QUERY_ENABLED: "false"',
             'SENTINEL_LIVE_INVESTIGATE_ENABLED: "false"',
             'SENTINEL_TELEMETRY_PROXY_ENABLED: "false"',
         ):
             self.assertIn(flag, gateway)
-        self.assertNotIn("SENTINEL_LOKI_URL", backend)
 
     def test_prepared_stage_files_are_marked_unapplied(self):
         expected = {
