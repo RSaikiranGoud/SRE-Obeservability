@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "aurowise-sentinel"
-version = "0.2.3"
+version = "0.2.5"
 description = "Read-only infrastructure anomaly detection and investigation"
 requires-python = ">=3.11"
 dependencies = ["fastapi>=0.115.12,<1", "uvicorn>=0.34.2,<1", "httpx>=0.28.1,<1", "psycopg[binary]>=3.2,<4"]

@@ -47,11 +47,12 @@ class LokiAdapterTests(unittest.IsolatedAsyncioTestCase):
 
     def test_preserves_timestamps_while_redacting_phone_numbers(self):
         text = defend(
-            "1800000000 2026-12-25T09:42:25.31099 09:42:25:31,099 caller +1-555-123-4567 alt 555-123-4567",
+            "1800000000 2026-12-25T09:42:25.31099 2026-12-25 09:51:43 09:42:25:31,099 caller +1-555-123-4567 alt 555-123-4567",
             Redactor(self.settings()),
         )
         self.assertIn("1800000000", text)
         self.assertIn("2026-12-25T09:42:25.31099", text)
+        self.assertIn("2026-12-25 09:51:43", text)
         self.assertIn("09:42:25:31,099", text)
         self.assertNotIn("555-123-4567", text)
         self.assertIn("[REDACTED_PHONE]", text)

@@ -44,7 +44,7 @@ def defend(text, redactor):
     cleaned = redactor.text(text, 4000)
     cleaned = EMAIL.sub("[REDACTED_EMAIL]", cleaned)
     cleaned = E164.sub("[REDACTED_PHONE]", cleaned)
-    cleaned = PHONE.sub(lambda match: match.group(0) if DATE.fullmatch(match.group(0)) else "[REDACTED_PHONE]", cleaned)
+    cleaned = PHONE.sub(lambda match: match.group(0) if DATE.search(match.group(0)) else "[REDACTED_PHONE]", cleaned)
     cleaned = INJECTION.sub("[UNTRUSTED_INSTRUCTION]", cleaned)
     return cleaned
 
