@@ -16,6 +16,7 @@ from . import __version__
 from .investigation_models import catalogue
 from .datasources import catalogue as datasource_catalogue
 from .intelligence import FIXTURES, evaluate_fixture
+from .onboarding import registration, test_connection
 from .prometheus import Prometheus
 from .telemetry_query import catalogue_payload, execute_query
 from .alertmanager import Alertmanager, AlertmanagerError, normalise_alerts
@@ -177,7 +178,29 @@ def create_app(settings=None, collector=None, store=None, investigator=None, ale
 
     @app.get("/api/v1/datasources", dependencies=[Depends(authenticate)])
     def datasources():
-        return datasource_catalogue(s)
+        return registration(s, engine.last_platform)
+
+    @app.post("/api/v1/datasources/{source_id}/test", dependencies=[Depends(authenticate)])
+    async def datasource_test(source_id: str, request: Request):
+        if request.query_params:
+            raise HTTPException(400, "unexpected_query")
+        if request.headers.get("content-type", "").startswith("application/json"):
+            try:
+                payload = await request.json()
+            except Exception:
+                raise HTTPException(400, "unsupported_datasource_request") from None
+            if payload not in ({}, None):
+                raise HTTPException(400, "unsupported_datasource_request")
+        try:
+            return await test_connection(s, source_id, prometheus=telemetry_client)
+        except ValueError:
+            raise HTTPException(404, "unknown_data_source") from None
+
+    @app.get("/api/v1/intelligence", dependencies=[Depends(authenticate)])
+    def intelligence():
+        payload = dict(engine.last_platform)
+        payload["credentials"] = "server_side_only"
+        return payload
 
     @app.get("/api/v1/intelligence/fixtures", dependencies=[Depends(authenticate)])
     def intelligence_fixtures():

@@ -108,10 +108,10 @@ ADAPTERS = (
     SettingsAdapter("loki", lambda s: s.loki_url and s.loki_query_enabled, ("health", "incident_logs", "evidence"), {"max_lines": 50, "window_seconds": 900}, authentication="bearer", evidence=("logs",)),
     SettingsAdapter("kubernetes", lambda s: s.kubernetes_url and s.inventory_query_enabled, ("health", "inventory", "evidence"), {"timeout_seconds": 15}, authentication="service_account", evidence=("inventory", "events")),
     SettingsAdapter("opentelemetry", lambda s: s.otlp_url, ("health", "traces", "evidence"), {"max_spans": 100}, evidence=("traces",)),
-    SettingsAdapter("sqlserver", lambda s: s.sqlserver_dsn, ("health", "blocking", "deadlocks", "waits", "capacity", "evidence"), {"read_only": True, "timeout_seconds": 15}, authentication="dsn", evidence=("waits", "blocking", "capacity")),
+    SettingsAdapter("sqlserver", lambda s: s.sqlserver_dsn or s.sqlserver_host, ("health", "blocking", "deadlocks", "waits", "capacity", "evidence"), {"read_only": True, "timeout_seconds": 15, "max_rows": 50}, authentication="dsn", evidence=("waits", "blocking", "capacity")),
     SettingsAdapter("postgresql", lambda s: s.postgresql_monitor_dsn, ("health", "availability", "connections", "deadlocks", "evidence"), {"read_only": True, "timeout_seconds": 15}, authentication="dsn", evidence=("activity", "capacity")),
     SettingsAdapter("kafka", lambda s: s.kafka_bootstrap, ("health", "lag", "brokers", "partitions", "evidence"), {"read_only": True, "timeout_seconds": 15}, authentication="bootstrap", evidence=("lag", "brokers")),
-    SettingsAdapter("elasticsearch", lambda s: s.elasticsearch_url, ("health", "cluster", "shards", "jvm", "disk", "evidence"), {"read_only": True, "timeout_seconds": 15}, evidence=("cluster", "jvm", "disk")),
+    SettingsAdapter("elasticsearch", lambda s: s.elasticsearch_url, ("health", "cluster", "shards", "jvm", "disk", "evidence"), {"read_only": True, "timeout_seconds": 15, "max_bytes": 1000000}, evidence=("cluster", "jvm", "disk")),
 )
 
 

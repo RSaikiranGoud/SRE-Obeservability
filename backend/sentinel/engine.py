@@ -18,6 +18,8 @@ from .lifecycle import (
 from .rca import attach_report, deterministic_finding
 from .correlation import correlate
 from .shadow import build_shadow_report, disabled_shadow_report
+from .identity import bind_collection
+from .platform import collect_platform
 
 
 INPUTS = {
@@ -46,6 +48,7 @@ class Engine:
         self.manual_runs = {}
         self.last_scan_profile = None
         self.last_shadow = disabled_shadow_report()
+        self.last_platform = {"sqlserver": {"configured": False}, "kafka": {"configured": False}, "elasticsearch": {"configured": False}, "read_only": True}
         self.started_at = time.time()
 
     def recoverable(self, incidents, collection, now):
@@ -73,7 +76,7 @@ class Engine:
                 if source in collection.failures or source in collection.unavailable:
                     valid = False
                     break
-                rows = [r for r in collection.series.get(source, []) if all(r.labels.get(k) == v for k, v in labels.items() if k not in {"cluster", "metric_category", "reason", "phase", "condition", "uid", "container_id"})]
+                rows = [r for r in collection.series.get(source, []) if all(r.labels.get(k) == v for k, v in labels.items() if k not in {"cluster", "environment", "metric_category", "reason", "phase", "condition", "uid", "container_id"})]
                 # Condition metrics often disappear when healthy. Absence alone cannot
                 # resolve them; explicit zero series or supporting state is required.
                 if not rows or not any(r.points and r.points[-1][0] >= now - 2*self.s.resolution for r in rows):
@@ -97,7 +100,7 @@ class Engine:
             source = "node_cpu"
         result = {}
         for row in collection.series.get(source, []):
-            if not all(row.labels.get(k) == v for k, v in anomaly.resource.items() if k not in {"cluster", "metric_category", "reason", "condition", "phase"}):
+            if not all(row.labels.get(k) == v for k, v in anomaly.resource.items() if k not in {"cluster", "environment", "metric_category", "reason", "condition", "phase"}):
                 continue
             for name, duration in (("1h", 3600), ("24h", 86400), ("7d", 604800)):
                 points = [(t, v) for t, v in row.points if now-duration <= t <= now]
@@ -141,6 +144,7 @@ class Engine:
                 except TypeError:
                     collection = await self.collector.collect(now)
                 collection = self.merge_collection(self.last_collection, collection)
+                bind_collection(collection, self.s)
                 # A scaled-away pod is not a missing telemetry source when fresh
                 # kube-state identity data positively establishes current membership.
                 identities = collection.series.get("identity", [])
@@ -152,6 +156,10 @@ class Engine:
                 retirements = await self.network.classify(collection, incidents, time.time)
                 retirements.update(classify_retirements(collection, incidents, now, self.s.resolution))
                 anomalies = await asyncio.to_thread(self.detector.detect, collection, now)
+                if kind in {"full", "telemetry", "trend"}:
+                    platform = await collect_platform(self.s, prometheus=getattr(self.collector, "client", None), now=now)
+                    self.last_platform = {key: value for key, value in platform.items() if key != "anomalies"}
+                    anomalies.extend(platform["anomalies"])
                 persist = self.s.incident_persistence_enabled and not self.s.detector_shadow_enabled
                 known = {i["fingerprint"]: i for i in incidents}
                 diagnoses = {}

@@ -38,6 +38,12 @@ def scenario_for(anomaly):
         return "storage"
     if category in {"dependency_failure", "pg_up", "pg_connections", "pg_deadlocks"}:
         return "dependency"
+    if category.startswith("sqlserver_"):
+        return "sqlserver"
+    if category.startswith("kafka_"):
+        return "kafka"
+    if category.startswith("elasticsearch_"):
+        return "elasticsearch"
     if category in {"service_failure", "ingress_failure", "network_errors", "network_traffic"}:
         return "network"
     if category in {"node_pressure", "node_not_ready", "pod_pending", "pod_unschedulable"}:
@@ -140,7 +146,45 @@ def deterministic_finding(anomaly):
         match = next((finding for finding in confirmed if finding.get("category") == category), None)
         if match:
             return match
+    platform = _platform_finding(anomaly)
+    if platform:
+        return platform
     return confirmed[0] if confirmed else None
+
+
+def _platform_finding(anomaly):
+    evidence = anomaly.evidence or {}
+    statements = {
+        "sqlserver_blocking": ("Blocking chains are present on the monitored SQL Server instance.", "Review the blocking session evidence with the database owner; do not kill sessions from Sentinel."),
+        "sqlserver_deadlocks": ("Deadlock activity was recorded on the monitored SQL Server instance.", "Inspect deadlock frequency with the database owner; Sentinel does not change isolation or indexes."),
+        "sqlserver_waits": ("Wait statistics show I/O or log pressure.", "Compare wait types with storage and log throughput before proposing capacity changes."),
+        "sqlserver_pressure": ("CPU or memory pressure is high on the SQL Server instance.", "Confirm host pressure with the database owner before resizing."),
+        "sqlserver_long_queries": ("Long-running queries are active.", "Identify the owning application with the database owner; SQL text is not collected."),
+        "sqlserver_capacity": ("Database or transaction log capacity is high.", "Ask the database owner to review file and log capacity; Sentinel does not grow files."),
+        "sqlserver_unavailable": ("The SQL Server availability check failed.", "Confirm listener, authentication and network path with the database owner."),
+        "kafka_consumer_lag": ("Consumer lag is elevated.", "Inspect consumer group health with the application owner; offsets are not modified."),
+        "kafka_consumer_availability": ("No consumers are available.", "Confirm consumer deployment health with the application owner."),
+        "kafka_broker_health": ("One or more Kafka brokers are offline or unreported.", "Confirm broker membership with the Kafka owner; broker settings are not changed."),
+        "kafka_partition_distribution": ("Partition distribution is skewed.", "Review partition assignment with the Kafka owner."),
+        "kafka_under_replicated": ("Under-replicated partitions are present.", "Confirm replica health with the Kafka owner; allocation is not changed."),
+        "kafka_throughput": ("Throughput dropped against the recent baseline.", "Compare producer and broker metrics with the application owner."),
+        "kafka_missing_consumers": ("Topics are present and no consumer groups are available.", "Confirm expected consumers with the application owner."),
+        "elasticsearch_cluster_health": ("Cluster health is degraded.", "Inspect unassigned shards with the search owner; allocation is not changed."),
+        "elasticsearch_jvm": ("JVM heap pressure is high.", "Compare heap and query load with the search owner."),
+        "elasticsearch_disk": ("Disk watermark pressure is high.", "Ask the search owner to review disk watermarks; indices are not deleted."),
+        "elasticsearch_latency": ("Search or indexing latency is elevated.", "Compare latency with thread-pool and disk evidence."),
+        "elasticsearch_thread_pool": ("Thread-pool saturation is present.", "Inspect rejected operations with the search owner."),
+        "elasticsearch_gc": ("Garbage collection activity is elevated.", "Compare GC counts with heap pressure."),
+        "elasticsearch_node_availability": ("One or more Elasticsearch nodes did not report stats.", "Confirm node membership with the search owner."),
+        "elasticsearch_unavailable": ("Elasticsearch collection failed.", "Confirm the cluster URL, TLS and credentials with the search owner."),
+    }
+    if anomaly.category not in statements or not evidence:
+        return None
+    statement, recommendation = statements[anomaly.category]
+    refs = [f"evidence.{key}" for key in list(evidence)[:4]]
+    if not refs:
+        return None
+    return {"category": anomaly.category, "confirmed": True, "confidence": 0.86, "statement": statement, "evidence_refs": refs, "recommendation": recommendation}
 
 
 def rca_report(anomaly, diagnosis, now):
@@ -191,6 +235,9 @@ def rca_report(anomaly, diagnosis, now):
         "cpu": ["Verify CPU/throttling return within the observed historical envelope and any available latency/error signals improve."],
         "dependency": ["Verify dependency endpoint readiness, application errors and available database saturation measurements after the approved corrective action."],
         "node": ["Verify the observed Node/Pod scheduling conditions recover; missing telemetry alone is not recovery."],
+        "sqlserver": ["Verify blocking, waits, capacity and availability measurements recover on a subsequent bounded collection."],
+        "kafka": ["Verify broker membership, consumer lag and under-replicated partitions recover without offset or topic changes."],
+        "elasticsearch": ["Verify cluster health, shard allocation, heap and disk measurements recover without index or allocation changes."],
     }.get(scenario_for(anomaly), ["Verify fresh telemetry coverage and resource lifecycle before closing the incident."])
     related = anomaly.evidence.get("context", {}).get("graph", {}).get("nodes", [])
     affected = [anomaly.resource]+[item["resource"] for item in anomaly.evidence.get("context", {}).get("related_failures", [])]
@@ -225,6 +272,9 @@ def scenario_actions(anomaly):
         "storage": ("Inspect the specific claim/PV/class, mount events and available filesystem/volume health for ", "Have the storage owner diagnose the recorded binding/mount/capacity condition before any volume lifecycle or capacity change."),
         "dependency": ("Compare the explicit dependency Service references, ready backends, aligned application errors and available PG saturation for ", "Confirm which dependency is failing before changing the application or dependency configuration; do not infer network-policy or DNS failure from a timeout alone."),
         "node": ("Inspect authoritative node/scheduling conditions, requests and allocatable capacity for ", "Resolve the evidence-confirmed scheduling or node condition through the owner; collector restarts are not justified by missing telemetry."),
+        "sqlserver": ("Compare blocking, waits, capacity and availability evidence for ", "Ask the database owner to diagnose the recorded SQL Server condition; Sentinel does not execute corrective SQL."),
+        "kafka": ("Compare broker, consumer-group and partition evidence for ", "Ask the Kafka owner to diagnose the recorded condition; topics, offsets and broker settings are not modified."),
+        "elasticsearch": ("Compare cluster health, shard, JVM, disk and thread-pool evidence for ", "Ask the search owner to diagnose the recorded condition; indices and allocation rules are not modified."),
     }
     step, recommendation = actions.get(scene, ("Compare current resource identity, lifecycle and fresh telemetry coverage for ", "Collect the missing evidence before proposing an infrastructure change."))
     return [step+target+"."], [recommendation]

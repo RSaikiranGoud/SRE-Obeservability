@@ -1,7 +1,7 @@
 """Read-only intelligence adapters for SQL Server, Kafka and Elasticsearch.
 
-These adapters evaluate representative fixtures. They do not open customer
-databases or brokers until a later authenticated collector is approved.
+Fixture evaluators remain available for tests. Live collection uses the
+read-only SQL Server, Kafka and Elasticsearch adapters.
 """
 from __future__ import annotations
 
