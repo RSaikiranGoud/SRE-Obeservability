@@ -8,7 +8,9 @@ NOW = 1_800_000_000
 
 
 def incident(incident_id, category, resource, first=NOW, last=NOW, status="open"):
-    anomaly = Anomaly(category, "critical", resource, category, {})
+    labels = dict(resource)
+    evidence = labels.pop("evidence", {})
+    anomaly = Anomaly(category, "critical", labels, category, evidence)
     return {
         "id": incident_id,
         "fingerprint": anomaly.fingerprint,
@@ -62,3 +64,23 @@ class CorrelationTests(unittest.TestCase):
         self.assertEqual({item["id"] for item in updated}, ids)
         self.assertTrue(all(item.get("correlation") for item in updated))
         self.assertEqual(len({item["correlation"]["primary_id"] for item in updated}), 1)
+
+    def test_cross_platform_dependency_requires_evidence_and_does_not_claim_causation(self):
+        sql = incident("sql", "sqlserver_blocking", {"cluster": "prod-a", "environment": "prod", "instance": "sqlserver", "evidence": {"chains": 1, "root_blockers": [7]}})
+        app = incident("app", "tracing_slow_spans", {"cluster": "prod-a", "environment": "prod", "instance": "tracing", "evidence": {"slow_spans": 3, "max_duration_ms": 1800}})
+        assignments = correlate([sql, app], NOW)
+        self.assertEqual(assignments["sql"]["primary_id"], "sql")
+        self.assertEqual(assignments["app"]["role"], "symptom")
+        self.assertEqual(assignments["sql"]["reason"], "dependency_evidence")
+        self.assertFalse(assignments["sql"]["causation_claimed"])
+        self.assertEqual(set(assignments["sql"]["related_ids"]), {"sql", "app"})
+
+    def test_temporal_proximity_alone_does_not_correlate_platforms(self):
+        sql = incident("sql", "sqlserver_blocking", {"cluster": "prod-a", "environment": "prod", "instance": "sqlserver"})
+        app = incident("app", "tracing_slow_spans", {"cluster": "prod-a", "environment": "prod", "instance": "tracing"})
+        self.assertEqual(correlate([sql, app], NOW), {})
+
+    def test_cross_environment_incidents_are_not_grouped(self):
+        sql = incident("sql", "sqlserver_blocking", {"cluster": "prod-a", "environment": "prod", "instance": "sqlserver", "evidence": {"chains": 1}})
+        app = incident("app", "pod_not_ready", {"cluster": "prod-a", "environment": "stage", "namespace": "app", "pod": "api-1", "evidence": {"ready": False}})
+        self.assertEqual(correlate([sql, app], NOW), {})
