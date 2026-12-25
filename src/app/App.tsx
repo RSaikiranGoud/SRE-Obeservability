@@ -30,6 +30,9 @@ const Copilot = lazy(() => import("../features/copilot/Copilot"));
 const Administration = lazy(
   () => import("../features/administration/Administration"),
 );
+const Setup = lazy(() =>
+  import("../features/setup/Setup").then((module) => ({ default: module.Setup })),
+);
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: { staleTime: 30000, retry: 1, refetchOnWindowFocus: false },
@@ -95,6 +98,7 @@ export default function App() {
                 <Route path="incidents" element={<Incidents />} />
                 <Route path="incidents/:id" element={<Incidents />} />
                 <Route path="copilot" element={<Copilot />} />
+                <Route path="setup" element={<Setup />} />
                 <Route path="administration" element={<Administration />} />
                 <Route
                   path="administration/:section"

@@ -327,6 +327,14 @@ pre {
   min-width: 0;
   box-shadow: none !important;
 }
+.setup-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  list-style: none;
+  padding: 0;
+  margin: 0 0 16px;
+}
 .filterbar, .toolbar {
   display: flex;
   align-items: center;

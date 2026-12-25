@@ -95,6 +95,7 @@ const groups = [
     icon: Settings,
     items: [
       ["Configuration", "/administration"],
+      ["First-time setup", "/setup"],
       ["Data sources", "/administration/data-sources"],
       ["Users and teams", "/administration/users-and-teams"],
       ["System health", "/administration/system-health"],
