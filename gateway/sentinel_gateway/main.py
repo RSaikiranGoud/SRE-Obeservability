@@ -335,6 +335,7 @@ def create_app(
         "/api/v1/telemetry/query",
         "/api/v1/alerts",
         "/api/v1/inventory",
+        "/api/v1/clusters",
         "/api/v1/analysis/run",
         "/api/telemetry/live",
     ):

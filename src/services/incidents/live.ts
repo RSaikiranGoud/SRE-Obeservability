@@ -10,6 +10,7 @@ export async function loadLiveIncidents(
   status?: "open" | "resolved" | "retired",
   fetcher: Fetcher = fetch,
   liveApiEnabled = LIVE_API_ENABLED,
+  scope: { cluster?: string; environment?: string } = {},
 ) {
   const session = await requireLiveSession(fetcher, liveApiEnabled);
   const items = [];
@@ -18,6 +19,8 @@ export async function loadLiveIncidents(
   while (true) {
     const params = new URLSearchParams();
     if (status) params.set("status", status);
+    if (scope.cluster) params.set("cluster", scope.cluster);
+    if (scope.environment) params.set("environment", scope.environment);
     params.set("limit", String(limit));
     params.set("offset", String(offset));
     const page = await liveBackendService.incidents(

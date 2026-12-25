@@ -23,6 +23,8 @@ describe("live API allowlist", () => {
     expect(isAllowlistedLiveRequest("/api/v1/telemetry/catalogue")).toBe(true);
     expect(isAllowlistedLiveRequest("/api/v1/alerts")).toBe(true);
     expect(isAllowlistedLiveRequest("/api/v1/inventory?scope=incident&namespace=demo&name=api")).toBe(true);
+    expect(isAllowlistedLiveRequest("/api/v1/clusters")).toBe(true);
+    expect(isAllowlistedLiveRequest("/api/v1/incidents?cluster=prod-a&environment=prod")).toBe(true);
     expect(
       isAllowlistedLiveRequest(
         "/api/v1/incidents/3fa85f64-5717-4562-b3fc-2c963f66afa6/logs",

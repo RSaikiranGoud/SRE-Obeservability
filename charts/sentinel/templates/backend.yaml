@@ -6,6 +6,7 @@ metadata:
 data:
   SENTINEL_CLUSTER: {{ .Values.backend.clusterName | quote }}
   SENTINEL_ENVIRONMENT: {{ .Values.backend.environment | default "default" | quote }}
+  SENTINEL_CLUSTER_REGISTRY: {{ .Values.backend.clusterRegistry | default "" | quote }}
   SENTINEL_SQLSERVER_HOST: {{ .Values.backend.sqlserverHost | default "" | quote }}
   SENTINEL_KAFKA_BOOTSTRAP: {{ .Values.backend.kafkaBootstrap | default "" | quote }}
   SENTINEL_KAFKA_SECURITY_PROTOCOL: {{ .Values.backend.kafkaSecurityProtocol | default "PLAINTEXT" | quote }}

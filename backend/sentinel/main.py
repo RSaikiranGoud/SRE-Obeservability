@@ -17,6 +17,7 @@ from .investigation_models import catalogue
 from .datasources import catalogue as datasource_catalogue
 from .intelligence import FIXTURES, evaluate_fixture
 from .onboarding import registration, test_connection
+from .clusters import incident_in_scope, registry as cluster_registry, scope_request
 from .prometheus import Prometheus
 from .telemetry_query import catalogue_payload, execute_query
 from .alertmanager import Alertmanager, AlertmanagerError, normalise_alerts
@@ -127,18 +128,40 @@ def create_app(settings=None, collector=None, store=None, investigator=None, ale
     def detector_shadow():
         return engine.last_shadow
 
+    @app.get("/api/v1/clusters", dependencies=[Depends(authenticate)])
+    def clusters():
+        try:
+            return cluster_registry(s)
+        except ValueError as exc:
+            raise HTTPException(500, str(exc)) from None
+
     @app.get("/api/v1/anomalies", dependencies=[Depends(authenticate)])
-    def anomalies(limit: int = Query(100, ge=1, le=500), offset: int = Query(0, ge=0)):
-        return {"items": [a.to_dict() for a in engine.anomalies[offset:offset+limit]], "total": len(engine.anomalies)}
+    def anomalies(limit: int = Query(100, ge=1, le=500), offset: int = Query(0, ge=0), cluster: str | None = None, environment: str | None = None):
+        try:
+            scope = scope_request(s, cluster, environment)
+        except ValueError as exc:
+            raise HTTPException(400, str(exc)) from None
+        if not scope["available"]:
+            return {"items": [], "total": 0, "scope": scope}
+        items = [a.to_dict() for a in engine.anomalies if incident_in_scope({"anomaly": a.to_dict()}, s, cluster or s.cluster, environment)]
+        return {"items": items[offset:offset+limit], "total": len(items)}
 
     @app.get("/api/v1/incidents", dependencies=[Depends(authenticate), Depends(storage_ready)])
-    async def incidents(limit: int = Query(100, ge=1, le=500), offset: int = Query(0, ge=0), status: str | None = Query(None, pattern="^(open|resolved|retired)$")):
-        return {"items": await asyncio.to_thread(db.list, limit, offset, status)}
+    async def incidents(limit: int = Query(100, ge=1, le=500), offset: int = Query(0, ge=0), status: str | None = Query(None, pattern="^(open|resolved|retired)$"), cluster: str | None = None, environment: str | None = None):
+        try:
+            scope = scope_request(s, cluster, environment)
+        except ValueError as exc:
+            raise HTTPException(400, str(exc)) from None
+        if not scope["available"]:
+            return {"items": [], "scope": scope}
+        rows = await asyncio.to_thread(db.list, 500, 0, status)
+        scoped = [item for item in rows if incident_in_scope(item, s, cluster or s.cluster, environment)]
+        return {"items": scoped[offset:offset+limit]}
 
     @app.get("/api/v1/incidents/{incident_id}", dependencies=[Depends(authenticate), Depends(storage_ready)])
     async def incident(incident_id: str):
         result = await asyncio.to_thread(db.get, incident_id)
-        if result is None:
+        if result is None or not incident_in_scope(result, s):
             raise HTTPException(404, "incident_not_found")
         return result
 

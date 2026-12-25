@@ -20,6 +20,7 @@ const GET_PATHS = [
   /^\/api\/v1\/telemetry\/query$/,
   /^\/api\/v1\/alerts$/,
   /^\/api\/v1\/inventory$/,
+  /^\/api\/v1\/clusters$/,
 ];
 
 const POST_PATHS = [
@@ -28,7 +29,7 @@ const POST_PATHS = [
   /^\/api\/v1\/datasources\/[a-z0-9_-]+\/test$/,
 ];
 
-const LIST_QUERY_KEYS = new Set(["limit", "offset", "status"]);
+const LIST_QUERY_KEYS = new Set(["limit", "offset", "status", "cluster", "environment"]);
 const INCIDENT_STATUSES = new Set(["open", "resolved", "retired"]);
 
 export function splitLivePath(path: string): { pathname: string; query: string } {

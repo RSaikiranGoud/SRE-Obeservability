@@ -25,6 +25,7 @@ READ_PATHS = (
     re.compile(r"^/api/v1/telemetry/query$"),
     re.compile(r"^/api/v1/alerts$"),
     re.compile(r"^/api/v1/inventory$"),
+    re.compile(r"^/api/v1/clusters$"),
     re.compile(r"^/api/telemetry/live$"),
 )
 

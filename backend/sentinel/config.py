@@ -88,6 +88,7 @@ class Settings:
     tracing_url: str = ""
     tracing_provider: str = "jaeger"
     tracing_token: str = field(default="", repr=False)
+    cluster_registry: str = ""
     sqlserver_dsn: str = field(default="", repr=False)
     sqlserver_host: str = ""
     sqlserver_port: int = 1433

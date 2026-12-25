@@ -115,6 +115,7 @@ class GatewayAuthTests(unittest.TestCase):
         self.assertEqual(required_role("GET", "/api/v1/incidents"), "Viewer")
         self.assertEqual(required_role("GET", "/api/v1/investigation/models"), "Viewer")
         self.assertEqual(required_role("GET", "/api/v1/datasources"), "Viewer")
+        self.assertEqual(required_role("GET", "/api/v1/clusters"), "Viewer")
         self.assertEqual(required_role("GET", "/api/v1/intelligence"), "Viewer")
         self.assertEqual(required_role("GET", "/api/v1/intelligence/fixtures"), "Viewer")
         self.assertEqual(required_role("POST", "/api/v1/datasources/sqlserver/test"), "Administrator")

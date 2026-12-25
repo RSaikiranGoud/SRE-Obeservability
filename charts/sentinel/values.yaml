@@ -34,6 +34,7 @@ backend:
   servicePort: 8000
   clusterName: default
   environment: default
+  clusterRegistry: ""
   sqlserverHost: ""
   kafkaBootstrap: ""
   kafkaSecurityProtocol: PLAINTEXT
