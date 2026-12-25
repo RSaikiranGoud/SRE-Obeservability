@@ -1,7 +1,7 @@
 # Sentinel activation stages B–G
 
 **Date:** 25 December 2026  
-**Status:** Stage A approved at `0fa190b`. Stages B and C are activated. Stages D–G remain disabled.  
+**Status:** Stage A approved at `0fa190b`. Stages B, C and D are activated. Stages E–G remain disabled.  
 **Lab console:** `https://sentinel.k8s.ad.aurowise.com`
 
 Each stage has its own prepared files under `k8s/activation/`. Those files are marked `PREPARED ONLY` and `sentinel.aurowise.com/apply: "false"`. Do not apply them until the matching stage is approved.
@@ -51,7 +51,7 @@ Acceptance tests:
 
 Prepared change: `k8s/activation/stage-d-alertmanager.prepared.yaml`
 
-Enable `SENTINEL_ALERTMANAGER_QUERY_ENABLED=true` on backend and gateway. Alertmanager URL and backend egress already exist.
+**Activated:** 25 December 2026. Enabled `SENTINEL_ALERTMANAGER_QUERY_ENABLED=true` on backend and gateway. Alertmanager currently reports no active, silenced or inhibited alerts; Sentinel matches that empty live result. Acknowledge, silence and routing writes stay absent.
 
 Acceptance tests:
 
