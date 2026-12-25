@@ -48,7 +48,7 @@ class Engine:
         self.manual_runs = {}
         self.last_scan_profile = None
         self.last_shadow = disabled_shadow_report()
-        self.last_platform = {"sqlserver": {"configured": False}, "kafka": {"configured": False}, "elasticsearch": {"configured": False}, "read_only": True}
+        self.last_platform = {"sqlserver": {"configured": False}, "postgresql": {"configured": False}, "kafka": {"configured": False}, "elasticsearch": {"configured": False}, "tracing": {"configured": False}, "read_only": True}
         self.started_at = time.time()
 
     def recoverable(self, incidents, collection, now):

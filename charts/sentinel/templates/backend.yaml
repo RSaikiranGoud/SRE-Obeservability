@@ -93,6 +93,10 @@ kind: Service
 metadata:
   name: {{ include "sentinel.name" . }}
   namespace: {{ .Values.namespace }}
+  annotations:
+    prometheus.io/scrape: "true"
+    prometheus.io/path: /metrics
+    prometheus.io/port: {{ .Values.backend.servicePort | quote }}
 spec:
   selector:
     app: {{ include "sentinel.name" . }}

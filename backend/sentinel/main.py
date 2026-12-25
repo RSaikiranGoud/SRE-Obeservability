@@ -18,6 +18,8 @@ from .datasources import catalogue as datasource_catalogue
 from .intelligence import FIXTURES, evaluate_fixture
 from .onboarding import registration, test_connection
 from .clusters import incident_in_scope, registry as cluster_registry, scope_request
+from .metrics import render as render_metrics
+from fastapi.responses import PlainTextResponse
 from .prometheus import Prometheus
 from .telemetry_query import catalogue_payload, execute_query
 from .alertmanager import Alertmanager, AlertmanagerError, normalise_alerts
@@ -111,6 +113,16 @@ def create_app(settings=None, collector=None, store=None, investigator=None, ale
     @app.get("/health")
     def health():
         return {"status": "alive", "version": __version__, "mode": "read_only"}
+
+    @app.get("/metrics")
+    async def metrics():
+        store_ok = False
+        if state["database"]:
+            try:
+                store_ok = bool(await asyncio.to_thread(db.ping))
+            except Exception:
+                store_ok = False
+        return PlainTextResponse(render_metrics(engine, store_ok), media_type="text/plain; version=0.0.4")
 
     @app.get("/ready")
     async def ready():
