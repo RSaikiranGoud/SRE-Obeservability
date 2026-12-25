@@ -8,6 +8,7 @@ metadata:
   labels:
     sentinel.aurowise.com/purpose: fault-testing
     sentinel.aurowise.com/apply: "true"
+    sentinel.aurowise.com/max-runtime-seconds: "1800"
     pod-security.kubernetes.io/enforce: restricted
     pod-security.kubernetes.io/enforce-version: latest
     pod-security.kubernetes.io/audit: restricted

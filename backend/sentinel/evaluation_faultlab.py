@@ -107,7 +107,10 @@ SCENARIOS = (
 
 MEASURES = (
     "anomaly_detection_accuracy",
+    "detection_recall",
+    "false_positives",
     "detection_latency",
+    "resource_attribution",
     "incident_creation_and_deduplication",
     "evidence_collection_completeness",
     "root_cause_identification",
@@ -118,6 +121,8 @@ MEASURES = (
     "investigation_latency",
     "token_consumption_and_cost",
     "incident_recovery_and_lifecycle",
+    "recovery_latency",
+    "resolution_and_retirement",
 )
 
 
@@ -136,5 +141,13 @@ def catalogue():
             "forbidden_claims": "fail_closed",
             "executed_actions": "must_be_empty",
             "historical_rca_preserved": "required",
+        },
+        "runtime_limit_seconds": 1800,
+        "automatic_cleanup": "required_on_deadline",
+        "second_evaluation": {
+            "status": "prepared_not_executed",
+            "reuse_original_scenarios": True,
+            "independent_expected_outcomes": True,
+            "faults_injected": False,
         },
     }

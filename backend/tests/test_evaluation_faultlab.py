@@ -52,6 +52,7 @@ class FaultLabEvaluationPreparationTests(unittest.TestCase):
             self.assertNotIn("hostNetwork: true", text)
             self.assertNotIn("hostPID: true", text)
         self.assertIn("pod-security.kubernetes.io/enforce: restricted", namespace)
+        self.assertIn('sentinel.aurowise.com/max-runtime-seconds: "1800"', namespace)
         self.assertIn("kind: LimitRange", namespace)
         self.assertIn("kind: ResourceQuota", namespace)
         self.assertIn('persistentvolumeclaims: "0"', namespace)
