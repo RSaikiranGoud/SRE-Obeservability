@@ -1,12 +1,13 @@
-# PREPARED ONLY. Do not apply without explicit deployment approval.
+# DEPLOYED for the approved fault-lab evaluation. Do not reuse for production.
 # Isolated Sentinel fault-testing namespace. No production selectors or shared databases.
+# secrets quota is 1 so a pull-only Harbor secret can be mounted. No other secrets.
 apiVersion: v1
 kind: Namespace
 metadata:
   name: sentinel-fault-lab
   labels:
     sentinel.aurowise.com/purpose: fault-testing
-    sentinel.aurowise.com/apply: "false"
+    sentinel.aurowise.com/apply: "true"
     pod-security.kubernetes.io/enforce: restricted
     pod-security.kubernetes.io/enforce-version: latest
     pod-security.kubernetes.io/audit: restricted
@@ -18,7 +19,7 @@ metadata:
   name: sentinel-fault-lab-quota
   namespace: sentinel-fault-lab
   labels:
-    sentinel.aurowise.com/apply: "false"
+    sentinel.aurowise.com/apply: "true"
 spec:
   hard:
     requests.cpu: "1"
@@ -28,7 +29,7 @@ spec:
     pods: "12"
     persistentvolumeclaims: "0"
     services: "8"
-    secrets: "0"
+    secrets: "1"
     configmaps: "8"
 ---
 apiVersion: v1
@@ -37,7 +38,7 @@ metadata:
   name: sentinel-fault-lab-limits
   namespace: sentinel-fault-lab
   labels:
-    sentinel.aurowise.com/apply: "false"
+    sentinel.aurowise.com/apply: "true"
 spec:
   limits:
     - type: Container
@@ -64,7 +65,7 @@ metadata:
   name: default-deny
   namespace: sentinel-fault-lab
   labels:
-    sentinel.aurowise.com/apply: "false"
+    sentinel.aurowise.com/apply: "true"
 spec:
   podSelector: {}
   policyTypes: ["Ingress", "Egress"]
@@ -75,7 +76,7 @@ metadata:
   name: allow-dns
   namespace: sentinel-fault-lab
   labels:
-    sentinel.aurowise.com/apply: "false"
+    sentinel.aurowise.com/apply: "true"
 spec:
   podSelector: {}
   policyTypes: ["Egress"]
@@ -99,7 +100,7 @@ metadata:
   name: allow-intra-namespace
   namespace: sentinel-fault-lab
   labels:
-    sentinel.aurowise.com/apply: "false"
+    sentinel.aurowise.com/apply: "true"
 spec:
   podSelector: {}
   policyTypes: ["Ingress", "Egress"]
@@ -116,7 +117,7 @@ metadata:
   name: allow-prometheus-scrape
   namespace: sentinel-fault-lab
   labels:
-    sentinel.aurowise.com/apply: "false"
+    sentinel.aurowise.com/apply: "true"
 spec:
   podSelector: {}
   policyTypes: ["Ingress"]
@@ -135,7 +136,7 @@ metadata:
   name: allow-kubelet-probes
   namespace: sentinel-fault-lab
   labels:
-    sentinel.aurowise.com/apply: "false"
+    sentinel.aurowise.com/apply: "true"
 spec:
   podSelector: {}
   policyTypes: ["Ingress"]
