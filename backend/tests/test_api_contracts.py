@@ -27,7 +27,7 @@ class ApiContractTests(unittest.TestCase):
 
     def test_health_ready_and_scan_contracts(self):
         health = self.client.get("/health").json()
-        self.assertEqual(health, {"status": "alive", "version": "0.2.5", "mode": "read_only"})
+        self.assertEqual(health, {"status": "alive", "version": "0.2.6", "mode": "read_only"})
         run = self.client.post("/api/v1/analysis/run", headers=self.headers)
         self.assertEqual(run.status_code, 200, run.text)
         body = run.json()
@@ -75,6 +75,17 @@ class ApiContractTests(unittest.TestCase):
         self.assertEqual(investigation["incident_id"], incident["id"])
         self.assertEqual(investigation["rca"]["diagnosis_status"], investigation["status"])
         self.assertEqual(investigation["diagnosis"]["executed_actions"], [])
+
+    def test_investigate_rejects_unsupported_model_selection(self):
+        self.client.post("/api/v1/analysis/run", headers=self.headers)
+        incident = self.client.get("/api/v1/incidents", headers=self.headers).json()["items"][0]
+        rejected = self.client.post(
+            "/api/v1/incidents/" + incident["id"] + "/investigate",
+            headers=self.headers,
+            json={"provider": "openai"},
+        )
+        self.assertEqual(rejected.status_code, 400)
+        self.assertEqual(rejected.json()["detail"], "unsupported_investigation_request")
 
     def test_protected_routes_reject_missing_credentials(self):
         self.assertEqual(self.client.get("/api/v1/incidents").status_code, 401)

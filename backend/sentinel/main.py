@@ -5,7 +5,7 @@ import secrets
 import time
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, Depends, HTTPException, Query, Request
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from typing import Literal
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from .config import Settings
@@ -215,7 +215,10 @@ def create_app(settings=None, collector=None, store=None, investigator=None, ale
     async def investigate(incident_id: str, request: Request):
         payload = {}
         if request.headers.get("content-type", "").startswith("application/json"):
-            payload = InvestigateRequest.model_validate(await request.json()).model_dump(exclude_none=True)
+            try:
+                payload = InvestigateRequest.model_validate(await request.json()).model_dump(exclude_none=True)
+            except ValidationError:
+                raise HTTPException(400, "unsupported_investigation_request") from None
         try:
             result = await engine.investigate_incident(incident_id, payload or None)
         except ValueError as exc:
