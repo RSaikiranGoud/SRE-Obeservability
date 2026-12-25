@@ -73,6 +73,24 @@ async function mockLiveCommandCentre(page: Page) {
       body: JSON.stringify({
         ...incidentFixture,
         history: [{ at: 1800000000, event: "detected", data: { anomaly: anomalyFixture } }],
+        correlation: {
+          group_id: INCIDENT_ID,
+          primary_id: INCIDENT_ID,
+          role: "primary",
+          related_ids: [INCIDENT_ID],
+          reason: "shared_workload_identity",
+          timeline: [
+            {
+              id: INCIDENT_ID,
+              category: "memory_growth",
+              first_detected: 1800000000,
+              last_detected: 1800000300,
+              summary: "Memory growing",
+            },
+          ],
+          operator_notification: "primary",
+          correlated_at: 1800000300,
+        },
       }),
     });
   });
@@ -242,6 +260,10 @@ test.describe("command centre visual baseline", () => {
 
     await page.goto(`${liveOrigin}/incidents/${INCIDENT_ID}`);
     await expect(page.getByRole("heading", { name: "Stored investigation" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Recovery and correlation" })).toBeVisible();
+    await expect(page.getByText("Recovery status: Active")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Incident timeline" })).toBeVisible();
+    await expect(page.getByText("Primary root cause")).toBeVisible();
     await expect(page.getByText("Investigate and reinvestigate are limited to Operators and Administrators.")).toBeVisible();
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.screenshot({ path: "test-results/live-incident-detail-1440.png", fullPage: true });

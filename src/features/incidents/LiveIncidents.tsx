@@ -395,6 +395,51 @@ export default function LiveIncidents() {
               />
             )}
           </Panel>
+          <Panel title="Recovery and correlation">
+            <p>Recovery status: {incident.recoveryStatus}</p>
+            <p className="fine-print">
+              Clean observations: {incident.cleanScans} · Absent observations: {incident.absentScans}
+            </p>
+            {incident.correlation ? (
+              <>
+                <p>
+                  Correlation role: {incident.correlation.role}
+                  {incident.correlation.role === "symptom" ? " · duplicate notification suppressed" : ""}
+                </p>
+                <p>
+                  Primary incident: <code>{incident.correlation.primary_id}</code>
+                </p>
+                <p className="fine-print">Reason: {incident.correlation.reason}</p>
+                <ul className="step-list">
+                  {incident.correlation.related_ids.map((id) => (
+                    <li key={id}>
+                      <Link to={`/incidents/${id}`}>{id}</Link>
+                    </li>
+                  ))}
+                </ul>
+                {incident.correlation.timeline && incident.correlation.timeline.length > 0 && (
+                  <>
+                    <h3>Incident timeline</h3>
+                    <div className="timeline">
+                      {incident.correlation.timeline.map((event) => (
+                        <div key={`${event.id}-${event.first_detected ?? "unknown"}`}>
+                          <strong>{event.summary ?? event.category ?? event.id}</strong>
+                          <p>
+                            <Link to={`/incidents/${event.id}`}>{event.id}</Link>
+                            {event.first_detected != null
+                              ? ` · ${new Date(event.first_detected * 1000).toISOString()}`
+                              : ""}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  </>
+                )}
+              </>
+            ) : (
+              <p className="fine-print">No correlated incidents recorded for this resource.</p>
+            )}
+          </Panel>
           <Panel title="Investigation status">
             <p>Lifecycle: {incident.status}</p>
             <p>Diagnosis: {incident.diagnosisStatus ?? "none"}</p>

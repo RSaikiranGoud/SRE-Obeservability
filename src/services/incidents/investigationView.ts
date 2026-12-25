@@ -65,6 +65,11 @@ export type StoredInvestigationView = {
   modelName: string | null;
   durationMs: number | null;
   tokenUsage: { prompt?: number; completion?: number; total?: number } | null;
+  symptoms: string[];
+  contributingFactors: string[];
+  underlyingCause: string | null;
+  correlatedIncidentIds: string[];
+  primaryIncidentId: string | null;
 };
 
 const DIAGNOSIS_STATUSES = new Set<DiagnosisStatus>([
@@ -225,6 +230,11 @@ export function mapStoredInvestigation(
           total: diagnosis.token_usage.total_tokens,
         }
       : null,
+    symptoms: rca?.symptoms ?? [],
+    contributingFactors: rca?.contributing_factors ?? [],
+    underlyingCause: rca?.underlying_cause ?? rca?.most_likely_root_cause ?? null,
+    correlatedIncidentIds: rca?.correlated_incident_ids ?? [],
+    primaryIncidentId: rca?.primary_incident_id ?? null,
     revisions: investigation.revisions.map((revision) => ({
       id: revision.id,
       revision: revision.revision,

@@ -121,6 +121,29 @@ export const backendIncidentSchema = z
     classification: z.string().optional(),
     diagnosis_status: z.string().optional(),
     retirement: z.unknown().optional(),
+    absent_scans: z.number().int().nonnegative().optional(),
+    correlation: z
+      .strictObject({
+        group_id: z.string().min(1),
+        primary_id: z.string().min(1),
+        role: z.enum(["primary", "symptom"]),
+        related_ids: z.array(z.string().min(1)),
+        reason: z.string().min(1),
+        timeline: z
+          .array(
+            z.strictObject({
+              id: z.string().min(1),
+              category: z.string().nullable().optional(),
+              first_detected: unixTime.nullable().optional(),
+              last_detected: unixTime.nullable().optional(),
+              summary: z.string().nullable().optional(),
+            }),
+          )
+          .optional(),
+        operator_notification: z.string().optional(),
+        correlated_at: unixTime.nullable().optional(),
+      })
+      .optional(),
     history: z
       .array(
         z.strictObject({

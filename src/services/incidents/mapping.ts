@@ -40,6 +40,18 @@ export function compactLiveResourceLabel(resource: Record<string, string>): stri
   return first ?? "Unspecified resource";
 }
 
+export function liveRecoveryStatus(incident: BackendIncident): string {
+  if (incident.status === "retired") return "Retired";
+  if (incident.status === "resolved") return "Recovered";
+  if ((incident.absent_scans ?? 0) > 0) {
+    return "Pending retirement after consecutive absent observations";
+  }
+  if ((incident.clean_scans ?? 0) > 0) {
+    return "Recovering after consecutive clean observations";
+  }
+  return "Active";
+}
+
 export function mapLiveIncident(incident: BackendIncident) {
   const provenance = incidentProvenance(incident);
   return {
@@ -65,6 +77,10 @@ export function mapLiveIncident(incident: BackendIncident) {
     history: incident.history ?? [],
     anomaly: incident.anomaly,
     diagnosis: incident.diagnosis,
+    correlation: incident.correlation ?? null,
+    recoveryStatus: liveRecoveryStatus(incident),
+    cleanScans: incident.clean_scans ?? 0,
+    absentScans: incident.absent_scans ?? 0,
   };
 }
 

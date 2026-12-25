@@ -93,10 +93,49 @@ export function StoredInvestigation({
               : `${investigation.tokenUsage.total} tokens`}
           </dd>
         </dl>
-        {investigation.rootCause && (
+        {investigation.underlyingCause && (
+          <>
+            <h3>Primary root cause</h3>
+            <p>{investigation.underlyingCause}</p>
+          </>
+        )}
+        {investigation.rootCause && investigation.rootCause !== investigation.underlyingCause && (
           <>
             <h3>Root-cause statement</h3>
             <p>{investigation.rootCause}</p>
+          </>
+        )}
+        {investigation.symptoms.length > 0 && (
+          <>
+            <h3>Related symptoms</h3>
+            <ul className="step-list">
+              {investigation.symptoms.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
+          </>
+        )}
+        {investigation.contributingFactors.length > 0 && (
+          <>
+            <h3>Contributing factors</h3>
+            <ul className="step-list">
+              {investigation.contributingFactors.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
+          </>
+        )}
+        {investigation.correlatedIncidentIds.length > 0 && (
+          <>
+            <h3>Correlated incidents</h3>
+            <ul className="step-list">
+              {investigation.correlatedIncidentIds.map((id) => (
+                <li key={id}>
+                  <code>{id}</code>
+                  {investigation.primaryIncidentId === id ? " · primary" : " · symptom"}
+                </li>
+              ))}
+            </ul>
           </>
         )}
         {investigation.impact && (

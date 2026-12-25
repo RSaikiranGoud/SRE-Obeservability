@@ -45,6 +45,7 @@ describe("stored investigation UI", () => {
     expect(screen.getByText("STORED RECORD")).toBeVisible();
     expect(screen.queryByText("VERIFIED RECORD")).not.toBeInTheDocument();
     expect(screen.getByText(rcaFixture.most_likely_root_cause)).toBeVisible();
+    expect(screen.getByText("Primary root cause")).toBeVisible();
     expect(screen.getByText("evidence.recent.latest")).toBeVisible();
     expect(screen.getAllByText(/demo\/api/).length).toBeGreaterThan(0);
     expect(screen.getByText("Inspect allocation profile")).toBeVisible();
@@ -72,6 +73,34 @@ describe("stored investigation UI", () => {
     );
     expect(screen.getByRole("heading", { name: "No stored investigation" })).toBeVisible();
     expect(screen.queryByText("INC-2041")).not.toBeInTheDocument();
+  });
+
+  it("shows symptoms, contributing factors and correlated incidents when the RCA records them", () => {
+    const relatedId = "9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d";
+    render(
+      <StoredInvestigation
+        investigation={mapStoredInvestigation(
+          adaptInvestigation({
+            ...investigationFixture,
+            rca: {
+              ...rcaFixture,
+              underlying_cause: "The configured dependency Service has no endpoints.",
+              symptoms: ["Container exited after repeated timeouts."],
+              contributing_factors: ["Readiness probe failed while the dependency was empty."],
+              correlated_incident_ids: [investigationFixture.incident_id, relatedId],
+              primary_incident_id: investigationFixture.incident_id,
+            },
+          }),
+        )}
+      />,
+    );
+    expect(screen.getByText("The configured dependency Service has no endpoints.")).toBeVisible();
+    expect(screen.getByText("Related symptoms")).toBeVisible();
+    expect(screen.getByText("Container exited after repeated timeouts.")).toBeVisible();
+    expect(screen.getByText("Contributing factors")).toBeVisible();
+    expect(screen.getByText("Readiness probe failed while the dependency was empty.")).toBeVisible();
+    expect(screen.getByText("Correlated incidents")).toBeVisible();
+    expect(screen.getByText(relatedId)).toBeVisible();
   });
 
   it("labels probable LLM hypotheses as advisory", () => {

@@ -54,6 +54,40 @@ describe("live incident and anomaly services", () => {
     expect(view.firstDetected).toBe(1800000000);
     expect(view.evidenceRefs).toEqual(["evidence.recent.latest"]);
     expect(view.executedActions).toEqual([]);
+    expect(view.recoveryStatus).toBe("Active");
+    expect(view.correlation).toBeNull();
+  });
+
+  it("maps recovery observations and correlated incident identity without replacing IDs", () => {
+    const relatedId = "7c9e6679-7425-40de-944b-e07fc1f90ae7";
+    const view = mapLiveIncident(
+      adaptIncident({
+        ...incidentDetailFixture,
+        clean_scans: 1,
+        correlation: {
+          group_id: INCIDENT_ID,
+          primary_id: INCIDENT_ID,
+          role: "primary",
+          related_ids: [INCIDENT_ID, relatedId],
+          reason: "shared_workload_identity",
+          timeline: [
+            {
+              id: INCIDENT_ID,
+              category: "pod_error",
+              first_detected: 1800000000,
+              last_detected: 1800000300,
+              summary: "Memory growing",
+            },
+          ],
+          operator_notification: "primary",
+          correlated_at: 1800000300,
+        },
+      }),
+    );
+    expect(view.id).toBe(INCIDENT_ID);
+    expect(view.recoveryStatus).toBe("Recovering after consecutive clean observations");
+    expect(view.correlation?.primary_id).toBe(INCIDENT_ID);
+    expect(view.correlation?.related_ids).toEqual([INCIDENT_ID, relatedId]);
   });
 
   it("loads successful live incidents and anomalies from mocked HTTP", async () => {
