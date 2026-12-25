@@ -9,7 +9,7 @@ SENSITIVE = r"(?:password|passwd|secret|token|api[_-]?key|access[_-]?key|credent
 class Redactor:
     def __init__(self, settings, container=None):
         self.values = set()
-        for name in ("api_token", "database_url", "litellm_key", "loki_token", "prometheus_token", "prometheus_password", "sqlserver_dsn", "sqlserver_password", "postgresql_monitor_dsn", "kafka_bootstrap", "kafka_sasl_password", "elasticsearch_token", "elasticsearch_password"):
+        for name in ("api_token", "database_url", "litellm_key", "loki_token", "prometheus_token", "prometheus_password", "sqlserver_dsn", "sqlserver_password", "postgresql_monitor_dsn", "kafka_bootstrap", "kafka_sasl_password", "elasticsearch_token", "elasticsearch_password", "tracing_token"):
             value = getattr(settings, name, "")
             if value:
                 self.values.add(value)

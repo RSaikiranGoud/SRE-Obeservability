@@ -85,6 +85,9 @@ class Settings:
     elasticsearch_password: str = field(default="", repr=False)
     elasticsearch_ca: str = ""
     otlp_url: str = ""
+    tracing_url: str = ""
+    tracing_provider: str = "jaeger"
+    tracing_token: str = field(default="", repr=False)
     sqlserver_dsn: str = field(default="", repr=False)
     sqlserver_host: str = ""
     sqlserver_port: int = 1433
@@ -101,8 +104,10 @@ class Settings:
     llm_cost_ceiling_usd: float = 0.0
 
     def __post_init__(self):
-        for name in ("prometheus_url", "thanos_url", "alertmanager_url", "litellm_url", "kubernetes_url", "loki_url", "elasticsearch_url", "otlp_url"):
+        for name in ("prometheus_url", "thanos_url", "alertmanager_url", "litellm_url", "kubernetes_url", "loki_url", "elasticsearch_url", "otlp_url", "tracing_url"):
             object.__setattr__(self, name, validate_url(getattr(self, name), name))
+        if self.tracing_provider not in {"jaeger", "tempo"}:
+            raise ValueError("tracing_provider must be jaeger or tempo")
         for name in ("scan_interval", "condition_scan_interval", "telemetry_scan_interval", "baseline_days", "resolution", "baseline_resolution", "concurrency", "max_series", "max_samples", "max_cache_samples", "max_response_bytes", "llm_max_tokens", "llm_input_bytes", "kubernetes_max_investigations", "investigation_max_requests", "manual_investigation_interval", "sqlserver_port"):
             if getattr(self, name) <= 0:
                 raise ValueError(f"{name} must be positive")

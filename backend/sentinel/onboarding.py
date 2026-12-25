@@ -6,6 +6,7 @@ from .elasticsearch import collect_elasticsearch
 from .kafka import collect_kafka
 from .postgresql import collect_postgresql, configured as postgres_configured
 from .sqlserver import collect_sqlserver, configured as sql_configured
+from .tracing import collect_tracing, configured as tracing_configured
 
 TEMPLATES = {
     "sqlserver": ["dash-5"],
@@ -33,7 +34,7 @@ def registration(settings, platform=None):
     return payload
 
 
-async def test_connection(settings, source_id, sql_executor=None, postgres_executor=None, kafka_metrics=None, elastic_payloads=None, prometheus=None):
+async def test_connection(settings, source_id, sql_executor=None, postgres_executor=None, kafka_metrics=None, elastic_payloads=None, tracing_payloads=None, prometheus=None):
     if source_id == "sqlserver":
         result = collect_sqlserver(settings, executor=sql_executor) if sql_configured(settings) or sql_executor else {"configured": False, "health": "unconfigured", "error": "endpoint_not_configured"}
     elif source_id == "postgresql":
@@ -42,6 +43,8 @@ async def test_connection(settings, source_id, sql_executor=None, postgres_execu
         result = await collect_kafka(settings, prometheus=prometheus, metrics=kafka_metrics)
     elif source_id == "elasticsearch":
         result = await collect_elasticsearch(settings, payloads=elastic_payloads)
+    elif source_id == "opentelemetry":
+        result = await collect_tracing(settings, payloads=tracing_payloads) if tracing_configured(settings) or tracing_payloads else {"configured": bool(settings.otlp_url), "health": "unconfigured" if not settings.otlp_url else "configured", "error": None if settings.otlp_url else "endpoint_not_configured"}
     elif source_id in {"prometheus", "thanos"}:
         configured = bool(settings.prometheus_url if source_id == "prometheus" else settings.thanos_url)
         result = {"configured": configured, "health": "configured" if configured else "unconfigured", "error": None if configured else "endpoint_not_configured"}

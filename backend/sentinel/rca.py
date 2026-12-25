@@ -46,6 +46,8 @@ def scenario_for(anomaly):
         return "kafka"
     if category.startswith("elasticsearch_"):
         return "elasticsearch"
+    if category.startswith("tracing_"):
+        return "tracing"
     if category in {"service_failure", "ingress_failure", "network_errors", "network_traffic"}:
         return "network"
     if category in {"node_pressure", "node_not_ready", "pod_pending", "pod_unschedulable"}:
@@ -193,6 +195,9 @@ def _platform_finding(anomaly):
         "postgresql_xid_age": ("Transaction ID age is high.", "Ask the database owner to review vacuum freeze; Sentinel does not run VACUUM."),
         "postgresql_autovacuum": ("Autovacuum health is degraded.", "Ask the database owner to review autovacuum; Sentinel does not change autovacuum settings."),
         "postgresql_replication_slots": ("Inactive replication slots are present.", "Ask the database owner to review unused slots; slots are not dropped."),
+        "tracing_error_spans": ("Error spans were observed in the queried traces.", "Inspect the external tracing platform with the service owner; Sentinel does not store traces."),
+        "tracing_slow_spans": ("Slow spans were observed in the queried traces.", "Compare span duration with downstream latency evidence."),
+        "tracing_unavailable": ("Tracing query failed.", "Confirm the Jaeger or Tempo query endpoint with the platform owner."),
     }
     if anomaly.category not in statements or not evidence:
         return None

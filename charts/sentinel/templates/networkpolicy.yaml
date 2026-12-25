@@ -41,6 +41,8 @@ spec:
         - protocol: TCP
           port: {{ .Values.networkPolicy.elasticsearchPort | default 9200 }}
         - protocol: TCP
+          port: {{ .Values.networkPolicy.tracingPort | default 16686 }}
+        - protocol: TCP
           port: 443
     {{- with .Values.networkPolicy.extraEgress }}
     {{- toYaml . | nindent 4 }}

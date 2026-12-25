@@ -43,6 +43,8 @@ backend:
   lokiUrl: ""
   elasticsearchUrl: ""
   otlpUrl: ""
+  tracingUrl: ""
+  tracingProvider: jaeger
   litellmUrl: ""
   litellmModel: ""
   litellmModels: ""
@@ -94,6 +96,7 @@ networkPolicy:
   sqlserverPort: 1433
   kafkaPort: 9092
   elasticsearchPort: 9200
+  tracingPort: 16686
   extraEgress: []
 
 serviceAccount:
