@@ -13,11 +13,13 @@ describe("data source administration", () => {
       "alertmanager",
       "loki",
       "kubernetes",
+      "opentelemetry",
+      "postgresql",
       "sqlserver",
       "elasticsearch",
       "kafka",
     ]);
-    expect(DATA_SOURCE_CATALOGUE.filter((item) => item.state === "planned")).toHaveLength(3);
+    expect(DATA_SOURCE_CATALOGUE.filter((item) => item.state === "planned")).toHaveLength(1);
     expect(JSON.stringify(DATA_SOURCE_CATALOGUE)).not.toMatch(/password|token|secret/i);
   });
 

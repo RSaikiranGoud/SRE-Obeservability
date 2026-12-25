@@ -50,7 +50,19 @@ Frontend mapping: `adaptMetricsStatus`. No current page consumes this payload.
 
 ### `GET /api/v1/detectors/shadow`
 
-Auth required. Returns the latest default-off shadow-validation report. When shadow mode is disabled, `enabled` is `false` and counters are empty. The report never persists incidents. The gateway allowlist does not currently expose this path; live review uses a direct authenticated backend read.
+Auth required. Returns the latest default-off shadow-validation report. When shadow mode is disabled, `enabled` is `false` and counters are empty. The report never persists incidents. The gateway allowlist exposes this path to Viewer sessions.
+
+### `GET /api/v1/datasources`
+
+Auth required. Returns the read-only adapter catalogue. Each item includes `id`, `configured`, `health`, `capabilities`, `authentication`, `query_limits`, `evidence` and `error`. Credentials, DSNs and tokens are omitted. `customer_stack_required` is `false`.
+
+### `GET /api/v1/intelligence/fixtures`
+
+Auth required. Returns fixture evaluations for SQL Server, Kafka and Elasticsearch. Findings are read-only and `executed_actions` stays empty. Live collectors are not required.
+
+### `GET /api/v1/investigation/models`
+
+Auth required. Returns the server-owned model catalogue, default provider and model, token and call budgets, timeouts, evidence limits, cost controls, fallback behaviour and provider health. `cursor_subscription_required` is `false`. Grok remains experimental and unavailable unless the lab flag is enabled.
 
 ### `GET /api/v1/anomalies?limit=&offset=`
 

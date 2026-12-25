@@ -14,6 +14,11 @@ class InvestigationModelCatalogueTests(unittest.TestCase):
         grok = next(item for item in payload["models"] if item["id"] == "grok-4.7")
         self.assertFalse(grok["available"])
         self.assertFalse(payload["lab_grok_enabled"])
+        self.assertFalse(payload["cursor_subscription_required"])
+        self.assertEqual(payload["fallback"], "deterministic")
+        self.assertEqual(payload["default_model"], "gemini/gemini-3.5-flash-lite")
+        self.assertEqual(payload["cost_controls"]["max_calls"], 3)
+        self.assertEqual(payload["cost_controls"]["cost_ceiling_usd"], 0.0)
 
     def test_grok_selection_fails_closed_until_lab_flag_is_enabled(self):
         settings = Settings(lab_grok_enabled=False)

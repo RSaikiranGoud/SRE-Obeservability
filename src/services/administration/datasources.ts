@@ -39,22 +39,34 @@ export const DATA_SOURCE_CATALOGUE: DataSourceCatalogueItem[] = [
     detail: "Read-only inventory reuses the existing client. Query flag stays disabled.",
   },
   {
+    id: "opentelemetry",
+    name: "OpenTelemetry",
+    state: "planned",
+    detail: "Trace ingestion is catalogue-ready. Live collection stays disabled.",
+  },
+  {
+    id: "postgresql",
+    name: "PostgreSQL",
+    state: "implemented_disabled",
+    detail: "Availability and connection metrics reuse the existing collector. Activation stays disabled.",
+  },
+  {
     id: "sqlserver",
     name: "SQL Server",
-    state: "planned",
-    detail: "No adapter is implemented. The source remains unconfigured.",
+    state: "implemented_disabled",
+    detail: "Read-only fixture intelligence is implemented. Live collection stays disabled.",
   },
   {
     id: "elasticsearch",
     name: "Elasticsearch",
-    state: "planned",
-    detail: "No adapter is implemented. The source remains unconfigured.",
+    state: "implemented_disabled",
+    detail: "Read-only fixture intelligence is implemented. Live collection stays disabled.",
   },
   {
     id: "kafka",
     name: "Kafka",
-    state: "planned",
-    detail: "No adapter is implemented. The source remains unconfigured.",
+    state: "implemented_disabled",
+    detail: "Read-only fixture intelligence is implemented. Live collection stays disabled.",
   },
 ];
 

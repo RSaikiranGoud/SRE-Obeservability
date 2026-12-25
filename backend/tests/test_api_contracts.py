@@ -90,3 +90,22 @@ class ApiContractTests(unittest.TestCase):
     def test_protected_routes_reject_missing_credentials(self):
         self.assertEqual(self.client.get("/api/v1/incidents").status_code, 401)
         self.assertEqual(self.client.post("/api/v1/analysis/run").status_code, 401)
+        self.assertEqual(self.client.get("/api/v1/datasources").status_code, 401)
+        self.assertEqual(self.client.get("/api/v1/intelligence/fixtures").status_code, 401)
+
+    def test_datasource_and_fixture_contracts_keep_credentials_server_side(self):
+        sources = self.client.get("/api/v1/datasources", headers=self.headers).json()
+        self.assertEqual(sources["credentials"], "server_side_only")
+        self.assertFalse(sources["customer_stack_required"])
+        self.assertEqual([item["id"] for item in sources["items"]][0], "prometheus")
+        self.assertNotIn("password", str(sources).lower())
+        fixtures = self.client.get("/api/v1/intelligence/fixtures", headers=self.headers).json()
+        self.assertEqual(fixtures["mode"], "fixture")
+        self.assertTrue(fixtures["items"])
+        for item in fixtures["items"]:
+            for finding in item["findings"]:
+                self.assertTrue(finding["read_only"])
+                self.assertEqual(finding["executed_actions"], [])
+        models = self.client.get("/api/v1/investigation/models", headers=self.headers).json()
+        self.assertFalse(models["cursor_subscription_required"])
+        self.assertEqual(models["fallback"], "deterministic")

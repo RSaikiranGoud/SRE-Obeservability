@@ -1,0 +1,85 @@
+"""Read-only intelligence adapters for SQL Server, Kafka and Elasticsearch.
+
+These adapters evaluate representative fixtures. They do not open customer
+databases or brokers until a later authenticated collector is approved.
+"""
+from __future__ import annotations
+
+
+def _finding(source, category, severity, summary, evidence):
+    return {
+        "source": source,
+        "category": category,
+        "severity": severity,
+        "summary": summary,
+        "evidence": evidence,
+        "read_only": True,
+        "executed_actions": [],
+    }
+
+
+def evaluate_sqlserver(snapshot):
+    findings = []
+    if snapshot.get("blocking_chains"):
+        findings.append(_finding("sqlserver", "sqlserver_blocking", "critical", "Blocking chains are present.", {"chains": len(snapshot["blocking_chains"])}))
+    if snapshot.get("deadlocks", 0) > 0:
+        findings.append(_finding("sqlserver", "sqlserver_deadlocks", "warning", "Deadlocks were recorded.", {"deadlocks": snapshot["deadlocks"]}))
+    waits = snapshot.get("wait_stats") or {}
+    if waits.get("PAGEIOLATCH_SH", 0) > 1000 or waits.get("WRITELOG", 0) > 1000:
+        findings.append(_finding("sqlserver", "sqlserver_waits", "warning", "Wait statistics show I/O or log pressure.", {"waits": waits}))
+    if snapshot.get("cpu_percent", 0) >= 90 or snapshot.get("memory_percent", 0) >= 90:
+        findings.append(_finding("sqlserver", "sqlserver_pressure", "critical", "CPU or memory pressure is high.", {"cpu_percent": snapshot.get("cpu_percent"), "memory_percent": snapshot.get("memory_percent")}))
+    if snapshot.get("long_running_queries", 0) > 0:
+        findings.append(_finding("sqlserver", "sqlserver_long_queries", "warning", "Long-running queries are active.", {"count": snapshot["long_running_queries"]}))
+    if snapshot.get("data_used_percent", 0) >= 85 or snapshot.get("log_used_percent", 0) >= 85:
+        findings.append(_finding("sqlserver", "sqlserver_capacity", "warning", "Database or transaction log capacity is high.", {"data_used_percent": snapshot.get("data_used_percent"), "log_used_percent": snapshot.get("log_used_percent")}))
+    return findings
+
+
+def evaluate_kafka(snapshot):
+    findings = []
+    if snapshot.get("consumer_lag", 0) >= 10000:
+        findings.append(_finding("kafka", "kafka_consumer_lag", "warning", "Consumer lag is elevated.", {"consumer_lag": snapshot["consumer_lag"]}))
+    if snapshot.get("consumers_available", 1) <= 0:
+        findings.append(_finding("kafka", "kafka_consumer_availability", "critical", "No consumers are available.", {"consumers_available": snapshot.get("consumers_available")}))
+    if snapshot.get("brokers_online", 0) < snapshot.get("brokers_expected", 0):
+        findings.append(_finding("kafka", "kafka_broker_health", "critical", "One or more brokers are offline.", {"online": snapshot.get("brokers_online"), "expected": snapshot.get("brokers_expected")}))
+    if snapshot.get("partition_skew", 0) >= 0.4:
+        findings.append(_finding("kafka", "kafka_partition_distribution", "warning", "Partition distribution is skewed.", {"skew": snapshot["partition_skew"]}))
+    if snapshot.get("under_replicated_partitions", 0) > 0:
+        findings.append(_finding("kafka", "kafka_under_replicated", "critical", "Under-replicated partitions are present.", {"count": snapshot["under_replicated_partitions"]}))
+    if snapshot.get("throughput_drop_ratio", 0) >= 0.5:
+        findings.append(_finding("kafka", "kafka_throughput", "warning", "Throughput dropped against the recent baseline.", {"drop_ratio": snapshot["throughput_drop_ratio"]}))
+    return findings
+
+
+def evaluate_elasticsearch(snapshot):
+    findings = []
+    status = snapshot.get("cluster_status")
+    if status in {"yellow", "red"}:
+        findings.append(_finding("elasticsearch", "elasticsearch_cluster_health", "critical" if status == "red" else "warning", "Cluster health is degraded.", {"status": status, "unassigned_shards": snapshot.get("unassigned_shards", 0)}))
+    if snapshot.get("jvm_heap_percent", 0) >= 85:
+        findings.append(_finding("elasticsearch", "elasticsearch_jvm", "warning", "JVM heap pressure is high.", {"jvm_heap_percent": snapshot["jvm_heap_percent"]}))
+    if snapshot.get("disk_used_percent", 0) >= 85:
+        findings.append(_finding("elasticsearch", "elasticsearch_disk", "critical" if snapshot.get("disk_used_percent", 0) >= 90 else "warning", "Disk watermark pressure is high.", {"disk_used_percent": snapshot["disk_used_percent"]}))
+    if snapshot.get("search_latency_ms", 0) >= 500 or snapshot.get("index_latency_ms", 0) >= 500:
+        findings.append(_finding("elasticsearch", "elasticsearch_latency", "warning", "Search or indexing latency is elevated.", {"search_latency_ms": snapshot.get("search_latency_ms"), "index_latency_ms": snapshot.get("index_latency_ms")}))
+    if snapshot.get("thread_pool_queue", 0) >= 100 or snapshot.get("thread_pool_rejected", 0) > 0:
+        findings.append(_finding("elasticsearch", "elasticsearch_thread_pool", "warning", "Thread-pool saturation is present.", {"queue": snapshot.get("thread_pool_queue"), "rejected": snapshot.get("thread_pool_rejected")}))
+    return findings
+
+
+FIXTURES = {
+    "sqlserver_blocking": {"blocking_chains": [{"head": 12, "waiters": 4}], "deadlocks": 1, "wait_stats": {"PAGEIOLATCH_SH": 1800, "WRITELOG": 200}, "cpu_percent": 93, "memory_percent": 50, "long_running_queries": 2, "data_used_percent": 70, "log_used_percent": 88},
+    "kafka_lag": {"consumer_lag": 25000, "consumers_available": 0, "brokers_online": 2, "brokers_expected": 3, "partition_skew": 0.55, "under_replicated_partitions": 4, "throughput_drop_ratio": 0.62},
+    "elasticsearch_pressure": {"cluster_status": "yellow", "unassigned_shards": 2, "jvm_heap_percent": 91, "disk_used_percent": 88, "search_latency_ms": 640, "index_latency_ms": 80, "thread_pool_queue": 140, "thread_pool_rejected": 3},
+}
+
+
+def evaluate_fixture(name):
+    snapshot = FIXTURES[name]
+    if name.startswith("sqlserver"):
+        return evaluate_sqlserver(snapshot)
+    if name.startswith("kafka"):
+        return evaluate_kafka(snapshot)
+    return evaluate_elasticsearch(snapshot)

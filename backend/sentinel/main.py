@@ -14,6 +14,8 @@ from .storage import Store
 from .engine import Engine
 from . import __version__
 from .investigation_models import catalogue
+from .datasources import catalogue as datasource_catalogue
+from .intelligence import FIXTURES, evaluate_fixture
 from .prometheus import Prometheus
 from .telemetry_query import catalogue_payload, execute_query
 from .alertmanager import Alertmanager, AlertmanagerError, normalise_alerts
@@ -172,6 +174,14 @@ def create_app(settings=None, collector=None, store=None, investigator=None, ale
     @app.get("/api/v1/investigation/models", dependencies=[Depends(authenticate)])
     async def investigation_models():
         return catalogue(s)
+
+    @app.get("/api/v1/datasources", dependencies=[Depends(authenticate)])
+    def datasources():
+        return datasource_catalogue(s)
+
+    @app.get("/api/v1/intelligence/fixtures", dependencies=[Depends(authenticate)])
+    def intelligence_fixtures():
+        return {"items": [{"id": name, "findings": evaluate_fixture(name)} for name in FIXTURES], "mode": "fixture"}
 
     @app.get("/api/v1/telemetry/catalogue", dependencies=[Depends(authenticate)])
     async def telemetry_catalogue():

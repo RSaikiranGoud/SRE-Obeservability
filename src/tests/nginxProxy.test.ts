@@ -15,6 +15,9 @@ describe("live API allowlist", () => {
     ).toBe(true);
     expect(isAllowlistedLiveRequest("/api/v1/analysis/run", "POST")).toBe(true);
     expect(isAllowlistedLiveRequest("/api/v1/investigation/models")).toBe(true);
+    expect(isAllowlistedLiveRequest("/api/v1/datasources")).toBe(true);
+    expect(isAllowlistedLiveRequest("/api/v1/intelligence/fixtures")).toBe(true);
+    expect(isAllowlistedLiveRequest("/api/v1/detectors/shadow")).toBe(true);
     expect(isAllowlistedLiveRequest("/api/v1/telemetry/catalogue")).toBe(true);
     expect(isAllowlistedLiveRequest("/api/v1/alerts")).toBe(true);
     expect(isAllowlistedLiveRequest("/api/v1/inventory?scope=incident&namespace=demo&name=api")).toBe(true);
