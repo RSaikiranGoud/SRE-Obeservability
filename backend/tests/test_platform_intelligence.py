@@ -10,7 +10,7 @@ from sentinel.models import Anomaly, Collection, Series
 from sentinel.onboarding import registration, test_connection
 from sentinel.platform import collect_platform
 from sentinel.rca import deterministic_finding, scenario_for
-from sentinel.sqlserver import QUERIES, SqlServerError, assert_read_only, collect_sqlserver, snapshot_from_rows
+from sentinel.sqlserver import OPTIONAL_QUERIES, QUERIES, SqlServerError, assert_read_only, collect_sqlserver, snapshot_from_rows
 
 
 def sql_executor(sql, timeout, max_rows):
@@ -33,15 +33,18 @@ def sql_executor(sql, timeout, max_rows):
         return [{"database_name": "app", "type_desc": "ROWS", "size_mb": 80, "available_mb": 10, "total_mb": 100}]
     if sql == QUERIES["log_usage"]:
         return [{"database_id": 5, "used_log_space_in_percent": 88}]
+    if sql == OPTIONAL_QUERIES["ag_replicas"]:
+        return [{"role_desc": "PRIMARY", "operational_state_desc": "ONLINE", "connected_state_desc": "CONNECTED", "synchronization_health_desc": "HEALTHY"}]
     raise AssertionError(sql)
 
 
 class SqlServerAdapterTests(unittest.TestCase):
     def test_server_owned_queries_are_read_only_and_omit_sql_text(self):
-        for sql in QUERIES.values():
+        for sql in list(QUERIES.values()) + list(OPTIONAL_QUERIES.values()):
             assert_read_only(sql)
             self.assertNotIn("text", sql.lower())
             self.assertNotIn("login_name", sql.lower())
+            self.assertNotIn("replica_server_name", sql.lower())
         with self.assertRaises(SqlServerError):
             assert_read_only("SELECT * FROM sys.dm_exec_sql_text(0x00)")
         with self.assertRaises(SqlServerError):
@@ -60,6 +63,23 @@ class SqlServerAdapterTests(unittest.TestCase):
         snapshot = snapshot_from_rows({"availability": [{"up": 1}], "capacity": [{"total_mb": 100, "available_mb": 10}], "log_usage": [{"used_log_space_in_percent": 91}]})
         self.assertEqual(snapshot["data_used_percent"], 90)
         self.assertEqual(snapshot["log_used_percent"], 91)
+        blocked = snapshot_from_rows({
+            "availability": [{"up": 1}],
+            "blocking": [
+                {"session_id": 55, "blocking_session_id": 12, "wait_type": "LCK_M_S"},
+                {"session_id": 12, "blocking_session_id": 7, "wait_type": "LCK_M_X"},
+            ],
+            "waits": [{"wait_type": "PAGEIOLATCH_SH", "wait_time_ms": 1800}],
+            "ag_replicas": [{"role_desc": "SECONDARY", "operational_state_desc": "ONLINE", "connected_state_desc": "DISCONNECTED", "synchronization_health_desc": "NOT_HEALTHY"}],
+        })
+        self.assertEqual(blocked["root_blockers"], [7])
+        self.assertEqual(blocked["wait_categories"]["io"], 1800)
+        self.assertGreater(blocked["io_wait_ms"], 1000)
+        self.assertEqual(blocked["ag_unhealthy_replicas"], 1)
+        self.assertIn("sqlserver_ag_health", {item["category"] for item in collect_sqlserver(Settings(sqlserver_host="sql.example"), executor=lambda sql, timeout, max_rows: (
+            [{"role_desc": "SECONDARY", "operational_state_desc": "ONLINE", "connected_state_desc": "DISCONNECTED", "synchronization_health_desc": "NOT_HEALTHY"}]
+            if sql == OPTIONAL_QUERIES["ag_replicas"] else sql_executor(sql, timeout, max_rows)
+        ), now=11)["findings"]})
 
 
 class KafkaAdapterTests(unittest.IsolatedAsyncioTestCase):
@@ -71,6 +91,8 @@ class KafkaAdapterTests(unittest.IsolatedAsyncioTestCase):
             "brokers_online": 2,
             "brokers_expected": 3,
             "under_replicated_partitions": 4,
+            "offline_partitions": 2,
+            "unhealthy_consumers": 1,
             "partition_count": 12,
             "throughput": 10,
         }, now=5, previous_throughput=40)
@@ -78,17 +100,36 @@ class KafkaAdapterTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("kafka_consumer_lag", categories)
         self.assertIn("kafka_broker_health", categories)
         self.assertIn("kafka_under_replicated", categories)
+        self.assertIn("kafka_offline_partitions", categories)
+        self.assertIn("kafka_unhealthy_consumers", categories)
         self.assertNotIn("secret", str(payload))
         self.assertEqual(payload["security_protocol"], "SASL_SSL")
         snapshot = snapshot_from_metrics({"brokers_online": 3, "consumers_available": 2})
         self.assertEqual(snapshot["brokers_expected"], 3)
+
+    async def test_kafka_admin_metadata_counts_offline_partitions_and_dead_groups(self):
+        class Admin:
+            def describe_cluster(self):
+                return {"brokers": [{"node_id": 1}], "cluster_id": "lab"}
+            def list_consumer_groups(self):
+                return [("orders", "consumer"), ("idle", "consumer")]
+            def describe_consumer_groups(self, group_ids):
+                return [{"group": "orders", "state": "DEAD", "members": []}, {"group": "idle", "state": "EMPTY", "members": []}]
+            def list_topics(self):
+                return ["orders"]
+            def describe_topics(self, topics):
+                return [{"topic": "orders", "partitions": [{"partition": 0, "leader": -1}, {"partition": 1, "leader": 1}]}]
+        payload = await collect_kafka(Settings(kafka_bootstrap="broker:9092"), admin=Admin(), now=6)
+        self.assertEqual(payload["snapshot"]["offline_partitions"], 1)
+        self.assertEqual(payload["snapshot"]["unhealthy_consumers"], 1)
+        self.assertIn("kafka_offline_partitions", {item["category"] for item in payload["findings"]})
 
 
 class ElasticsearchAdapterTests(unittest.IsolatedAsyncioTestCase):
     async def test_elasticsearch_payloads_are_read_only(self):
         settings = Settings(elasticsearch_url="https://search.example")
         payloads = {
-            "health": {"status": "yellow", "unassigned_shards": 2, "number_of_nodes": 2},
+            "health": {"status": "yellow", "unassigned_shards": 2, "relocating_shards": 1, "initializing_shards": 0, "number_of_nodes": 2},
             "nodes": {
                 "nodes": {
                     "n1": {
@@ -112,6 +153,7 @@ class ElasticsearchAdapterTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(all(item["executed_actions"] == [] for item in payload["findings"]))
         snapshot = snapshot_from_payloads(payloads["health"], payloads["nodes"], payloads["shards"])
         self.assertEqual(snapshot["unassigned_shards"], 2)
+        self.assertGreaterEqual(snapshot["allocation_issues"], 2)
 
     async def test_elasticsearch_http_client_refuses_redirects_and_uses_tls(self):
         def handler(request):

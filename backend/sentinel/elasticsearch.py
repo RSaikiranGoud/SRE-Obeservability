@@ -53,10 +53,15 @@ def snapshot_from_payloads(health, nodes, shards):
         index_latency = max(index_latency, float(indexing.get("index_time_in_millis") or 0) / index_total)
     shard_rows = shards or []
     unassigned = max(unassigned, sum(1 for row in shard_rows if str(row.get("state", "")).upper() == "UNASSIGNED"))
+    relocating = int((health or {}).get("relocating_shards") or 0) + sum(1 for row in shard_rows if str(row.get("state", "")).upper() == "RELOCATING")
+    initializing = int((health or {}).get("initializing_shards") or 0) + sum(1 for row in shard_rows if str(row.get("state", "")).upper() == "INITIALIZING")
     expected = int((health or {}).get("number_of_nodes") or len(node_map))
     return {
         "cluster_status": status,
         "unassigned_shards": unassigned,
+        "relocating_shards": relocating,
+        "initializing_shards": initializing,
+        "allocation_issues": unassigned + relocating + initializing,
         "jvm_heap_percent": heap,
         "gc_collections": gc,
         "disk_used_percent": round(disk, 1),

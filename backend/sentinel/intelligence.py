@@ -21,14 +21,16 @@ def _finding(source, category, severity, summary, evidence):
 def evaluate_sqlserver(snapshot):
     findings = []
     if snapshot.get("blocking_chains"):
-        findings.append(_finding("sqlserver", "sqlserver_blocking", "critical", "Blocking chains are present.", {"chains": len(snapshot["blocking_chains"])}))
+        findings.append(_finding("sqlserver", "sqlserver_blocking", "critical", "Blocking chains are present.", {"chains": len(snapshot["blocking_chains"]), "root_blockers": snapshot.get("root_blockers") or []}))
     if snapshot.get("deadlocks", 0) > 0:
         findings.append(_finding("sqlserver", "sqlserver_deadlocks", "warning", "Deadlocks were recorded.", {"deadlocks": snapshot["deadlocks"]}))
     waits = snapshot.get("wait_stats") or {}
-    if waits.get("PAGEIOLATCH_SH", 0) > 1000 or waits.get("WRITELOG", 0) > 1000:
-        findings.append(_finding("sqlserver", "sqlserver_waits", "warning", "Wait statistics show I/O or log pressure.", {"waits": waits}))
-    if snapshot.get("cpu_percent", 0) >= 90 or snapshot.get("memory_percent", 0) >= 90:
-        findings.append(_finding("sqlserver", "sqlserver_pressure", "critical", "CPU or memory pressure is high.", {"cpu_percent": snapshot.get("cpu_percent"), "memory_percent": snapshot.get("memory_percent")}))
+    if waits.get("PAGEIOLATCH_SH", 0) > 1000 or waits.get("WRITELOG", 0) > 1000 or snapshot.get("io_wait_ms", 0) > 1000:
+        findings.append(_finding("sqlserver", "sqlserver_waits", "warning", "Wait statistics show I/O or log pressure.", {"waits": waits, "wait_categories": snapshot.get("wait_categories") or {}, "io_wait_ms": snapshot.get("io_wait_ms")}))
+    if snapshot.get("cpu_percent", 0) >= 90 or snapshot.get("memory_percent", 0) >= 90 or snapshot.get("io_wait_ms", 0) > 5000:
+        findings.append(_finding("sqlserver", "sqlserver_pressure", "critical", "CPU, memory or I/O pressure is high.", {"cpu_percent": snapshot.get("cpu_percent"), "memory_percent": snapshot.get("memory_percent"), "io_wait_ms": snapshot.get("io_wait_ms")}))
+    if snapshot.get("ag_unhealthy_replicas", 0) > 0:
+        findings.append(_finding("sqlserver", "sqlserver_ag_health", "critical", "An Availability Group replica is not healthy.", {"ag_replicas": snapshot.get("ag_replicas"), "ag_unhealthy_replicas": snapshot.get("ag_unhealthy_replicas")}))
     if snapshot.get("long_running_queries", 0) > 0:
         findings.append(_finding("sqlserver", "sqlserver_long_queries", "warning", "Long-running queries are active.", {"count": snapshot["long_running_queries"]}))
     if snapshot.get("data_used_percent", 0) >= 85 or snapshot.get("log_used_percent", 0) >= 85:
@@ -50,6 +52,10 @@ def evaluate_kafka(snapshot):
         findings.append(_finding("kafka", "kafka_under_replicated", "critical", "Under-replicated partitions are present.", {"count": snapshot["under_replicated_partitions"]}))
     if snapshot.get("throughput_drop_ratio", 0) >= 0.5:
         findings.append(_finding("kafka", "kafka_throughput", "warning", "Throughput dropped against the recent baseline.", {"drop_ratio": snapshot["throughput_drop_ratio"]}))
+    if snapshot.get("offline_partitions", 0) > 0:
+        findings.append(_finding("kafka", "kafka_offline_partitions", "critical", "Offline partitions are present.", {"count": snapshot["offline_partitions"]}))
+    if snapshot.get("unhealthy_consumers", 0) > 0:
+        findings.append(_finding("kafka", "kafka_unhealthy_consumers", "warning", "One or more consumer groups are empty or unhealthy.", {"count": snapshot["unhealthy_consumers"]}))
     return findings
 
 
@@ -66,6 +72,8 @@ def evaluate_elasticsearch(snapshot):
         findings.append(_finding("elasticsearch", "elasticsearch_latency", "warning", "Search or indexing latency is elevated.", {"search_latency_ms": snapshot.get("search_latency_ms"), "index_latency_ms": snapshot.get("index_latency_ms")}))
     if snapshot.get("thread_pool_queue", 0) >= 100 or snapshot.get("thread_pool_rejected", 0) > 0:
         findings.append(_finding("elasticsearch", "elasticsearch_thread_pool", "warning", "Thread-pool saturation is present.", {"queue": snapshot.get("thread_pool_queue"), "rejected": snapshot.get("thread_pool_rejected")}))
+    if snapshot.get("allocation_issues", 0) > 0 and snapshot.get("unassigned_shards", 0) == 0:
+        findings.append(_finding("elasticsearch", "elasticsearch_allocation", "warning", "Shard allocation is relocating or initializing.", {"relocating_shards": snapshot.get("relocating_shards"), "initializing_shards": snapshot.get("initializing_shards")}))
     return findings
 
 

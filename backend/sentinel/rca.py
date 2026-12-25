@@ -162,6 +162,7 @@ def _platform_finding(anomaly):
         "sqlserver_long_queries": ("Long-running queries are active.", "Identify the owning application with the database owner; SQL text is not collected."),
         "sqlserver_capacity": ("Database or transaction log capacity is high.", "Ask the database owner to review file and log capacity; Sentinel does not grow files."),
         "sqlserver_unavailable": ("The SQL Server availability check failed.", "Confirm listener, authentication and network path with the database owner."),
+        "sqlserver_ag_health": ("An Availability Group replica is not healthy.", "Ask the database owner to inspect replica connectivity and synchronization; Sentinel does not fail over replicas."),
         "kafka_consumer_lag": ("Consumer lag is elevated.", "Inspect consumer group health with the application owner; offsets are not modified."),
         "kafka_consumer_availability": ("No consumers are available.", "Confirm consumer deployment health with the application owner."),
         "kafka_broker_health": ("One or more Kafka brokers are offline or unreported.", "Confirm broker membership with the Kafka owner; broker settings are not changed."),
@@ -169,6 +170,8 @@ def _platform_finding(anomaly):
         "kafka_under_replicated": ("Under-replicated partitions are present.", "Confirm replica health with the Kafka owner; allocation is not changed."),
         "kafka_throughput": ("Throughput dropped against the recent baseline.", "Compare producer and broker metrics with the application owner."),
         "kafka_missing_consumers": ("Topics are present and no consumer groups are available.", "Confirm expected consumers with the application owner."),
+        "kafka_offline_partitions": ("Offline partitions are present.", "Confirm partition leadership with the Kafka owner; topics and offsets are not modified."),
+        "kafka_unhealthy_consumers": ("One or more consumer groups are empty or unhealthy.", "Confirm consumer membership with the application owner; offsets are not modified."),
         "elasticsearch_cluster_health": ("Cluster health is degraded.", "Inspect unassigned shards with the search owner; allocation is not changed."),
         "elasticsearch_jvm": ("JVM heap pressure is high.", "Compare heap and query load with the search owner."),
         "elasticsearch_disk": ("Disk watermark pressure is high.", "Ask the search owner to review disk watermarks; indices are not deleted."),
@@ -177,6 +180,7 @@ def _platform_finding(anomaly):
         "elasticsearch_gc": ("Garbage collection activity is elevated.", "Compare GC counts with heap pressure."),
         "elasticsearch_node_availability": ("One or more Elasticsearch nodes did not report stats.", "Confirm node membership with the search owner."),
         "elasticsearch_unavailable": ("Elasticsearch collection failed.", "Confirm the cluster URL, TLS and credentials with the search owner."),
+        "elasticsearch_allocation": ("Shard allocation is relocating or initializing.", "Inspect allocation progress with the search owner; allocation rules are not changed."),
     }
     if anomaly.category not in statements or not evidence:
         return None

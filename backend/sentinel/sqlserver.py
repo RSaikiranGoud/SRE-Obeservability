@@ -51,6 +51,29 @@ QUERIES = {
     ),
 }
 
+# Optional on instances without Always On. Replica host names are not selected.
+OPTIONAL_QUERIES = {
+    "ag_replicas": (
+        "SELECT TOP 20 role_desc, operational_state_desc, connected_state_desc, synchronization_health_desc "
+        "FROM sys.dm_hadr_availability_replica_states"
+    ),
+}
+
+
+def wait_category(wait_type):
+    name = str(wait_type or "").upper()
+    if name.startswith("LCK"):
+        return "lock"
+    if name.startswith("PAGEIOLATCH") or name in {"WRITELOG", "IO_COMPLETION", "ASYNC_IO_COMPLETION"}:
+        return "io"
+    if name.startswith("RESOURCE_SEMAPHORE") or name.startswith("CMEMTHREAD"):
+        return "memory"
+    if name.startswith("CX") or name.startswith("SOS_SCHEDULER"):
+        return "cpu"
+    if name.startswith("HADR") or name.startswith("PWAIT_HADR"):
+        return "availability_group"
+    return "other"
+
 
 class SqlServerError(Exception):
     pass
@@ -104,7 +127,8 @@ def assert_read_only(sql):
     lowered = " ".join(sql.lower().split())
     if any(token in lowered for token in WRITE_TOKENS):
         raise SqlServerError("query_not_read_only")
-    if lowered not in {" ".join(query.lower().split()) for query in QUERIES.values()}:
+    owned = {" ".join(query.lower().split()) for query in list(QUERIES.values()) + list(OPTIONAL_QUERIES.values())}
+    if lowered not in owned:
         raise SqlServerError("query_not_server_owned")
 
 
@@ -116,7 +140,24 @@ def _rows(executor, name):
 
 def snapshot_from_rows(results):
     blocking = results.get("blocking") or []
+    blocked_ids = {row.get("session_id") for row in blocking}
+    heads = {row.get("blocking_session_id") for row in blocking if row.get("blocking_session_id")}
+    root_blockers = sorted(head for head in heads if head not in blocked_ids)
     waits = {row.get("wait_type"): row.get("wait_time_ms", 0) for row in results.get("waits") or [] if row.get("wait_type")}
+    wait_categories = {}
+    io_wait_ms = 0
+    for wait_type, wait_ms in waits.items():
+        category = wait_category(wait_type)
+        wait_categories[category] = wait_categories.get(category, 0) + float(wait_ms or 0)
+        if category == "io":
+            io_wait_ms += float(wait_ms or 0)
+    replicas = results.get("ag_replicas") or []
+    unhealthy_replicas = [
+        row for row in replicas
+        if str(row.get("synchronization_health_desc") or "").upper() not in {"", "HEALTHY"}
+        or str(row.get("connected_state_desc") or "").upper() not in {"", "CONNECTED"}
+        or str(row.get("operational_state_desc") or "").upper() not in {"", "ONLINE"}
+    ]
     pressure = (results.get("pressure") or [{}])[0]
     cpu_row = (results.get("cpu") or [{}])[0]
     committed = float(pressure.get("committed_kb") or 0)
@@ -134,13 +175,18 @@ def snapshot_from_rows(results):
     return {
         "available": bool(results.get("availability")),
         "blocking_chains": [{"head": row.get("blocking_session_id"), "waiters": 1, "session_id": row.get("session_id"), "wait_type": row.get("wait_type")} for row in blocking],
+        "root_blockers": root_blockers,
         "deadlocks": deadlocks,
         "wait_stats": waits,
+        "wait_categories": wait_categories,
+        "io_wait_ms": io_wait_ms,
         "cpu_percent": float(cpu_row.get("cpu_percent") or 0),
         "memory_percent": round(100 * committed / physical, 1),
         "long_running_queries": len(results.get("long_queries") or []),
         "data_used_percent": round(used_percent, 1),
         "log_used_percent": round(log_used, 1),
+        "ag_replicas": len(replicas),
+        "ag_unhealthy_replicas": len(unhealthy_replicas),
         "connection_error": None,
     }
 
@@ -153,6 +199,12 @@ def collect_sqlserver(settings, executor=None, now=0):
     redactor = Redactor(settings)
     try:
         results = {name: _rows(executor, name) for name in QUERIES}
+        for name, sql in OPTIONAL_QUERIES.items():
+            try:
+                assert_read_only(sql)
+                results[name] = list(executor(sql, QUERY_TIMEOUT_SECONDS, MAX_ROWS) or [])
+            except Exception:
+                results[name] = []
         snapshot = snapshot_from_rows(results)
         findings = evaluate_sqlserver(snapshot)
         if not snapshot["available"]:
