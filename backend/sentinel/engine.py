@@ -44,6 +44,7 @@ class Engine:
         self.anomalies = []
         self.manual_runs = {}
         self.last_scan_profile = None
+        self.started_at = time.time()
 
     def recoverable(self, incidents, collection, now):
         result = set()
@@ -230,7 +231,17 @@ class Engine:
                                     member.evidence[key] = anomaly.evidence[key]
                         diagnoses[member.fingerprint] = member_diagnosis(diagnosis, anomaly, members)
                 recoverable = self.recoverable(incidents, collection, now)
-                await asyncio.to_thread(self.store.reconcile, anomalies, diagnoses, now, recoverable, retirements)
+                epoch = self.s.lifecycle_epoch or self.started_at
+                await asyncio.to_thread(
+                    self.store.reconcile,
+                    anomalies,
+                    diagnoses,
+                    now,
+                    recoverable,
+                    retirements,
+                    self.s.historical_reconciliation_enabled,
+                    epoch,
+                )
                 correlated = await asyncio.to_thread(self.store.list, 100000)
                 await asyncio.to_thread(self.store.apply_correlations, correlate(correlated, now), now)
                 self.last_scan = now

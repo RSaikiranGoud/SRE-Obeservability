@@ -73,6 +73,8 @@ class Settings:
     memory_growth_ratio: float = .2
     disk_warning: float = .85
     scheduler_enabled: bool = True
+    historical_reconciliation_enabled: bool = False
+    lifecycle_epoch: float = 0.0
 
     def __post_init__(self):
         for name in ("prometheus_url", "thanos_url", "alertmanager_url", "litellm_url", "kubernetes_url", "loki_url"):
@@ -82,6 +84,8 @@ class Settings:
                 raise ValueError(f"{name} must be positive")
         if self.query_timeout <= 0 or self.investigation_timeout <= 0 or not 0 <= self.query_retries <= 5 or self.llm_max_calls < 0:
             raise ValueError("invalid timeout, retries or model call budget")
+        if self.lifecycle_epoch < 0:
+            raise ValueError("lifecycle_epoch must be zero or a unix timestamp")
         if not 0 < self.cpu_saturation <= 1 or not 0 < self.disk_warning <= 1 or self.cpu_spike_ratio <= 1 or self.memory_growth_ratio <= 0:
             raise ValueError("invalid detector thresholds")
         if self.investigation_provider not in {"litellm", "grok", "deterministic"}:

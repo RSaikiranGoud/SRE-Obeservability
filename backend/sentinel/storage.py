@@ -107,7 +107,7 @@ class Store:
                 result["history"] = [{"at": a[0], "event": a[1], "data": json.loads(a[2])} for a in reversed(audit)]
                 return result
 
-    def reconcile(self, anomalies, diagnoses, now, recoverable, retirements=None):
+    def reconcile(self, anomalies, diagnoses, now, recoverable, retirements=None, historical_reconciliation=True, lifecycle_epoch=0):
         """Atomic event deduplication and two-scan, positively observed recovery."""
         active = {a.fingerprint: a for a in anomalies}
         retirements = retirements or {}
@@ -135,6 +135,8 @@ class Store:
                     self.audit(cursor, incident["id"], now, event, {"anomaly": anomaly.to_dict(), "diagnosis": diagnoses.get(key)})
                 for key, incident in existing.items():
                     if key in active or incident["status"] in {"resolved", "retired"}:
+                        continue
+                    if not historical_reconciliation and float(incident.get("first_detected") or 0) < float(lifecycle_epoch or 0):
                         continue
                     retirement = retirements.get(key)
                     old_anomaly = incident["anomaly"]

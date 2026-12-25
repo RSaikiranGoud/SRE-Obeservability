@@ -11,5 +11,8 @@ class ScanIntervalTests(unittest.TestCase):
         self.assertEqual(settings.telemetry_scan_interval, 180)
         self.assertEqual(settings.scan_interval, 300)
         self.assertEqual(settings.baseline_days, 7)
+        self.assertFalse(settings.historical_reconciliation_enabled)
+        self.assertEqual(settings.lifecycle_epoch, 0)
+        self.assertFalse(settings.lab_grok_enabled)
         self.assertTrue(set(CONDITION_SCAN_CATEGORIES).isdisjoint(HISTORICAL_CATEGORIES))
         self.assertTrue(HISTORICAL_CATEGORIES <= set(TREND_SCAN_CATEGORIES))

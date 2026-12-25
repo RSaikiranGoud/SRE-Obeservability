@@ -209,6 +209,45 @@ class LifecycleTests(unittest.TestCase):
         }
         self.assertEqual(classify_retirements(collection, [incident], NOW, RESOLUTION), {})
 
+    def test_historical_incidents_stay_open_when_reconciliation_is_disabled(self):
+        store = Store("sqlite:///:memory:")
+        store.open()
+        self.addCleanup(store.close)
+        anomaly = Anomaly("telemetry_gap", "warning", {"namespace": "demo", "pod": "old", "container": "api", "cluster": "aurowise", "metric_category": "cpu"}, "gap", {"reason": "stale"})
+        store.reconcile([anomaly], {}, NOW, set())
+        incident = store.list()[0]
+        retirement = {
+            incident["fingerprint"]: {
+                "classification": "retired_workload",
+                "resource_absent": True,
+                "inventory": {"complete": True},
+            }
+        }
+        store.reconcile([], {}, NOW + 300, set(), retirement, False, NOW + 1)
+        store.reconcile([], {}, NOW + 600, {incident["fingerprint"]}, retirement, False, NOW + 1)
+        current = store.get(incident["id"])
+        self.assertEqual(current["status"], "open")
+        self.assertIsNone(current.get("retired_at"))
+        self.assertEqual(current.get("absent_scans", 0), 0)
+
+    def test_new_incidents_after_epoch_still_retire_when_historical_reconciliation_is_disabled(self):
+        store = Store("sqlite:///:memory:")
+        store.open()
+        self.addCleanup(store.close)
+        anomaly = Anomaly("pod_error", "critical", {"namespace": "demo", "pod": "crash", "container": "app", "cluster": "aurowise", "reason": "CrashLoopBackOff"}, "crash", {})
+        store.reconcile([anomaly], {}, NOW + 10, set())
+        incident = store.list()[0]
+        retirement = {
+            incident["fingerprint"]: {
+                "classification": "retired_workload",
+                "resource_absent": True,
+                "inventory": {"complete": True},
+            }
+        }
+        store.reconcile([], {}, NOW + 310, set(), retirement, False, NOW)
+        store.reconcile([], {}, NOW + 610, set(), retirement, False, NOW)
+        self.assertEqual(store.get(incident["id"])["status"], "retired")
+
     def test_preview_distinguishes_completed_jobs_unverified_state_and_active_conditions(self):
         inventory = {
             "complete": True,
