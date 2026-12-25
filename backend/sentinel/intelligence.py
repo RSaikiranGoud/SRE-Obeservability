@@ -59,6 +59,29 @@ def evaluate_kafka(snapshot):
     return findings
 
 
+def evaluate_postgresql(snapshot):
+    findings = []
+    if snapshot.get("connection_saturation", 0) >= 85:
+        findings.append(_finding("postgresql", "postgresql_connections", "critical" if snapshot.get("connection_saturation", 0) >= 95 else "warning", "PostgreSQL connection saturation is high.", {"connections": snapshot.get("connections"), "max_connections": snapshot.get("max_connections"), "connection_saturation": snapshot.get("connection_saturation")}))
+    if snapshot.get("blocking_chains"):
+        findings.append(_finding("postgresql", "postgresql_blocking", "critical", "PostgreSQL blocking chains are present.", {"chains": len(snapshot["blocking_chains"]), "root_blockers": snapshot.get("root_blockers") or []}))
+    if snapshot.get("long_running_transactions", 0) > 0:
+        findings.append(_finding("postgresql", "postgresql_long_transactions", "warning", "Long-running PostgreSQL transactions are active.", {"count": snapshot["long_running_transactions"]}))
+    if snapshot.get("deadlocks", 0) > 0:
+        findings.append(_finding("postgresql", "postgresql_deadlocks", "warning", "PostgreSQL deadlocks were recorded.", {"deadlocks": snapshot["deadlocks"]}))
+    if snapshot.get("replay_lag_seconds", 0) >= 30 or snapshot.get("replay_delay_seconds", 0) >= 30:
+        findings.append(_finding("postgresql", "postgresql_replication_lag", "critical", "PostgreSQL replication lag is elevated.", {"replay_lag_seconds": snapshot.get("replay_lag_seconds"), "replay_delay_seconds": snapshot.get("replay_delay_seconds")}))
+    if snapshot.get("checkpoints_requested_ratio", 0) >= 0.3:
+        findings.append(_finding("postgresql", "postgresql_checkpoint_pressure", "warning", "Requested checkpoints indicate checkpoint pressure.", {"checkpoints_requested_ratio": snapshot.get("checkpoints_requested_ratio")}))
+    if snapshot.get("max_xid_age", 0) >= 1500000000:
+        findings.append(_finding("postgresql", "postgresql_xid_age", "critical", "Transaction ID age is high.", {"max_xid_age": snapshot.get("max_xid_age")}))
+    if snapshot.get("stale_tables", 0) > 0 or snapshot.get("max_dead_tuples", 0) >= 100000:
+        findings.append(_finding("postgresql", "postgresql_autovacuum", "warning", "Autovacuum health is degraded.", {"stale_tables": snapshot.get("stale_tables"), "max_dead_tuples": snapshot.get("max_dead_tuples"), "autovacuum_workers": snapshot.get("autovacuum_workers")}))
+    if snapshot.get("inactive_slots", 0) > 0:
+        findings.append(_finding("postgresql", "postgresql_replication_slots", "warning", "Inactive replication slots are present.", {"inactive_slots": snapshot.get("inactive_slots"), "replication_slots": snapshot.get("replication_slots")}))
+    return findings
+
+
 def evaluate_elasticsearch(snapshot):
     findings = []
     status = snapshot.get("cluster_status")
@@ -81,6 +104,7 @@ FIXTURES = {
     "sqlserver_blocking": {"blocking_chains": [{"head": 12, "waiters": 4}], "deadlocks": 1, "wait_stats": {"PAGEIOLATCH_SH": 1800, "WRITELOG": 200}, "cpu_percent": 93, "memory_percent": 50, "long_running_queries": 2, "data_used_percent": 70, "log_used_percent": 88},
     "kafka_lag": {"consumer_lag": 25000, "consumers_available": 0, "brokers_online": 2, "brokers_expected": 3, "partition_skew": 0.55, "under_replicated_partitions": 4, "throughput_drop_ratio": 0.62},
     "elasticsearch_pressure": {"cluster_status": "yellow", "unassigned_shards": 2, "jvm_heap_percent": 91, "disk_used_percent": 88, "search_latency_ms": 640, "index_latency_ms": 80, "thread_pool_queue": 140, "thread_pool_rejected": 3},
+    "postgresql_pressure": {"connection_saturation": 96, "connections": 96, "max_connections": 100, "blocking_chains": [{"pid": 12, "blocking_pid": 7}], "root_blockers": [7], "long_running_transactions": 2, "deadlocks": 1, "replay_lag_seconds": 45, "checkpoints_requested_ratio": 0.4, "max_xid_age": 1600000000, "stale_tables": 3, "max_dead_tuples": 120000, "inactive_slots": 1, "replication_slots": 2},
 }
 
 
@@ -90,4 +114,6 @@ def evaluate_fixture(name):
         return evaluate_sqlserver(snapshot)
     if name.startswith("kafka"):
         return evaluate_kafka(snapshot)
+    if name.startswith("postgresql"):
+        return evaluate_postgresql(snapshot)
     return evaluate_elasticsearch(snapshot)

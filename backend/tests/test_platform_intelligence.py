@@ -9,6 +9,7 @@ from sentinel.kafka import collect_kafka, snapshot_from_metrics
 from sentinel.models import Anomaly, Collection, Series
 from sentinel.onboarding import registration, test_connection
 from sentinel.platform import collect_platform
+from sentinel.postgresql import OPTIONAL_QUERIES as PG_OPTIONAL, QUERIES as PG_QUERIES, PostgresqlError, assert_read_only as assert_pg_read_only, collect_postgresql, snapshot_from_rows as pg_snapshot
 from sentinel.rca import deterministic_finding, scenario_for
 from sentinel.sqlserver import OPTIONAL_QUERIES, QUERIES, SqlServerError, assert_read_only, collect_sqlserver, snapshot_from_rows
 
@@ -80,6 +81,73 @@ class SqlServerAdapterTests(unittest.TestCase):
             [{"role_desc": "SECONDARY", "operational_state_desc": "ONLINE", "connected_state_desc": "DISCONNECTED", "synchronization_health_desc": "NOT_HEALTHY"}]
             if sql == OPTIONAL_QUERIES["ag_replicas"] else sql_executor(sql, timeout, max_rows)
         ), now=11)["findings"]})
+
+
+def postgres_executor(sql, timeout, max_rows):
+    assert_pg_read_only(sql)
+    if sql == PG_QUERIES["availability"]:
+        return [{"up": 1}]
+    if sql == PG_QUERIES["connections"]:
+        return [{"connections": 96, "max_connections": 100, "active_sessions": 12}]
+    if sql == PG_QUERIES["blocking"]:
+        return [{"pid": 55, "blocking_pid": 12}, {"pid": 12, "blocking_pid": 7}]
+    if sql == PG_QUERIES["long_transactions"]:
+        return [{"pid": 70, "xact_age_seconds": 45}]
+    if sql == PG_QUERIES["deadlocks"]:
+        return [{"deadlocks": 2}]
+    if sql == PG_QUERIES["recovery"]:
+        return [{"in_recovery": False, "replay_delay_seconds": 0}]
+    if sql == PG_QUERIES["replication"]:
+        return [{"state": "streaming", "sync_state": "async", "replay_lag_seconds": 45}]
+    if sql == PG_QUERIES["growth"]:
+        return [{"database_bytes": 1048576}]
+    if sql == PG_QUERIES["xid_age"]:
+        return [{"max_xid_age": 1600000000}]
+    if sql == PG_QUERIES["autovacuum"]:
+        return [{"autovacuum_workers": 0, "stale_tables": 3, "max_dead_tuples": 120000}]
+    if sql == PG_OPTIONAL["wal"]:
+        return [{"wal_records": 10, "wal_bytes": 2048}]
+    if sql == PG_OPTIONAL["checkpoints"]:
+        return [{"checkpoints_timed": 6, "checkpoints_req": 4}]
+    if sql == PG_OPTIONAL["checkpoints_legacy"]:
+        return []
+    if sql == PG_OPTIONAL["slots"]:
+        return [{"slots": 2, "inactive_slots": 1}]
+    raise AssertionError(sql)
+
+
+class PostgresqlAdapterTests(unittest.TestCase):
+    def test_server_owned_queries_are_read_only_and_omit_sql_text(self):
+        for sql in list(PG_QUERIES.values()) + list(PG_OPTIONAL.values()):
+            assert_pg_read_only(sql)
+            self.assertNotIn("query", sql.lower())
+            self.assertNotIn("usename", sql.lower())
+            self.assertNotIn("client_addr", sql.lower())
+            self.assertNotIn("slot_name", sql.lower())
+        with self.assertRaises(PostgresqlError):
+            assert_pg_read_only("SELECT query FROM pg_stat_activity")
+        with self.assertRaises(PostgresqlError):
+            assert_pg_read_only("VACUUM pg_stat_activity")
+
+    def test_collect_postgresql_detects_pressure_and_redacts_failures(self):
+        settings = Settings(postgresql_monitor_dsn="postgresql://monitor:secret-password@db/app")
+        payload = collect_postgresql(settings, executor=postgres_executor, now=10)
+        categories = {item["category"] for item in payload["findings"]}
+        self.assertEqual(payload["health"], "ok")
+        self.assertIn("postgresql_connections", categories)
+        self.assertIn("postgresql_blocking", categories)
+        self.assertIn("postgresql_replication_lag", categories)
+        self.assertIn("postgresql_xid_age", categories)
+        self.assertEqual(payload["snapshot"]["root_blockers"], [7])
+        self.assertNotIn("secret-password", str(payload))
+        self.assertNotIn("SELECT", str(payload["snapshot"]))
+        failed = collect_postgresql(settings, executor=lambda *args: (_ for _ in ()).throw(RuntimeError("postgresql://monitor:secret-password@db/app")), now=10)
+        self.assertEqual(failed["error"], "connection_failed")
+        self.assertNotIn("secret-password", str(failed))
+        refused = collect_postgresql(Settings(database_url="postgresql://sentinel", postgresql_monitor_dsn="postgresql://sentinel"), now=10)
+        self.assertEqual(refused["error"], "connection_failed")
+        snapshot = pg_snapshot({"availability": [{"up": 1}], "connections": [{"connections": 10, "max_connections": 100, "active_sessions": 2}]})
+        self.assertEqual(snapshot["connection_saturation"], 10)
 
 
 class KafkaAdapterTests(unittest.IsolatedAsyncioTestCase):
@@ -206,6 +274,9 @@ class IdentityAndOnboardingTests(unittest.IsolatedAsyncioTestCase):
         live = await test_connection(settings, "sqlserver", sql_executor=sql_executor)
         self.assertEqual(live["credentials"], "server_side_only")
         self.assertNotIn("secret-password", str(live))
+        postgres = await test_connection(Settings(postgresql_monitor_dsn="postgresql://monitor:secret-password@db/app"), "postgresql", postgres_executor=postgres_executor)
+        self.assertEqual(postgres["health"], "ok")
+        self.assertNotIn("secret-password", str(postgres))
 
     async def test_platform_collection_stays_outside_prometheus_cache_contract(self):
         settings = Settings(sqlserver_host="sql.example", kafka_bootstrap="broker:9092", elasticsearch_url="https://search.example")

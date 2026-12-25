@@ -9,6 +9,7 @@ import unittest
 from sentinel.config import Settings
 from sentinel.elasticsearch import collect_elasticsearch
 from sentinel.kafka import collect_kafka
+from sentinel.postgresql import collect_postgresql
 from sentinel.sqlserver import collect_sqlserver
 
 
@@ -30,6 +31,19 @@ def _sql_settings():
 class LiveSqlServerTests(unittest.TestCase):
     def test_read_only_collection_against_disposable_instance(self):
         payload = collect_sqlserver(_sql_settings(), now=1)
+        self.assertEqual(payload["error"], None, payload)
+        self.assertTrue(payload["snapshot"]["available"])
+        self.assertNotIn("password", str(payload).lower())
+        self.assertNotIn("SELECT", str(payload.get("snapshot")))
+        self.assertTrue(payload["read_only"])
+
+
+class LivePostgresqlTests(unittest.TestCase):
+    def test_read_only_collection_against_disposable_instance(self):
+        dsn = os.getenv("SENTINEL_POSTGRESQL_TEST_DSN")
+        if not dsn:
+            raise unittest.SkipTest("SENTINEL_POSTGRESQL_TEST_DSN is not set")
+        payload = collect_postgresql(Settings(postgresql_monitor_dsn=dsn, cluster="helm-test", environment="disposable"), now=1)
         self.assertEqual(payload["error"], None, payload)
         self.assertTrue(payload["snapshot"]["available"])
         self.assertNotIn("password", str(payload).lower())

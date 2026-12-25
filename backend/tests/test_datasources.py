@@ -2,7 +2,7 @@ import unittest
 
 from sentinel.config import Settings
 from sentinel.datasources import catalogue
-from sentinel.intelligence import evaluate_elasticsearch, evaluate_fixture, evaluate_kafka, evaluate_sqlserver
+from sentinel.intelligence import evaluate_elasticsearch, evaluate_fixture, evaluate_kafka, evaluate_postgresql, evaluate_sqlserver
 
 
 class DataSourceContractTests(unittest.TestCase):
@@ -28,10 +28,12 @@ class DataSourceContractTests(unittest.TestCase):
         sql = evaluate_fixture("sqlserver_blocking")
         kafka = evaluate_fixture("kafka_lag")
         elastic = evaluate_fixture("elasticsearch_pressure")
-        self.assertTrue(sql and kafka and elastic)
-        for finding in sql + kafka + elastic:
+        postgres = evaluate_fixture("postgresql_pressure")
+        self.assertTrue(sql and kafka and elastic and postgres)
+        for finding in sql + kafka + elastic + postgres:
             self.assertTrue(finding["read_only"])
             self.assertEqual(finding["executed_actions"], [])
         self.assertEqual(evaluate_sqlserver({}), [])
         self.assertEqual(evaluate_kafka({"consumers_available": 1, "brokers_online": 3, "brokers_expected": 3}), [])
         self.assertEqual(evaluate_elasticsearch({"cluster_status": "green"}), [])
+        self.assertEqual(evaluate_postgresql({}), [])

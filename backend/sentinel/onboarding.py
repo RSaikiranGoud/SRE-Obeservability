@@ -4,6 +4,7 @@ from __future__ import annotations
 from .datasources import catalogue
 from .elasticsearch import collect_elasticsearch
 from .kafka import collect_kafka
+from .postgresql import collect_postgresql, configured as postgres_configured
 from .sqlserver import collect_sqlserver, configured as sql_configured
 
 TEMPLATES = {
@@ -32,9 +33,11 @@ def registration(settings, platform=None):
     return payload
 
 
-async def test_connection(settings, source_id, sql_executor=None, kafka_metrics=None, elastic_payloads=None, prometheus=None):
+async def test_connection(settings, source_id, sql_executor=None, postgres_executor=None, kafka_metrics=None, elastic_payloads=None, prometheus=None):
     if source_id == "sqlserver":
         result = collect_sqlserver(settings, executor=sql_executor) if sql_configured(settings) or sql_executor else {"configured": False, "health": "unconfigured", "error": "endpoint_not_configured"}
+    elif source_id == "postgresql":
+        result = collect_postgresql(settings, executor=postgres_executor) if postgres_configured(settings) or postgres_executor else {"configured": False, "health": "unconfigured", "error": "endpoint_not_configured"}
     elif source_id == "kafka":
         result = await collect_kafka(settings, prometheus=prometheus, metrics=kafka_metrics)
     elif source_id == "elasticsearch":

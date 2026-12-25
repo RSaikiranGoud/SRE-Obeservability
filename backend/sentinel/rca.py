@@ -38,6 +38,8 @@ def scenario_for(anomaly):
         return "storage"
     if category in {"dependency_failure", "pg_up", "pg_connections", "pg_deadlocks"}:
         return "dependency"
+    if category.startswith("postgresql_"):
+        return "postgresql"
     if category.startswith("sqlserver_"):
         return "sqlserver"
     if category.startswith("kafka_"):
@@ -181,6 +183,16 @@ def _platform_finding(anomaly):
         "elasticsearch_node_availability": ("One or more Elasticsearch nodes did not report stats.", "Confirm node membership with the search owner."),
         "elasticsearch_unavailable": ("Elasticsearch collection failed.", "Confirm the cluster URL, TLS and credentials with the search owner."),
         "elasticsearch_allocation": ("Shard allocation is relocating or initializing.", "Inspect allocation progress with the search owner; allocation rules are not changed."),
+        "postgresql_unavailable": ("The PostgreSQL availability check failed.", "Confirm listener, authentication and network path with the database owner."),
+        "postgresql_connections": ("PostgreSQL connection saturation is high.", "Ask the database owner to review connection pooling; Sentinel does not terminate sessions."),
+        "postgresql_blocking": ("PostgreSQL blocking chains are present.", "Review the blocking session evidence with the database owner; do not terminate sessions from Sentinel."),
+        "postgresql_long_transactions": ("Long-running PostgreSQL transactions are active.", "Identify the owning application with the database owner; SQL text is not collected."),
+        "postgresql_deadlocks": ("PostgreSQL deadlocks were recorded.", "Inspect deadlock frequency with the database owner; Sentinel does not change isolation."),
+        "postgresql_replication_lag": ("PostgreSQL replication lag is elevated.", "Confirm replica health with the database owner; failover is not executed."),
+        "postgresql_checkpoint_pressure": ("Requested checkpoints indicate checkpoint pressure.", "Compare checkpoint and WAL evidence with the database owner."),
+        "postgresql_xid_age": ("Transaction ID age is high.", "Ask the database owner to review vacuum freeze; Sentinel does not run VACUUM."),
+        "postgresql_autovacuum": ("Autovacuum health is degraded.", "Ask the database owner to review autovacuum; Sentinel does not change autovacuum settings."),
+        "postgresql_replication_slots": ("Inactive replication slots are present.", "Ask the database owner to review unused slots; slots are not dropped."),
     }
     if anomaly.category not in statements or not evidence:
         return None
