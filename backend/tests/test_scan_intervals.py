@@ -14,5 +14,7 @@ class ScanIntervalTests(unittest.TestCase):
         self.assertFalse(settings.historical_reconciliation_enabled)
         self.assertEqual(settings.lifecycle_epoch, 0)
         self.assertFalse(settings.lab_grok_enabled)
+        self.assertFalse(settings.detector_shadow_enabled)
+        self.assertTrue(settings.incident_persistence_enabled)
         self.assertTrue(set(CONDITION_SCAN_CATEGORIES).isdisjoint(HISTORICAL_CATEGORIES))
         self.assertTrue(HISTORICAL_CATEGORIES <= set(TREND_SCAN_CATEGORIES))

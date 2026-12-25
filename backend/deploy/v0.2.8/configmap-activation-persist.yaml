@@ -1,0 +1,11 @@
+# Apply only after a reviewed shadow-validation window and separate approval.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: sentinel-config
+  namespace: sentinel-ai-sre
+data:
+  SENTINEL_DETECTOR_SHADOW_ENABLED: "false"
+  SENTINEL_INCIDENT_PERSISTENCE_ENABLED: "true"
+  SENTINEL_HISTORICAL_RECONCILIATION_ENABLED: "false"
+  SENTINEL_LAB_GROK_ENABLED: "false"

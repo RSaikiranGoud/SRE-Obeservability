@@ -75,6 +75,8 @@ class Settings:
     scheduler_enabled: bool = True
     historical_reconciliation_enabled: bool = False
     lifecycle_epoch: float = 0.0
+    detector_shadow_enabled: bool = False
+    incident_persistence_enabled: bool = True
 
     def __post_init__(self):
         for name in ("prometheus_url", "thanos_url", "alertmanager_url", "litellm_url", "kubernetes_url", "loki_url"):

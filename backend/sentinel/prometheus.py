@@ -5,6 +5,7 @@ import math
 import ssl
 import time
 import httpx
+from .cadence import OPTIONAL_ABSENCE_CATEGORIES, category_query_step, record_cadence, series_gap_reason
 from .config import Settings
 from .models import Series, Collection
 
@@ -223,6 +224,8 @@ class Collector:
         self.cache = {}
         self.last_success = {}
         self.compacted = set()
+        self.cadence = {}
+        self.query_steps = {}
 
     def query(self, category):
         query = QUERIES[category]
@@ -250,13 +253,9 @@ class Collector:
         return query
 
     async def collect(self, now=None, categories=None):
-        now = float(now if now is not None else time.time())
-        step = self.client.settings.resolution
+        raw_now = float(now if now is not None else time.time())
         selected = tuple(categories or ())
-        lightweight = selected and set(selected) <= set(CONDITION_SCAN_CATEGORIES + TELEMETRY_SCAN_CATEGORIES)
-        if lightweight:
-            step = min(step, self.client.settings.condition_scan_interval)
-        now = now // step * step
+        lightweight = bool(selected) and set(selected) <= set(CONDITION_SCAN_CATEGORIES + TELEMETRY_SCAN_CATEGORIES)
         output = Collection()
         categories = categories or self.client.settings.categories or tuple(QUERIES)
 
@@ -264,6 +263,8 @@ class Collector:
             if category not in QUERIES:
                 output.failures[category] = "unknown_category"
                 return
+            step = category_query_step(category, lightweight, self.client.settings)
+            now = raw_now // step * step
             historical = category in HISTORICAL_CATEGORIES
             window = self.client.settings.baseline_days * 86400 if historical else 86400 if category == "identity" else 3600
             cutoff = now - window
@@ -284,7 +285,7 @@ class Collector:
                 for row in rows:
                     key = tuple(sorted(row.labels.items()))
                     existing.setdefault(key, {}).update(row.points)
-                    if not row.points:
+                    if not row.points and category not in OPTIONAL_ABSENCE_CATEGORIES:
                         output.gaps.append({"category": category, "labels": row.labels, "reason": "no_finite_samples"})
                 previous_now = self.last_success.get(category)
                 if historical and category in self.compacted and previous_now is not None:
@@ -297,18 +298,29 @@ class Collector:
                 total_cached = sum(len(p) for c, entries in self.cache.items() if c != category for p in entries.values())
                 if total_cached + sum(len(p) for p in existing.values()) > self.client.settings.max_cache_samples:
                     raise QueryError("total_cache_budget_exceeded")
+                epochs = record_cadence(self.cadence.get(category), now, step)
+                prior = self.query_steps.get(category, step)
                 self.cache[category] = existing
                 self.last_success[category] = now
                 self.compacted.add(category)
+                self.cadence[category] = epochs
+                self.query_steps[category] = step
                 output.series[category] = [Series(dict(key), sorted(points.items())) for key, points in existing.items()]
                 if not rows:
                     output.unavailable.append(category)
                 for row in output.series[category]:
                     recent = [(t, v) for t, v in row.points if t >= now - 3600]
-                    missing = not recent or recent[-1][0] < now - 2 * step
-                    holes = any(b[0] - a[0] > 2 * step for a, b in zip(recent, recent[1:]))
-                    if missing or holes or tuple(sorted(row.labels.items())) not in current_keys:
-                        output.gaps.append({"category": category, "labels": row.labels, "reason": "missing_or_stale_samples", "last_sample_at": row.points[-1][0] if row.points else None})
+                    reason = series_gap_reason(
+                        recent,
+                        now,
+                        epochs,
+                        step,
+                        prior,
+                        tuple(sorted(row.labels.items())) in current_keys,
+                        category,
+                    )
+                    if reason:
+                        output.gaps.append({"category": category, "labels": row.labels, "reason": reason, "last_sample_at": row.points[-1][0] if row.points else None, "query_step": step})
             except QueryError as exc:
                 output.failures[category] = str(exc)
 

@@ -17,6 +17,7 @@ from .lifecycle import (
 )
 from .rca import attach_report, deterministic_finding
 from .correlation import correlate
+from .shadow import build_shadow_report, disabled_shadow_report
 
 
 INPUTS = {
@@ -44,6 +45,7 @@ class Engine:
         self.anomalies = []
         self.manual_runs = {}
         self.last_scan_profile = None
+        self.last_shadow = disabled_shadow_report()
         self.started_at = time.time()
 
     def recoverable(self, incidents, collection, now):
@@ -122,8 +124,8 @@ class Engine:
             merged.series.setdefault(category, rows)
         for category, reason in previous.failures.items():
             merged.failures.setdefault(category, reason)
-        if not merged.gaps:
-            merged.gaps = list(previous.gaps)
+        scanned = set(current.series) | set(current.failures) | set(current.unavailable)
+        merged.gaps = [gap for gap in previous.gaps if gap.get("category") not in scanned] + list(current.gaps)
         return merged
 
     async def run(self, kind="full"):
@@ -150,10 +152,24 @@ class Engine:
                 retirements = await self.network.classify(collection, incidents, time.time)
                 retirements.update(classify_retirements(collection, incidents, now, self.s.resolution))
                 anomalies = await asyncio.to_thread(self.detector.detect, collection, now)
+                persist = self.s.incident_persistence_enabled and not self.s.detector_shadow_enabled
                 known = {i["fingerprint"]: i for i in incidents}
                 diagnoses = {}
                 calls = 0
                 pending = []
+                recoverable = self.recoverable(incidents, collection, now)
+                if self.s.detector_shadow_enabled:
+                    self.last_shadow = build_shadow_report(anomalies, incidents, recoverable, retirements, now)
+                else:
+                    self.last_shadow = disabled_shadow_report()
+                if not persist:
+                    self.last_scan = now
+                    self.last_collection = collection
+                    self.anomalies = anomalies
+                    has_data = any(r.points for rows in collection.series.values() for r in rows)
+                    self.last_error = "collection_degraded" if collection.failures else "no_metric_data" if not has_data else None
+                    self.last_scan_profile = {"kind": kind, "categories": list(categories or ()), "duration_seconds": round(time.perf_counter() - started, 3), "series": {name: len(rows) for name, rows in collection.series.items()}, "failures": dict(collection.failures), "persistence": False, "shadow": bool(self.s.detector_shadow_enabled)}
+                    return {"status": "degraded" if self.last_error else "completed", "detected": len(anomalies), "retired_resources": len(retirements), "failures": collection.failures, "unavailable": collection.unavailable, "at": now}
                 for anomaly in sorted(anomalies, key=lambda a: a.severity != "critical"):
                     previous = known.get(anomaly.fingerprint)
                     if anomaly.category not in WORKLOAD_CATEGORIES and previous and previous["status"] == "open" and previous["anomaly"]["severity"] == anomaly.severity:
@@ -230,7 +246,6 @@ class Engine:
                                 if key in anomaly.evidence:
                                     member.evidence[key] = anomaly.evidence[key]
                         diagnoses[member.fingerprint] = member_diagnosis(diagnosis, anomaly, members)
-                recoverable = self.recoverable(incidents, collection, now)
                 epoch = self.s.lifecycle_epoch or self.started_at
                 await asyncio.to_thread(
                     self.store.reconcile,

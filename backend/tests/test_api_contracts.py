@@ -27,7 +27,7 @@ class ApiContractTests(unittest.TestCase):
 
     def test_health_ready_and_scan_contracts(self):
         health = self.client.get("/health").json()
-        self.assertEqual(health, {"status": "alive", "version": "0.2.7", "mode": "read_only"})
+        self.assertEqual(health, {"status": "alive", "version": "0.2.8", "mode": "read_only"})
         run = self.client.post("/api/v1/analysis/run", headers=self.headers)
         self.assertEqual(run.status_code, 200, run.text)
         body = run.json()

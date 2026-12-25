@@ -120,6 +120,10 @@ def create_app(settings=None, collector=None, store=None, investigator=None, ale
         collection = engine.last_collection
         return {"last_scan": engine.last_scan, "error": engine.last_error, "failures": collection.failures if collection else {}, "gaps": collection.gaps if collection else [], "retired_resources": collection.retired_resources if collection else [], "interface_inventories": collection.interface_inventories if collection else {}, "unavailable": collection.unavailable if collection else [], "baseline_days_requested": s.baseline_days, "resolution_seconds": s.resolution}
 
+    @app.get("/api/v1/detectors/shadow", dependencies=[Depends(authenticate)])
+    def detector_shadow():
+        return engine.last_shadow
+
     @app.get("/api/v1/anomalies", dependencies=[Depends(authenticate)])
     def anomalies(limit: int = Query(100, ge=1, le=500), offset: int = Query(0, ge=0)):
         return {"items": [a.to_dict() for a in engine.anomalies[offset:offset+limit]], "total": len(engine.anomalies)}

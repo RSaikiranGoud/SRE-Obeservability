@@ -48,6 +48,10 @@ Auth required. Fields: `last_scan`, `error`, `failures`, `gaps`, `retired_resour
 
 Frontend mapping: `adaptMetricsStatus`. No current page consumes this payload.
 
+### `GET /api/v1/detectors/shadow`
+
+Auth required. Returns the latest default-off shadow-validation report. When shadow mode is disabled, `enabled` is `false` and counters are empty. The report never persists incidents. The gateway allowlist does not currently expose this path; live review uses a direct authenticated backend read.
+
 ### `GET /api/v1/anomalies?limit=&offset=`
 
 Auth required. Envelope: `{ "items": Anomaly[], "total": number }`.
