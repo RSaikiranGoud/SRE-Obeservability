@@ -85,7 +85,7 @@ class Detector:
                 vals = [v for _, v in baseline]
                 evidence["baseline"] = {"samples": len(vals), "start": baseline[0][0], "end": baseline[-1][0], "median": statistics.median(vals), "p95": percentile(vals, .95), "p99": percentile(vals, .99)}
             evidence.update(extra or {})
-            anomalies.append(Anomaly(category, severity, {**resource_labels(category, labels), "cluster": self.s.cluster}, summary, evidence, confidence))
+            anomalies.append(Anomaly(category, severity, {**resource_labels(category, labels), "cluster": self.s.cluster, "environment": self.s.environment}, summary, evidence, confidence))
 
         for category, rows in data.items():
             for row in rows:
@@ -173,8 +173,8 @@ class Detector:
                     add(category, "warning", labels, "PostgreSQL reported deadlocks during the last hour.", recent, baseline)
 
         for gap in collection.gaps:
-            anomalies.append(Anomaly("telemetry_gap", "warning", {**gap["labels"], "cluster": self.s.cluster, "metric_category": gap["category"]}, "Metrics have missing or stale samples; recovery cannot be established.", gap, .9))
+            anomalies.append(Anomaly("telemetry_gap", "warning", {**gap["labels"], "cluster": self.s.cluster, "environment": self.s.environment, "metric_category": gap["category"]}, "Metrics have missing or stale samples; recovery cannot be established.", gap, .9))
         for category, failure in collection.failures.items():
-            anomalies.append(Anomaly("collection_failure", "warning", {"cluster": self.s.cluster, "metric_category": category}, "Metric collection failed; infrastructure health is unknown.", {"error": failure}, .95))
+            anomalies.append(Anomaly("collection_failure", "warning", {"cluster": self.s.cluster, "environment": self.s.environment, "metric_category": category}, "Metric collection failed; infrastructure health is unknown.", {"error": failure}, .95))
         # Multiple exporter series can describe the same resource; keep one stable event.
         return list({a.fingerprint: a for a in anomalies}.values())

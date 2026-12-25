@@ -21,7 +21,7 @@ class Anomaly:
 
     @property
     def fingerprint(self):
-        identity = {k: v for k, v in self.resource.items() if k not in {"uid", "container_id", "image", "reason", "phase", "condition"}}
+        identity = {k: v for k, v in self.resource.items() if k not in {"uid", "container_id", "image", "reason", "phase", "condition", "environment"}}
         return hashlib.sha256(json.dumps([self.category, identity], sort_keys=True).encode()).hexdigest()
 
     def to_dict(self):

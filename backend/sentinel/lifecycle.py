@@ -38,7 +38,7 @@ POD_SCOPED_CATEGORIES = frozenset({
     "oom_killed",
     "telemetry_gap",
 })
-IGNORED_MATCH_LABELS = frozenset({"cluster", "metric_category", "reason", "phase", "condition", "uid", "container_id", "image"})
+IGNORED_MATCH_LABELS = frozenset({"cluster", "environment", "metric_category", "reason", "phase", "condition", "uid", "container_id", "image"})
 WORKLOAD_RETIREMENT_CLASSES = frozenset({"retired_workload", "retired_identity"})
 RETIREMENT_INCIDENT_CATEGORIES = frozenset({"telemetry_gap", *CONDITION_INCIDENT_CATEGORIES})
 
