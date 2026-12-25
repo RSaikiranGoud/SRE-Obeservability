@@ -4,6 +4,40 @@ from .models import Anomaly, Collection
 from .config import Settings
 
 
+KUBERNETES_RESOURCE_LABELS = {
+    "workload_unavailable": ("namespace", "deployment"),
+    "pod_pending": ("namespace", "pod", "phase"),
+    "pod_unschedulable": ("namespace", "pod"),
+    "pod_not_ready": ("namespace", "pod", "condition"),
+    "pod_succeeded": ("namespace", "pod", "phase"),
+    "pod_error": ("namespace", "pod", "container", "reason"),
+    "container_creating": ("namespace", "pod", "container", "reason"),
+    "oom": ("namespace", "pod", "container", "reason"),
+    "oom_killed": ("namespace", "pod", "container"),
+    "pod_restarts": ("namespace", "pod", "container"),
+    "restarts": ("namespace", "pod", "container"),
+    "throttling": ("namespace", "pod", "container"),
+    "cpu": ("namespace", "pod", "container"),
+    "cpu_limit": ("namespace", "pod", "container"),
+    "memory": ("namespace", "pod", "container"),
+    "memory_limit": ("namespace", "pod", "container"),
+    "identity": ("namespace", "pod", "container", "uid", "container_id"),
+}
+IMAGE_OR_CRASH_REASONS = frozenset({
+    "CrashLoopBackOff", "ErrImagePull", "ImagePullBackOff", "InvalidImageName",
+    "CreateContainerConfigError", "CreateContainerError", "RunContainerError",
+})
+
+
+def resource_labels(category, labels):
+    keys = KUBERNETES_RESOURCE_LABELS.get(category)
+    if keys:
+        return {key: labels[key] for key in keys if labels.get(key)}
+    if labels.get("namespace"):
+        return {key: value for key, value in labels.items() if key not in {"instance", "job", "endpoint", "service", "prometheus", "prometheus_replica"}}
+    return dict(labels)
+
+
 def percentile(values, fraction):
     values = sorted(values)
     index = (len(values) - 1) * fraction
@@ -32,6 +66,12 @@ class Detector:
         data = collection.series
 
         def matching(category, labels):
+            if labels.get("namespace") and (labels.get("pod") or labels.get("deployment")):
+                keys = ("namespace", "pod", "deployment")
+                rows = [r for r in data.get(category, []) if all((not labels.get(k)) or r.labels.get(k) == labels.get(k) for k in keys)]
+                if labels.get("container"):
+                    return [r for r in rows if not r.labels.get("container") or r.labels.get("container") == labels.get("container")]
+                return rows
             keys = ("namespace", "pod", "container", "instance", "device", "mountpoint")
             return [r for r in data.get(category, []) if all(r.labels.get(k) == labels.get(k) for k in keys if k in labels)]
 
@@ -45,7 +85,7 @@ class Detector:
                 vals = [v for _, v in baseline]
                 evidence["baseline"] = {"samples": len(vals), "start": baseline[0][0], "end": baseline[-1][0], "median": statistics.median(vals), "p95": percentile(vals, .95), "p99": percentile(vals, .99)}
             evidence.update(extra or {})
-            anomalies.append(Anomaly(category, severity, {**labels, "cluster": self.s.cluster}, summary, evidence, confidence))
+            anomalies.append(Anomaly(category, severity, {**resource_labels(category, labels), "cluster": self.s.cluster}, summary, evidence, confidence))
 
         for category, rows in data.items():
             for row in rows:
@@ -78,8 +118,13 @@ class Detector:
                     limit = 1 if category == "node_cpu" else latest("cpu_limit", labels)
                     if limit > 0 and min(vals) / limit >= self.s.cpu_saturation:
                         add("cpu_saturation", "critical", labels, "CPU has remained close to available capacity for at least ten minutes.", recent, baseline, {"capacity": limit})
-                if category == "throttling" and sustained and min(vals) > .25 and latest("cpu", labels) > .1:
-                    add(category, "warning", labels, "More than 25% of CPU scheduling periods are throttled.", recent, baseline)
+                if category == "throttling" and sustained and min(vals) > .25:
+                    limit = latest("cpu_limit", labels)
+                    cpu = latest("cpu", labels)
+                    utilisation = (cpu / limit) if limit > 0 else 0
+                    idle = cpu < .01 and utilisation < .2 and min(vals) < .9
+                    if limit > 0 and not idle:
+                        add(category, "warning", labels, "More than 25% of CPU scheduling periods are throttled against the configured limit.", recent, baseline, {"cpu_limit": limit, "cpu": cpu, "throttle_ratio": min(vals), "utilisation": utilisation, "cfs_periods": "throttled_over_total"})
                 if category == "memory":
                     limit = latest("memory_limit", labels)
                     if limit > 0 and sustained and min(vals) / limit >= .9:
@@ -109,11 +154,13 @@ class Detector:
                     packets = latest("network_packets", labels)
                     if packets >= 10 and min(vals) > 1 and statistics.median(vals) / packets > .01:
                         add(category, "warning", labels, "Network errors exceed 1% with meaningful packet traffic.", recent, baseline)
-                if category in {"pod_error", "workload_unavailable", "targets", "pg_up", "pod_pending", "node_not_ready", "node_pressure", "pvc_failure"} and sustained:
-                    bad = max(vals) == 0 if category in {"targets", "pg_up"} else min(vals) > 0
-                    if bad:
+                if category in {"pod_error", "workload_unavailable", "targets", "pg_up", "pod_pending", "pod_unschedulable", "pod_not_ready", "container_creating", "node_not_ready", "node_pressure", "pvc_failure"}:
+                    bad = max(vals) == 0 if category in {"targets", "pg_up"} else (vals[-1] > 0 if category == "pod_error" else min(vals) > 0)
+                    intermittent = category == "pod_error" and vals[-1] > 0 and (latest("restarts", labels) > 0 or latest("pod_pending", labels) > 0)
+                    ready_ok = category != "pod_not_ready" or latest("pod_succeeded", labels) <= 0
+                    if bad and ready_ok and (sustained or intermittent):
                         resource = {**labels, "pvc": labels["persistentvolumeclaim"]} if category == "pvc_failure" and "persistentvolumeclaim" in labels else labels
-                        add(category, "critical", resource, "Availability or Kubernetes condition failure persisted for at least ten minutes.", recent, baseline)
+                        add(category, "critical", resource, "Availability or Kubernetes condition failure persisted for at least ten minutes.", recent, baseline, {"reason": labels.get("reason"), "condition": labels.get("condition")})
                 if category == "restarts" and vals[-1] >= 3:
                     add("pod_restarts", "warning", labels, "At least three container restarts occurred in the last hour.", recent, baseline)
                 if category == "oom" and vals[-1] > 0 and latest("restarts", labels) > 0:

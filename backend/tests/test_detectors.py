@@ -33,8 +33,8 @@ class DetectorTests(unittest.TestCase):
         self.assertIn("cpu_saturation", categories({"node_cpu": [series(lambda i: .99, labels={"instance": "node1"})]}))
 
     def test_throttling_with_activity(self):
-        self.assertIn("throttling", categories({"cpu": [series(lambda i: .5)], "throttling": [series(lambda i: .5)]}))
-        self.assertNotIn("throttling", categories({"cpu": [series(lambda i: .001)], "throttling": [series(lambda i: .5)]}))
+        self.assertIn("throttling", categories({"cpu": [series(lambda i: .5)], "cpu_limit": [series(lambda i: 1)], "throttling": [series(lambda i: .5)]}))
+        self.assertNotIn("throttling", categories({"cpu": [series(lambda i: .001)], "cpu_limit": [series(lambda i: 1)], "throttling": [series(lambda i: .5)]}))
 
     def test_persistent_memory_growth(self):
         data = {"memory": [series(lambda i: 500e6 - min(i, 12)*20e6)]}

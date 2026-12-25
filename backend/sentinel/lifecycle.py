@@ -9,6 +9,9 @@ from __future__ import annotations
 CONDITION_CATEGORIES = frozenset({
     "pod_pending",
     "pod_error",
+    "pod_unschedulable",
+    "pod_not_ready",
+    "container_creating",
     "workload_unavailable",
     "pvc_failure",
     "node_not_ready",
@@ -18,6 +21,9 @@ CONDITION_CATEGORIES = frozenset({
 CONDITION_INCIDENT_CATEGORIES = frozenset({
     "pod_pending",
     "pod_error",
+    "pod_unschedulable",
+    "pod_not_ready",
+    "container_creating",
     "pod_restarts",
     "oom_killed",
     "workload_unavailable",
@@ -25,6 +31,9 @@ CONDITION_INCIDENT_CATEGORIES = frozenset({
 POD_SCOPED_CATEGORIES = frozenset({
     "pod_pending",
     "pod_error",
+    "pod_unschedulable",
+    "pod_not_ready",
+    "container_creating",
     "pod_restarts",
     "oom_killed",
     "telemetry_gap",

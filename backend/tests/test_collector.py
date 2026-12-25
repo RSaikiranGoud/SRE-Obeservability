@@ -121,6 +121,8 @@ class CollectorTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("rate(", QUERIES["cpu"])
         self.assertIn("increase(", QUERIES["restarts"])
         self.assertIn('phase="Succeeded"', QUERIES["pod_succeeded"])
+        self.assertIn("max by (namespace,deployment)", QUERIES["workload_unavailable"])
+        self.assertNotIn("kube-state-metrics", QUERIES["workload_unavailable"])
 
     async def test_concurrency_bound(self):
         import asyncio
