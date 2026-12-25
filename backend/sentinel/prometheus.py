@@ -110,6 +110,17 @@ class Prometheus:
 
 
 HISTORICAL_CATEGORIES = frozenset({"cpu", "node_cpu", "memory", "disk", "network_traffic"})
+CONDITION_SCAN_CATEGORIES = (
+    "identity", "restarts", "oom", "pod_error", "container_creating", "workload_unavailable",
+    "pod_pending", "pod_succeeded", "pod_unschedulable", "pod_not_ready",
+    "node_not_ready", "node_pressure", "pvc_failure",
+)
+TELEMETRY_SCAN_CATEGORIES = ("identity", "targets", "pg_up")
+TREND_SCAN_CATEGORIES = (
+    "cpu", "node_cpu", "cpu_limit", "throttling", "memory", "memory_limit", "memory_cache",
+    "disk", "network_traffic", "network_errors", "network_packets",
+    "pg_connections", "pg_max_connections", "pg_deadlocks",
+)
 
 
 def align_timestamp(ts, step):
@@ -238,12 +249,16 @@ class Collector:
             query = ''.join(output)
         return query
 
-    async def collect(self, now=None):
+    async def collect(self, now=None, categories=None):
         now = float(now if now is not None else time.time())
         step = self.client.settings.resolution
+        selected = tuple(categories or ())
+        lightweight = selected and set(selected) <= set(CONDITION_SCAN_CATEGORIES + TELEMETRY_SCAN_CATEGORIES)
+        if lightweight:
+            step = min(step, self.client.settings.condition_scan_interval)
         now = now // step * step
         output = Collection()
-        categories = self.client.settings.categories or tuple(QUERIES)
+        categories = categories or self.client.settings.categories or tuple(QUERIES)
 
         async def fetch(category):
             if category not in QUERIES:

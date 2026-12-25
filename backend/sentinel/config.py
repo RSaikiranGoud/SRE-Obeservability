@@ -51,6 +51,8 @@ class Settings:
     ingress_controller_selector: str = ""
     cluster: str = "aurowise"
     scan_interval: int = 300
+    condition_scan_interval: int = 60
+    telemetry_scan_interval: int = 180
     baseline_days: int = 7
     resolution: int = 300
     baseline_resolution: int = 1800
@@ -75,7 +77,7 @@ class Settings:
     def __post_init__(self):
         for name in ("prometheus_url", "thanos_url", "alertmanager_url", "litellm_url", "kubernetes_url", "loki_url"):
             object.__setattr__(self, name, validate_url(getattr(self, name), name))
-        for name in ("scan_interval", "baseline_days", "resolution", "baseline_resolution", "concurrency", "max_series", "max_samples", "max_cache_samples", "max_response_bytes", "llm_max_tokens", "llm_input_bytes", "kubernetes_max_investigations", "investigation_max_requests", "manual_investigation_interval"):
+        for name in ("scan_interval", "condition_scan_interval", "telemetry_scan_interval", "baseline_days", "resolution", "baseline_resolution", "concurrency", "max_series", "max_samples", "max_cache_samples", "max_response_bytes", "llm_max_tokens", "llm_input_bytes", "kubernetes_max_investigations", "investigation_max_requests", "manual_investigation_interval"):
             if getattr(self, name) <= 0:
                 raise ValueError(f"{name} must be positive")
         if self.query_timeout <= 0 or self.investigation_timeout <= 0 or not 0 <= self.query_retries <= 5 or self.llm_max_calls < 0:

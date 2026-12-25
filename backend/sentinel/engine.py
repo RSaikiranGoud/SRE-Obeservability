@@ -43,6 +43,7 @@ class Engine:
         self.last_collection = None
         self.anomalies = []
         self.manual_runs = {}
+        self.last_scan_profile = None
 
     def recoverable(self, incidents, collection, now):
         result = set()
@@ -102,13 +103,41 @@ class Engine:
             break
         return result
 
-    async def run(self):
+    def scan_categories(self, kind):
+        from .prometheus import CONDITION_SCAN_CATEGORIES, TELEMETRY_SCAN_CATEGORIES, TREND_SCAN_CATEGORIES, QUERIES
+        if kind == "condition":
+            return CONDITION_SCAN_CATEGORIES
+        if kind == "telemetry":
+            return TELEMETRY_SCAN_CATEGORIES
+        if kind == "trend":
+            return TREND_SCAN_CATEGORIES
+        return tuple(QUERIES)
+
+    def merge_collection(self, previous, current):
+        if previous is None:
+            return current
+        merged = current
+        for category, rows in previous.series.items():
+            merged.series.setdefault(category, rows)
+        for category, reason in previous.failures.items():
+            merged.failures.setdefault(category, reason)
+        if not merged.gaps:
+            merged.gaps = list(previous.gaps)
+        return merged
+
+    async def run(self, kind="full"):
         if self.lock.locked():
             return {"status": "already_running"}
         async with self.lock:
             now = time.time()
+            started = time.perf_counter()
             try:
-                collection = await self.collector.collect(now)
+                categories = None if kind == "full" else self.scan_categories(kind)
+                try:
+                    collection = await self.collector.collect(now, categories=categories) if categories else await self.collector.collect(now)
+                except TypeError:
+                    collection = await self.collector.collect(now)
+                collection = self.merge_collection(self.last_collection, collection)
                 # A scaled-away pod is not a missing telemetry source when fresh
                 # kube-state identity data positively establishes current membership.
                 identities = collection.series.get("identity", [])
@@ -209,6 +238,7 @@ class Engine:
                 self.anomalies = anomalies
                 has_data = any(r.points for rows in collection.series.values() for r in rows)
                 self.last_error = "collection_degraded" if collection.failures else "no_metric_data" if not has_data else None
+                self.last_scan_profile = {"kind": kind, "categories": list(categories or ()), "duration_seconds": round(time.perf_counter() - started, 3), "series": {name: len(rows) for name, rows in collection.series.items()}, "failures": dict(collection.failures)}
                 return {"status": "degraded" if self.last_error else "completed", "detected": len(anomalies), "retired_resources": len(retirements), "failures": collection.failures, "unavailable": collection.unavailable, "at": now}
             except asyncio.CancelledError:
                 raise
@@ -218,10 +248,25 @@ class Engine:
                 return {"status": "failed", "error": "scan_failed"}
 
     async def schedule(self):
+        last = {"condition": 0.0, "telemetry": 0.0, "trend": 0.0}
         while True:
-            started = time.monotonic()
-            await self.run()
-            await asyncio.sleep(max(.1, self.s.scan_interval - (time.monotonic() - started)))
+            now = time.monotonic()
+            due = None
+            if now - last["trend"] >= self.s.scan_interval:
+                due = "trend"
+            elif now - last["telemetry"] >= self.s.telemetry_scan_interval:
+                due = "telemetry"
+            elif now - last["condition"] >= self.s.condition_scan_interval:
+                due = "condition"
+            if due:
+                # The first trend pass is a full scan so caches start complete.
+                # Later trend scans refresh historical categories only.
+                kind = "full" if due == "trend" and last["trend"] == 0 else due
+                await self.run(kind)
+                last[due] = time.monotonic()
+                if due == "trend":
+                    last["condition"] = last["telemetry"] = last["trend"]
+            await asyncio.sleep(1)
 
     async def investigate_incident(self, incident_id, selection=None):
         if self.lock.locked():

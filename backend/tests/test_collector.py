@@ -124,6 +124,18 @@ class CollectorTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("max by (namespace,deployment)", QUERIES["workload_unavailable"])
         self.assertNotIn("kube-state-metrics", QUERIES["workload_unavailable"])
 
+    async def test_condition_scan_does_not_query_historical_cpu(self):
+        queries = []
+        def handler(req):
+            queries.append(req.url.params.get("query", ""))
+            return httpx.Response(200, json=response([[1800000000, "1"]], {"namespace": "demo", "pod": "api"}))
+        from sentinel.prometheus import CONDITION_SCAN_CATEGORIES
+        client = await self.make(handler)
+        await Collector(client).collect(1800000000, categories=CONDITION_SCAN_CATEGORIES)
+        self.assertTrue(queries)
+        self.assertFalse(any("container_cpu_usage_seconds_total" in query for query in queries))
+        self.assertTrue(any("kube_pod_container_status_waiting_reason" in query for query in queries))
+
     async def test_concurrency_bound(self):
         import asyncio
         active = peak = 0

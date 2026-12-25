@@ -211,7 +211,7 @@ class EngineTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_scheduler_runs_and_cancels(self):
         db = Store("sqlite:///:memory:"); db.open(); self.addCleanup(db.close)
-        engine = Engine(Settings(scan_interval=1), FakeCollector(), db)
+        engine = Engine(Settings(scan_interval=1, condition_scan_interval=1, telemetry_scan_interval=1), FakeCollector(), db)
         task = asyncio.create_task(engine.schedule())
         try:
             await asyncio.sleep(1.1)
