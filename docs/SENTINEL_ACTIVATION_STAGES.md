@@ -1,7 +1,7 @@
 # Sentinel activation stages B–G
 
 **Date:** 25 December 2026  
-**Status:** Prepared only. Stage A is deployed with every new flag disabled. Stages B–G are not activated.  
+**Status:** Stage A approved at `0fa190b`. Stage B Prometheus catalogue is activated. Stages C–G remain disabled.  
 **Lab console:** `https://sentinel.k8s.ad.aurowise.com`
 
 Each stage has its own prepared files under `k8s/activation/`. Those files are marked `PREPARED ONLY` and `sentinel.aurowise.com/apply: "false"`. Do not apply them until the matching stage is approved.
@@ -20,7 +20,7 @@ Thanos, SQL Server, Elasticsearch and Kafka remain deferred. No fault injection,
 
 Prepared change: `k8s/activation/stage-b-telemetry.prepared.yaml`
 
-Enable backend and gateway `SENTINEL_TELEMETRY_QUERY_ENABLED=true`. Leave `SENTINEL_TELEMETRY_PROXY_ENABLED=false` unless separately approved. Prometheus URL and backend egress already exist.
+**Activated:** 25 December 2026. Backend and gateway `SENTINEL_TELEMETRY_QUERY_ENABLED=true`. `SENTINEL_TELEMETRY_PROXY_ENABLED` remains false. Prometheus URL and backend egress were already present.
 
 Acceptance tests:
 

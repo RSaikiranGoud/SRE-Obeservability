@@ -8,11 +8,12 @@ ACTIVATION = ROOT / "k8s" / "activation"
 
 
 class ActivationStagePreparationTests(unittest.TestCase):
-    def test_active_manifests_keep_new_flags_disabled(self):
+    def test_active_manifests_keep_later_flags_disabled(self):
         backend = (ROOT / "backend" / "deploy" / "configmap.yaml").read_text(encoding="utf-8")
         gateway = (ROOT / "k8s" / "auth-gateway.prepared.yaml").read_text(encoding="utf-8")
+        self.assertIn('SENTINEL_TELEMETRY_QUERY_ENABLED: "true"', backend)
+        self.assertIn('SENTINEL_TELEMETRY_QUERY_ENABLED: "true"', gateway)
         for flag in (
-            'SENTINEL_TELEMETRY_QUERY_ENABLED: "false"',
             'SENTINEL_ALERTMANAGER_QUERY_ENABLED: "false"',
             'SENTINEL_INVENTORY_QUERY_ENABLED: "false"',
             'SENTINEL_LOKI_QUERY_ENABLED: "false"',
@@ -20,7 +21,6 @@ class ActivationStagePreparationTests(unittest.TestCase):
         ):
             self.assertIn(flag, backend)
         for flag in (
-            'SENTINEL_TELEMETRY_QUERY_ENABLED: "false"',
             'SENTINEL_ALERTMANAGER_QUERY_ENABLED: "false"',
             'SENTINEL_INVENTORY_QUERY_ENABLED: "false"',
             'SENTINEL_LOKI_QUERY_ENABLED: "false"',
