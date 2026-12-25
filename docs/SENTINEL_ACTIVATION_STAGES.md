@@ -1,14 +1,14 @@
 # Sentinel activation stages B–G
 
 **Date:** 25 December 2026  
-**Status:** Stage A approved at `0fa190b`. Stages B, C, D and E are activated and validated. Stages F and G remain disabled.  
+**Status:** Stages B, C, D and E are approved and closed. Stage F manual investigations are activated and validated. Stage G remains disabled.  
 **Lab console:** `https://sentinel.k8s.ad.aurowise.com`
 
 Prepared files under `k8s/activation/` remain marked `PREPARED ONLY`. Live configuration now lives in the active ConfigMaps, ClusterRole and NetworkPolicy.
 
-Thanos, SQL Server, Elasticsearch and Kafka remain deferred. No fault injection, autonomous remediation or scheduled Grok investigations. Manual investigation writes, Grok, analysis POST and remediation stay disabled.
+Thanos, SQL Server, Elasticsearch and Kafka remain deferred. No fault injection, autonomous remediation or scheduled Grok investigations. Stage F manual investigation writes are enabled. Grok, analysis POST and remediation stay disabled.
 
-The consolidated evidence is in [SENTINEL_ACTIVATION_REPORT.md](SENTINEL_ACTIVATION_REPORT.md).
+The consolidated evidence is in [SENTINEL_ACTIVATION_REPORT.md](SENTINEL_ACTIVATION_REPORT.md) and [SENTINEL_STAGE_F_INVESTIGATION_REPORT.md](SENTINEL_STAGE_F_INVESTIGATION_REPORT.md).
 
 ## Shared acceptance rules
 
@@ -60,16 +60,21 @@ Rollback: set the Loki flag false. Leave NetworkPolicy in place unless separatel
 
 ## Stage F — Manual deterministic and LiteLLM investigations
 
-Prepared change: `k8s/activation/stage-f-investigate.prepared.yaml`
+**Activated:** 25 December 2026.  
+Gateway `SENTINEL_LIVE_INVESTIGATE_ENABLED=true`. Grok remains false. Analysis POST remains blocked.
 
-**Not activated.** `SENTINEL_LIVE_INVESTIGATE_ENABLED` remains false. Keep Grok disabled.
+Result: passed with recorded limits. Operators and Administrators can run deterministic and LiteLLM investigations. Viewers remain read-only. CSRF, Origin, model allowlisting, rate limits, revision history, empty `executed_actions` and read-only Kubernetes access held. Real-world comparison of the five lab incidents is in [SENTINEL_STAGE_F_INVESTIGATION_REPORT.md](SENTINEL_STAGE_F_INVESTIGATION_REPORT.md).
+
+Known limits: two of the five incidents are resolved and cannot be reinvestigated. Concurrent duplicates were rejected with 429 after the first request completed. LiteLLM added advisory wording on telemetry-gap cases and no new confirmed root cause.
+
+Rollback: set `SENTINEL_LIVE_INVESTIGATE_ENABLED=false` and restart the gateway.
 
 ## Stage G — Grok 4.7 experimental lab investigations
 
 Prepared change: `k8s/activation/stage-g-grok.prepared.yaml`
 
-**Not activated.** Supported usage and billing remain unconfirmed. `SENTINEL_LAB_GROK_ENABLED` remains false.
+**Not activated.** Official SDK authentication is documented. A dedicated lab key, subscription usage, billing cap and data-handling approval remain unconfirmed. `SENTINEL_LAB_GROK_ENABLED` remains false. No Grok key is mounted.
 
 ## Stop
 
-Stages B–E are complete. Do not enable Stage F or Stage G until separately approved.
+Stage F is active. Do not enable Stage G, analysis POST, autonomous remediation or fault injection until separately approved.

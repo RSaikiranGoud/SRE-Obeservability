@@ -1,7 +1,7 @@
 # Aurowise Sentinel — programme progress
 
-**Date:** 24 December 2026  
-**Status:** Lab console is live for authenticated incident, anomaly and stored RCA reads. Investigation writes remain blocked. Overnight local engineering is checkpointed through Task 9. New telemetry, alert, inventory and Loki query flags remain false. Deployment and activation still need approval.  
+**Date:** 25 December 2026  
+**Status:** Lab console is live for authenticated incident, anomaly, stored RCA, Prometheus, inventory, Alertmanager and Loki reads. Stage F manual deterministic and LiteLLM investigations are active. Grok and analysis POST remain disabled.  
 **Lab console:** `https://sentinel.k8s.ad.aurowise.com`
 
 This document is a single history of work completed on Sentinel from the original console and backend through the current evaluation phase. Detailed evidence stays in the phase documents linked below.
@@ -143,9 +143,9 @@ Record: [SENTINEL_INTEGRATION_PHASE3B.md](SENTINEL_INTEGRATION_PHASE3B.md), [SEN
 | --- | --- |
 | Login | Split Observatory login and provider-independent SSO |
 | Incidents, anomalies, Command Centre, stored RCA | Live backend reads after authentication |
-| Dashboards, Explorer investigation, alerts | Deployed lab remains on demo or existing telemetry paths. Local adapters exist behind disabled flags. |
+| Dashboards, Explorer investigation, alerts | Lab Prometheus catalogue, Alertmanager and related live reads are active. Demonstration fixtures stay unused in live mode. |
 | Live Prometheus explorer | Six fixed read-only aggregate queries; browser E2E validation still outstanding |
-| Investigation and analysis writes | Blocked |
+| Investigation and analysis writes | Stage F manual investigations on; analysis POST blocked; Grok off |
 | Remediation | Advisory only; nothing is executed |
 | Production model path | Backend LiteLLM, currently `gemini/gemini-3.5-flash-lite` |
 
@@ -164,15 +164,15 @@ Default local configuration remains `SERVICE_MODE=demo` and `LIVE_API_ENABLED=fa
 
 ## Not started
 
-- Phase 3C deployment and live investigation activation
+- Stage G Grok 4.7 lab investigations
 - Isolated fault-testing namespace creation
 - Continuous live Grok 4.7 investigations
 - Production model routing
 - Production Investigator or LiteLLM model change
-- Dashboard, Explorer or alerts live backend connection in the deployed lab
-- Local telemetry, Alertmanager, inventory and Loki flag activation
 - Autonomous remediation
 - Live Prometheus browser validation marked as passed
+
+Stage F comparison and the Stage G proposal are in [SENTINEL_STAGE_F_INVESTIGATION_REPORT.md](SENTINEL_STAGE_F_INVESTIGATION_REPORT.md).
 
 ## Document map
 

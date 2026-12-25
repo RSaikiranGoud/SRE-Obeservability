@@ -30,7 +30,7 @@ spec:
         - name: sentinel-registry
       containers:
         - name: gateway
-          image: harbor.k8s.ad.aurowise.com/sentinel/sentinel-auth-gateway:0.1.3@sha256:bd8e61bde75852e32b7caf7ecbabca5e36818900565b3f014f0eba9fcca45ac8
+          image: harbor.k8s.ad.aurowise.com/sentinel/sentinel-auth-gateway:0.1.4@sha256:56b4795df4242444b4599e33a02f413d36e801818a7b46ab1dcc7db9bf13bfc5
           imagePullPolicy: IfNotPresent
           env:
             - name: SENTINEL_TLS_CA_FILE

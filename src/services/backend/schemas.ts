@@ -76,11 +76,14 @@ export const diagnosisSchema = z
     provider: z.string().optional(),
     model_name: z.string().nullable().optional(),
     duration_ms: z.number().nonnegative().optional(),
+    routing: z.string().optional(),
     token_usage: z
       .object({
         prompt_tokens: z.number().int().nonnegative().optional(),
         completion_tokens: z.number().int().nonnegative().optional(),
         total_tokens: z.number().int().nonnegative().optional(),
+        prompt_tokens_details: z.record(z.string(), z.unknown()).optional(),
+        completion_tokens_details: z.record(z.string(), z.unknown()).optional(),
       })
       .optional(),
     investigation_group: z

@@ -1,9 +1,9 @@
 # Sentinel Stages B–E activation report
 
 **Date:** 25 December 2026  
-**Status:** Stages B, C, D and E passed acceptance and remain active. Stages F and G are not activated.  
+**Status:** Stages B, C, D and E are approved and closed. Stage F is active. Stage G is not activated.  
 **Lab console:** `https://sentinel.k8s.ad.aurowise.com`  
-**Images unchanged:** frontend `1.8.0`, gateway `0.1.3`, backend `0.2.3`
+**Current images:** frontend `1.8.2`, gateway `0.1.4`, backend `0.2.6`
 
 Stage A and checkpoint `0fa190b` were approved before this activation. No new images were built. Investigation writes, Grok, analysis POST, remediation, Thanos, SQL Server, Kafka and Elasticsearch stayed disabled.
 
@@ -129,11 +129,13 @@ Restart spikes reached about 349m backend CPU and then settled.
 
 ## Known limitations
 
-1. Shell copy still says Alertmanager and catalogue flags remain off. The deployed frontend `1.8.0` bundle was not rebuilt.
-2. Command Centre estate telemetry remains Unavailable. LiveOverview still hardcodes that field.
-3. Cluster-wide pod inventory fails closed on the 1 MB Kubernetes response budget.
+Stages B–E originally recorded these limits. Limitation-fix checkpoint `525dc6c` and Loki timestamp follow-up `08f9429` resolved items 1, 2, 3 and 5. Alertmanager still had no live firing alerts during validation.
+
+1. Shell copy now reports runtime integration status.
+2. Command Centre estate health now uses Prometheus, inventory and Alertmanager.
+3. Cluster-wide pod inventory now paginates with continuation tokens and fail-closed limits.
 4. Alertmanager currently has no alerts, so live firing-row rendering was not observed.
-5. Loki phone redaction is broader than credential redaction and can mask timestamps.
+5. Loki phone redaction now preserves date-prefixed timestamps while credentials and personal data remain protected.
 
 None of these limitations restored demonstration data or enabled writes.
 
@@ -158,10 +160,15 @@ Stage A image rollback remains frontend `1.7.0`, gateway `0.1.2` and backend `0.
 | `SENTINEL_ALERTMANAGER_QUERY_ENABLED` | true | true |
 | `SENTINEL_LOKI_QUERY_ENABLED` | true | true |
 | `SENTINEL_LOKI_URL` | `http://loki.logging.svc:3100` | n/a |
-| `SENTINEL_LIVE_INVESTIGATE_ENABLED` | n/a | false |
+| `SENTINEL_LIVE_INVESTIGATE_ENABLED` | n/a | true |
 | `SENTINEL_LAB_GROK_ENABLED` | false | n/a |
 | `SENTINEL_TELEMETRY_PROXY_ENABLED` | n/a | false |
+| `SENTINEL_LLM_MAX_CALLS` | 1 | n/a |
+
+## Stage F — Manual investigations
+
+See [SENTINEL_STAGE_F_INVESTIGATION_REPORT.md](SENTINEL_STAGE_F_INVESTIGATION_REPORT.md). Investigation writes are enabled for Operators and Administrators. Grok, analysis POST, remediation and fault injection remain disabled.
 
 ## Stop
 
-Stages B–E are active. Stop for approval before Stage F and Stage G.
+Stages B–F are active. Stop for approval before Stage G.

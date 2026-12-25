@@ -86,4 +86,27 @@ describe("backend contract adapters", () => {
       "evidence.recent.latest",
     );
   });
+
+  it("accepts Stage F routing and LiteLLM token usage details", () => {
+    const incident = adaptIncident({
+      ...incidentDetailFixture,
+      diagnosis: {
+        ...incidentDetailFixture.diagnosis,
+        routing: "missing_critical_telemetry",
+        provider: "litellm",
+        model_name: "gemini/gemini-3.5-flash-lite",
+        duration_ms: 2562.67,
+        token_usage: {
+          prompt_tokens: 1001,
+          completion_tokens: 299,
+          total_tokens: 1300,
+          prompt_tokens_details: { text_tokens: 1001 },
+          completion_tokens_details: { text_tokens: 299 },
+        },
+      },
+    });
+    expect(incident.diagnosis?.routing).toBe("missing_critical_telemetry");
+    expect(incident.diagnosis?.token_usage?.total_tokens).toBe(1300);
+    expect(incident.diagnosis?.executed_actions).toEqual([]);
+  });
 });
