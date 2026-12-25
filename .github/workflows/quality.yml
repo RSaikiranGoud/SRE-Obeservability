@@ -58,8 +58,37 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: azure/setup-helm@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -r backend/requirements.lock
+      - run: helm lint charts/sentinel
       - run: helm template sentinel charts/sentinel >/tmp/sentinel.yaml
+      - run: helm template sentinel charts/sentinel -f charts/sentinel/values-minimal.yaml >/tmp/sentinel-minimal.yaml
+      - run: helm template sentinel charts/sentinel -f charts/sentinel/values-standard.yaml >/tmp/sentinel-standard.yaml
+      - run: helm template sentinel charts/sentinel -f charts/sentinel/values-enterprise.yaml >/tmp/sentinel-enterprise.yaml
       - run: python -c "from pathlib import Path; text=Path('/tmp/sentinel.yaml').read_text(); assert 'aurowise.com' not in text; assert 'harbor.k8s' not in text; assert 'kind: Deployment' in text"
+      - run: python -m unittest tests.test_helm_chart tests.test_platform_intelligence -q
+        working-directory: backend
+  helm-kind:
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/setup-helm@v4
+      - uses: helm/kind-action@v1
+        with:
+          cluster_name: sentinel-helm
+      - run: bash scripts/helm_kind_validate.sh
+        env:
+          KEEP_KIND: "1"
+          KIND_CLUSTER: sentinel-helm
+  platform-integration:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash scripts/platform_integration_validate.sh
   security:
     runs-on: ubuntu-latest
     steps:
