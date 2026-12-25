@@ -45,7 +45,11 @@ async function mockLiveCommandCentre(page: Page) {
       }),
     });
   });
-  await page.route("**/api/v1/incidents?**", async (route) => {
+  await page.route("**/api/v1/incidents*", async (route) => {
+    if (route.request().url().includes("/investigation") || /\/api\/v1\/incidents\/[0-9a-f-]{36}/i.test(route.request().url())) {
+      await route.fallback();
+      return;
+    }
     await route.fulfill({
       status: 200,
       contentType: "application/json",
@@ -217,11 +221,12 @@ test.describe("command centre visual baseline", () => {
   }) => {
     await mockLiveCommandCentre(page);
     await page.goto(`${liveOrigin}/overview`);
+    await expect(page.getByRole("heading", { name: "Operations command centre" })).toBeVisible({ timeout: 30000 });
     await expectCommandCentreLayout(page);
     await expect(page.getByRole("heading", { name: "Priority incidents" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Current anomalies" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Latest investigation findings" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "RCA evidence" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "RCA evidence", exact: true })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Recommended next actions" })).toBeVisible();
     await expect(page.getByText("KubePodCrashLooping")).toBeVisible();
     await expect(page.getByText("INC-2041")).toHaveCount(0);

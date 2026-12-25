@@ -17,7 +17,7 @@ jobs:
           python-version: "3.13"
       - run: pip install -r requirements.lock
       - run: python -m unittest discover -s tests -q
-      - run: python -m unittest tests.test_cadence_regression tests.test_shadow_observe tests.test_datasources tests.test_helm_chart tests.test_api_contracts tests.test_rca_scenarios.RevisionAndApiTests.test_additive_migration_preserves_preexisting_v011_records -q
+      - run: python -m unittest tests.test_cadence_regression tests.test_shadow_observe tests.test_datasources tests.test_helm_chart tests.test_api_contracts tests.test_platform_intelligence tests.test_tracing tests.test_clusters tests.test_metrics tests.test_correlation tests.test_rca_scenarios.RevisionAndApiTests.test_additive_migration_preserves_preexisting_v011_records -q
   gateway:
     runs-on: ubuntu-latest
     defaults:
@@ -101,6 +101,15 @@ jobs:
         working-directory: backend
       - run: python -m unittest discover -s tests -q
         working-directory: gateway
+  sbom:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: python scripts/generate_sbom.py
+      - run: python -c "import json; json.load(open('docs/SENTINEL_SBOM.json'))"
   containers:
     if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest

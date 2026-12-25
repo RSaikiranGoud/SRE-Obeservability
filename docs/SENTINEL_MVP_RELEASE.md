@@ -13,11 +13,11 @@
 | Alertmanager | Read-only alerts | Query flag stays independently gated |
 | Loki | Incident-scoped logs | Query flag stays independently gated |
 | Kubernetes | Read-only inventory and evidence | get/list RBAC only |
-| PostgreSQL | Existing `pg_*` metrics | Monitor DSN stays server-side |
-| SQL Server | Read-only DMV collection | Server-owned queries; SQL text is not collected; `python-tds` is packaged |
-| Kafka | Prometheus exporter metrics plus optional metadata | Topics, offsets and broker settings are not modified |
-| Elasticsearch | Cluster, node and shard reads | Indices, shards and allocation are not modified |
-| OpenTelemetry | Catalogue-ready | Live collection stays disabled |
+| PostgreSQL | Read-only SQL adapter plus existing `pg_*` metrics | Monitor DSN stays server-side and must not be the incident store |
+| SQL Server | Read-only DMV collection | Root blockers, wait categories, I/O pressure and Availability Group health; SQL text is not collected |
+| Kafka | Prometheus exporter metrics plus optional metadata | Offline partitions and unhealthy consumers; topics and offsets are not modified |
+| Elasticsearch | Cluster, node and shard reads | Allocation, JVM, disk and thread-pool evidence; indices are not modified |
+| Jaeger / Tempo | Query adapter | Disabled until `SENTINEL_TRACING_URL` is authorised; Sentinel does not store traces |
 
 ## Installation prerequisites
 
@@ -35,6 +35,8 @@ Server settings use the `SENTINEL_` prefix. Cluster and environment identity def
 - `SENTINEL_SQLSERVER_HOST` / `SENTINEL_SQLSERVER_DSN` and username/password
 - `SENTINEL_KAFKA_BOOTSTRAP`, TLS and SASL settings
 - `SENTINEL_ELASTICSEARCH_URL` and bearer or basic authentication
+- `SENTINEL_POSTGRESQL_MONITOR_DSN`
+- `SENTINEL_TRACING_URL` and `SENTINEL_TRACING_PROVIDER`
 
 Credentials stay in process environment or Kubernetes Secrets. They are not returned by `/api/v1/datasources`.
 
@@ -77,5 +79,7 @@ The migration hook runs `Store.open()`. Rollback restores the previous chart rev
 - Tenant isolation is not implemented
 - Live dashboard and Explorer backend switching is not enabled by default
 - SQL Server uses the packaged `python-tds` driver; Kafka metadata uses `kafka-python` when exporter metrics are absent
+- One backend instance collects one cluster. Additional registered clusters are listed and refused until a collector is assigned
+- Tracing queries stay disabled until an endpoint is authorised
 - Detector `0.2.8` live shadow observation requires a published image and remains gated if registry push credentials are unavailable
 - High availability and tenant isolation are not claimed
