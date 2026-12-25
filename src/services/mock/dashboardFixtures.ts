@@ -84,6 +84,30 @@ const values: Record<string, [string, number | null][]> = {
     ["Partial", 8],
     ["Gap", 5],
   ],
+  "pg-available": [["Available databases", 3]],
+  "pg-connections": [["Active sessions", 86]],
+  "pg-blocked": [["Blocked sessions", 4]],
+  "pg-blocking": [
+    ["pg-prod-02", 4],
+    ["pg-prod-01", 0],
+    ["pg-prod-03", 0],
+  ],
+  "es-health": [["Cluster health", 1]],
+  "es-unassigned": [["Unassigned shards", 6]],
+  "es-jvm": [["JVM heap used", 84]],
+  "es-nodes": [
+    ["elasticsearch-0", 84],
+    ["elasticsearch-1", 61],
+    ["elasticsearch-2", 58],
+  ],
+  "kafka-brokers": [["Available brokers", 2]],
+  "kafka-lag": [["Consumer lag", 12480]],
+  "kafka-offline": [["Offline partitions", 1]],
+  "kafka-groups": [
+    ["orders-consumer", 12480],
+    ["payments-consumer", 420],
+    ["catalogue-consumer", 18],
+  ],
   "ops-incidents": [["Open incidents", 4]],
   "ops-availability": [["Service availability", 99.98]],
   "ops-changes": [["Completed changes", 11]],
@@ -126,3 +150,36 @@ export const sqlRows = [
   ["sql-prod-01", "PAGEIOLATCH_SH", 42, 0, "Warning"],
   ["sql-prod-03", "CXPACKET", 22, 0, "Healthy"],
 ] as const;
+export const postgresRows = [
+  ["pg-prod-02", "Lock", 48, 4, "Critical"],
+  ["pg-prod-01", "IO", 19, 0, "Warning"],
+  ["pg-prod-03", "CPU", 8, 0, "Healthy"],
+] as const;
+export const elasticsearchRows = [
+  ["elasticsearch-0", "unassigned", 6, 84, "Critical"],
+  ["elasticsearch-1", "relocating", 1, 61, "Warning"],
+  ["elasticsearch-2", "started", 0, 58, "Healthy"],
+] as const;
+export const kafkaRows = [
+  ["orders-consumer", 12480, 1, 0, "Critical"],
+  ["payments-consumer", 420, 0, 1, "Warning"],
+  ["catalogue-consumer", 18, 0, 0, "Healthy"],
+] as const;
+export const platformTables = {
+  "sql-table": {
+    headers: ["Instance", "Wait category", "Active time (s)", "Blocked sessions", "Status"],
+    rows: sqlRows,
+  },
+  "postgres-table": {
+    headers: ["Database", "Wait category", "Active time (s)", "Blocked sessions", "Status"],
+    rows: postgresRows,
+  },
+  "elasticsearch-table": {
+    headers: ["Node", "Shard state", "Unassigned shards", "JVM heap %", "Status"],
+    rows: elasticsearchRows,
+  },
+  "kafka-table": {
+    headers: ["Consumer group", "Lag", "Offline partitions", "Under-replicated", "Status"],
+    rows: kafkaRows,
+  },
+} as const;

@@ -39,16 +39,16 @@ export const DATA_SOURCE_CATALOGUE: DataSourceCatalogueItem[] = [
     detail: "Read-only inventory reuses the existing client. Query flag stays disabled.",
   },
   {
-    id: "opentelemetry",
-    name: "OpenTelemetry",
-    state: "planned",
-    detail: "Trace ingestion is catalogue-ready. Live collection stays disabled.",
+    id: "tracing",
+    name: "Jaeger / Tempo",
+    state: "implemented_disabled",
+    detail: "Read-only trace queries stay disabled until SENTINEL_TRACING_URL is authorised. Sentinel does not store traces.",
   },
   {
     id: "postgresql",
     name: "PostgreSQL",
     state: "implemented_disabled",
-    detail: "Availability and connection metrics reuse the existing collector. Activation stays disabled.",
+    detail: "Read-only availability, sessions, blocking, replication, WAL and autovacuum collection is implemented. Activation stays server-side.",
   },
   {
     id: "sqlserver",
@@ -103,5 +103,5 @@ export function validateDataSourceEndpoint(endpoint: string, type = "Prometheus"
 }
 
 export function canRecordLocalDataSource(type: string) {
-  return ["Prometheus", "Thanos", "Alertmanager", "Loki", "Kubernetes", "SQL Server", "Elasticsearch", "Kafka"].includes(type);
+  return ["Prometheus", "Thanos", "Alertmanager", "Loki", "Kubernetes", "SQL Server", "PostgreSQL", "Elasticsearch", "Kafka", "Jaeger / Tempo"].includes(type);
 }

@@ -20,13 +20,21 @@ export function seriesFor(
   const isMemory = /memory|MemAvailable/.test(expression);
   const isLag = /lag/.test(expression);
   const isSqlBlocking = /sqlserver_blocked_processes/.test(expression);
+  const isPostgres = /pg_stat_activity_count/.test(expression);
+  const isElasticsearch = /elasticsearch_jvm_memory_used_bytes/.test(expression);
   const scale = environment === "Production" ? 1 : 0.72;
   const instance = /\binstance="([^"]+)"/.exec(expression)?.[1];
   const excluded = /\binstance!="([^"]+)"/.exec(expression)?.[1];
   return (
     isSqlBlocking
       ? ["sql-prod-02", "sql-prod-01", "sql-prod-03"]
-      : ["worker-03", "worker-02", "worker-01"]
+      : isPostgres
+        ? ["pg-prod-02", "pg-prod-01", "pg-prod-03"]
+        : isElasticsearch
+          ? ["elasticsearch-0", "elasticsearch-1", "elasticsearch-2"]
+          : isLag
+            ? ["orders-consumer", "payments-consumer", "catalogue-consumer"]
+            : ["worker-03", "worker-02", "worker-01"]
   )
     .map((name, s) => ({
     name,
@@ -45,6 +53,18 @@ export function seriesFor(
             ? 8
             : Math.round((1 + Math.sin(minutesAgo / 12)) * scale)
           : 0;
+      if (isPostgres)
+        return s === 0
+          ? minutesAgo <= 30
+            ? 86
+            : Math.round((40 + Math.sin(minutesAgo / 10) * 8) * scale)
+          : Math.round((22 - s * 4) * scale);
+      if (isElasticsearch)
+        return s === 0
+          ? minutesAgo <= 26
+            ? 84
+            : Math.round((58 + Math.sin(minutesAgo / 9) * 6) * scale)
+          : Math.round((61 - s * 3) * scale);
       if (s === 2 && minutesAgo >= 35 && minutesAgo <= 40) return null;
       if (isRestart) return minutesAgo > 16 ? 0 : s === 0 ? 3 : 0;
       const normal =
@@ -84,7 +104,7 @@ export const telemetryService: TelemetryService = {
     await new Promise((resolve) => setTimeout(resolve, 260));
     if (
       query.origin === "grafana" &&
-      !/\b(?:node_cpu_seconds_total|node_memory_MemAvailable_bytes|node_memory_MemTotal_bytes|container_memory_working_set_bytes|kube_pod_container_status_restarts_total|http_request_duration_seconds_bucket|sqlserver_blocked_processes|kafka_consumergroup_lag)\b/.test(
+      !/\b(?:node_cpu_seconds_total|node_memory_MemAvailable_bytes|node_memory_MemTotal_bytes|container_memory_working_set_bytes|kube_pod_container_status_restarts_total|http_request_duration_seconds_bucket|sqlserver_blocked_processes|kafka_consumergroup_lag|elasticsearch_jvm_memory_used_bytes|pg_stat_activity_count)\b/.test(
         query.expression,
       )
     )

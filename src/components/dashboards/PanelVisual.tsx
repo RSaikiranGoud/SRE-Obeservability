@@ -29,7 +29,7 @@ import {
 } from "../../services/telemetry/live";
 import {
   dashboardFixture,
-  sqlRows,
+  platformTables,
   workloadRows,
 } from "../../services/mock/dashboardFixtures";
 import {
@@ -250,9 +250,13 @@ export function PanelVisual({
       <p className="panel-data-caption">{reductions[reduction]}</p>
     );
   const composition = type === "Pie" || type === "Donut";
+  const platformTable =
+    panel.fixture && panel.fixture in platformTables
+      ? platformTables[panel.fixture as keyof typeof platformTables]
+      : undefined;
   const tableFixture =
     !liveIncidentMode() &&
-    (panel.fixture === "workloads-table" || panel.fixture === "sql-table");
+    (panel.fixture === "workloads-table" || Boolean(platformTable));
   if (panel.migration?.unsupported)
     return (
       <p className="visual-message">
@@ -294,16 +298,9 @@ export function PanelVisual({
       </div>
     );
   if (type === "Table") {
-    const sql = panel.fixture === "sql-table";
     const headers = tableFixture
-      ? sql
-        ? [
-            "Instance",
-            "Wait category",
-            "Active time (s)",
-            "Blocked sessions",
-            "Status",
-          ]
+      ? platformTable
+        ? [...platformTable.headers]
         : ["Cluster", "Namespace", "Pod", "Restarts", "Last change", "Status"]
       : [
           "Series",
@@ -314,8 +311,8 @@ export function PanelVisual({
         ];
     const records: readonly (readonly (string | number | null)[])[] =
       tableFixture
-        ? sql
-          ? sqlRows
+        ? platformTable
+          ? platformTable.rows
           : workloadRows
         : rows.map((r) => [r.name, r.value, state(r.value, r.stale)]);
     const sorted = sort
@@ -383,7 +380,7 @@ export function PanelVisual({
                     >
                       {column === row.length - 1 ? (
                         <Badge tone={tone(String(value))}>{value}</Badge>
-                      ) : link && column === (tableFixture && !sql ? 2 : 0) ? (
+                      ) : link && column === (tableFixture && !platformTable ? 2 : 0) ? (
                         <Link to={link} className="text-link">
                           {value}
                         </Link>

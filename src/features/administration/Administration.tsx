@@ -998,8 +998,10 @@ export default function Administration() {
                     "Loki",
                     "Kubernetes",
                     "SQL Server",
+                    "PostgreSQL",
                     "Elasticsearch",
                     "Kafka",
+                    "Jaeger / Tempo",
                   ]}
                 />
               </label>

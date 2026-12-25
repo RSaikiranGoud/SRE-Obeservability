@@ -44,6 +44,7 @@ export const metrics = [
   "kafka_consumergroup_lag",
   "elasticsearch_jvm_memory_used_bytes",
   "sqlserver_blocked_processes",
+  "pg_stat_activity_count",
 ];
 export const defaultQuery =
   "100 * (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)";
@@ -265,9 +266,118 @@ function referencePanels(sql: boolean): DashboardPanel[] {
         }),
       ];
 }
+function platformPanels(
+  kind: "postgres" | "elasticsearch" | "kafka",
+): DashboardPanel[] {
+  const source = kind === "elasticsearch" ? "Thanos" : "Prometheus / prod";
+  const panel = (
+    id: string,
+    title: string,
+    visualization: Visualization,
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+    props: Partial<DashboardPanel> = {},
+  ): DashboardPanel => ({
+    ...makePanel(id, title),
+    visualization,
+    x,
+    y,
+    w,
+    h,
+    source,
+    ...props,
+  });
+  const stat = (
+    id: string,
+    title: string,
+    x: number,
+    unit: string,
+    threshold = 1000,
+    warning = 500,
+  ) =>
+    panel(id, title, "Stat", x, 0, 4, 2, {
+      fixture: id,
+      query: "",
+      unit,
+      decimals: 0,
+      threshold,
+      display: { warning },
+    });
+  if (kind === "postgres")
+    return [
+      stat("pg-available", "Available databases", 0, "databases"),
+      stat("pg-connections", "Active sessions", 4, "sessions", 100, 80),
+      stat("pg-blocked", "Blocked sessions", 8, "sessions", 4, 1),
+      panel("pg-blocking", "Blocking by database", "Bar chart", 0, 2, 5, 4, {
+        fixture: "pg-blocking",
+        query: "",
+        unit: "sessions",
+        display: { horizontal: true, descending: true },
+      }),
+      panel("pg-trend", "Active sessions over time", "Time series", 5, 2, 7, 4, {
+        query: "pg_stat_activity_count",
+        unit: "sessions",
+        threshold: 80,
+      }),
+      panel("postgres-table", "Databases to investigate", "Table", 0, 6, 12, 4, {
+        fixture: "postgres-table",
+        query: "",
+        link: "/explore?metric=pg_stat_activity_count",
+      }),
+    ];
+  if (kind === "elasticsearch")
+    return [
+      stat("es-health", "Cluster health", 0, "status"),
+      stat("es-unassigned", "Unassigned shards", 4, "shards", 1, 1),
+      stat("es-jvm", "JVM heap used", 8, "%", 85, 75),
+      panel("es-nodes", "JVM heap by node", "Bar gauge", 0, 2, 5, 4, {
+        fixture: "es-nodes",
+        query: "",
+        unit: "%",
+        display: { min: 0, max: 100, warning: 75, descending: true },
+      }),
+      panel("es-trend", "JVM memory over time", "Time series", 5, 2, 7, 4, {
+        query: "elasticsearch_jvm_memory_used_bytes",
+        unit: "%",
+        threshold: 85,
+      }),
+      panel("elasticsearch-table", "Nodes to investigate", "Table", 0, 6, 12, 4, {
+        fixture: "elasticsearch-table",
+        query: "",
+        link: "/explore?metric=elasticsearch_jvm_memory_used_bytes",
+      }),
+    ];
+  return [
+    stat("kafka-brokers", "Available brokers", 0, "brokers"),
+    stat("kafka-lag", "Consumer lag", 4, "messages", 10000, 1000),
+    stat("kafka-offline", "Offline partitions", 8, "partitions", 1, 1),
+    panel("kafka-groups", "Lag by consumer group", "Bar chart", 0, 2, 5, 4, {
+      fixture: "kafka-groups",
+      query: "",
+      unit: "messages",
+      display: { horizontal: true, descending: true },
+    }),
+    panel("kafka-trend", "Consumer lag over time", "Time series", 5, 2, 7, 4, {
+      query: "kafka_consumergroup_lag",
+      unit: "messages",
+      threshold: 10000,
+    }),
+    panel("kafka-table", "Groups to investigate", "Table", 0, 6, 12, 4, {
+      fixture: "kafka-table",
+      query: "",
+      link: "/explore?metric=kafka_consumergroup_lag",
+    }),
+  ];
+}
 const bundledDashboards = originalDashboards.map((dashboard, index) => {
   if (index === 0 || index === 4)
     return { ...dashboard, panels: referencePanels(index === 4) };
+  if (index === 5) return { ...dashboard, panels: platformPanels("postgres") };
+  if (index === 7)
+    return { ...dashboard, panels: platformPanels("elasticsearch") };
+  if (index === 8) return { ...dashboard, panels: platformPanels("kafka") };
   if (index === 12)
     return {
       ...dashboard,
@@ -517,6 +627,19 @@ export function upgradeBundledDashboards(saved: Dashboard[]) {
       replacement &&
       dashboard.modified === original.modified &&
       JSON.stringify(dashboard.panels) === JSON.stringify(original.panels)
+    )
+      return { ...dashboard, panels: replacement.panels };
+    const genericTitles = [
+      "Node CPU utilization",
+      "Node memory utilization",
+      "Pod restart rate",
+      "Request latency",
+    ];
+    if (
+      replacement &&
+      dashboard.panels.length === genericTitles.length &&
+      dashboard.panels.every((panel, index) => panel.title === genericTitles[index]) &&
+      replacement.panels.some((panel) => !genericTitles.includes(panel.title))
     )
       return { ...dashboard, panels: replacement.panels };
     if (

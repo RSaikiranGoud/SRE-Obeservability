@@ -13,13 +13,13 @@ describe("data source administration", () => {
       "alertmanager",
       "loki",
       "kubernetes",
-      "opentelemetry",
+      "tracing",
       "postgresql",
       "sqlserver",
       "elasticsearch",
       "kafka",
     ]);
-    expect(DATA_SOURCE_CATALOGUE.filter((item) => item.state === "planned")).toHaveLength(1);
+    expect(DATA_SOURCE_CATALOGUE.filter((item) => item.state === "planned")).toHaveLength(0);
     expect(JSON.stringify(DATA_SOURCE_CATALOGUE)).not.toMatch(/password|token|secret/i);
   });
 
@@ -30,6 +30,8 @@ describe("data source administration", () => {
     expect(validateDataSourceEndpoint("user:pass@sql.example", "SQL Server")).toMatch(/credentials/);
     expect(canRecordLocalDataSource("Kafka")).toBe(true);
     expect(canRecordLocalDataSource("Prometheus")).toBe(true);
+    expect(canRecordLocalDataSource("PostgreSQL")).toBe(true);
+    expect(canRecordLocalDataSource("Jaeger / Tempo")).toBe(true);
     expect(canRecordLocalDataSource("OpenTelemetry")).toBe(false);
   });
 });
