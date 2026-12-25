@@ -1,7 +1,7 @@
 # Sentinel activation stages B–G
 
 **Date:** 25 December 2026  
-**Status:** Stage A approved at `0fa190b`. Stage B Prometheus catalogue is activated. Stages C–G remain disabled.  
+**Status:** Stage A approved at `0fa190b`. Stages B and C are activated. Stages D–G remain disabled.  
 **Lab console:** `https://sentinel.k8s.ad.aurowise.com`
 
 Each stage has its own prepared files under `k8s/activation/`. Those files are marked `PREPARED ONLY` and `sentinel.aurowise.com/apply: "false"`. Do not apply them until the matching stage is approved.
@@ -36,7 +36,7 @@ Acceptance tests:
 
 Prepared change: `k8s/activation/stage-c-inventory.prepared.yaml`
 
-Apply `namespaces` get/list on `sentinel-investigator-read`, then enable `SENTINEL_INVENTORY_QUERY_ENABLED=true` on backend and gateway. Do not grant secrets, ConfigMaps or mutation verbs.
+**Activated:** 25 December 2026. Applied `namespaces` get/list on `sentinel-investigator-read` and enabled `SENTINEL_INVENTORY_QUERY_ENABLED=true` on backend and gateway. Secrets, ConfigMaps and mutation verbs remain denied. Cluster-wide pod listing exceeds the 1 MB Kubernetes response budget and fails closed; namespaced and incident-scoped pod reads succeed.
 
 Acceptance tests:
 

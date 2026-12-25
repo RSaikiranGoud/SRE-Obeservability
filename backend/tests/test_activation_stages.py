@@ -13,16 +13,16 @@ class ActivationStagePreparationTests(unittest.TestCase):
         gateway = (ROOT / "k8s" / "auth-gateway.prepared.yaml").read_text(encoding="utf-8")
         self.assertIn('SENTINEL_TELEMETRY_QUERY_ENABLED: "true"', backend)
         self.assertIn('SENTINEL_TELEMETRY_QUERY_ENABLED: "true"', gateway)
+        self.assertIn('SENTINEL_INVENTORY_QUERY_ENABLED: "true"', backend)
+        self.assertIn('SENTINEL_INVENTORY_QUERY_ENABLED: "true"', gateway)
         for flag in (
             'SENTINEL_ALERTMANAGER_QUERY_ENABLED: "false"',
-            'SENTINEL_INVENTORY_QUERY_ENABLED: "false"',
             'SENTINEL_LOKI_QUERY_ENABLED: "false"',
             'SENTINEL_LAB_GROK_ENABLED: "false"',
         ):
             self.assertIn(flag, backend)
         for flag in (
             'SENTINEL_ALERTMANAGER_QUERY_ENABLED: "false"',
-            'SENTINEL_INVENTORY_QUERY_ENABLED: "false"',
             'SENTINEL_LOKI_QUERY_ENABLED: "false"',
             'SENTINEL_LIVE_INVESTIGATE_ENABLED: "false"',
             'SENTINEL_TELEMETRY_PROXY_ENABLED: "false"',
