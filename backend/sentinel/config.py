@@ -51,6 +51,7 @@ class Settings:
     ingress_controller_namespace: str = ""
     ingress_controller_selector: str = ""
     cluster: str = "default"
+    environment: str = "default"
     scan_interval: int = 300
     condition_scan_interval: int = 60
     telemetry_scan_interval: int = 180
@@ -79,18 +80,38 @@ class Settings:
     detector_shadow_enabled: bool = False
     incident_persistence_enabled: bool = True
     elasticsearch_url: str = ""
+    elasticsearch_token: str = field(default="", repr=False)
+    elasticsearch_username: str = field(default="", repr=False)
+    elasticsearch_password: str = field(default="", repr=False)
+    elasticsearch_ca: str = ""
     otlp_url: str = ""
     sqlserver_dsn: str = field(default="", repr=False)
+    sqlserver_host: str = ""
+    sqlserver_port: int = 1433
+    sqlserver_database: str = "master"
+    sqlserver_username: str = field(default="", repr=False)
+    sqlserver_password: str = field(default="", repr=False)
     postgresql_monitor_dsn: str = field(default="", repr=False)
     kafka_bootstrap: str = field(default="", repr=False)
+    kafka_security_protocol: str = "PLAINTEXT"
+    kafka_sasl_mechanism: str = ""
+    kafka_sasl_username: str = field(default="", repr=False)
+    kafka_sasl_password: str = field(default="", repr=False)
+    kafka_ssl_ca: str = ""
     llm_cost_ceiling_usd: float = 0.0
 
     def __post_init__(self):
         for name in ("prometheus_url", "thanos_url", "alertmanager_url", "litellm_url", "kubernetes_url", "loki_url", "elasticsearch_url", "otlp_url"):
             object.__setattr__(self, name, validate_url(getattr(self, name), name))
-        for name in ("scan_interval", "condition_scan_interval", "telemetry_scan_interval", "baseline_days", "resolution", "baseline_resolution", "concurrency", "max_series", "max_samples", "max_cache_samples", "max_response_bytes", "llm_max_tokens", "llm_input_bytes", "kubernetes_max_investigations", "investigation_max_requests", "manual_investigation_interval"):
+        for name in ("scan_interval", "condition_scan_interval", "telemetry_scan_interval", "baseline_days", "resolution", "baseline_resolution", "concurrency", "max_series", "max_samples", "max_cache_samples", "max_response_bytes", "llm_max_tokens", "llm_input_bytes", "kubernetes_max_investigations", "investigation_max_requests", "manual_investigation_interval", "sqlserver_port"):
             if getattr(self, name) <= 0:
                 raise ValueError(f"{name} must be positive")
+        if not self.cluster or not self.environment:
+            raise ValueError("cluster and environment must be configured")
+        if self.kafka_security_protocol not in {"PLAINTEXT", "SSL", "SASL_PLAINTEXT", "SASL_SSL"}:
+            raise ValueError("kafka_security_protocol must be PLAINTEXT, SSL, SASL_PLAINTEXT or SASL_SSL")
+        if self.elasticsearch_token and self.elasticsearch_username:
+            raise ValueError("choose Elasticsearch bearer or basic authentication")
         if self.query_timeout <= 0 or self.investigation_timeout <= 0 or not 0 <= self.query_retries <= 5 or self.llm_max_calls < 0:
             raise ValueError("invalid timeout, retries or model call budget")
         if self.lifecycle_epoch < 0:
