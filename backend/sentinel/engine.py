@@ -7,7 +7,14 @@ from .network_inventory import InventoryReader
 from .network_telemetry import NetworkTelemetry, investigation_groups, member_diagnosis
 from .workload_investigation import WORKLOAD_CATEGORIES, assess_failure, failure_diagnosis, failure_metrics
 from .scenario_collectors import ScenarioCollectors
-from .lifecycle import classify_retirements, condition_recovered, filter_gaps, replacement_series_healthy
+from .lifecycle import (
+    CONDITION_INCIDENT_CATEGORIES,
+    classify_retirements,
+    condition_incident_recovered,
+    condition_recovered,
+    filter_gaps,
+    replacement_series_healthy,
+)
 from .rca import attach_report, deterministic_finding
 
 
@@ -52,6 +59,10 @@ class Engine:
                 if condition_recovered(collection, labels, metric, now, self.s.resolution) or replacement_series_healthy(collection, labels, metric, now, self.s.resolution):
                     result.add(incident["fingerprint"])
                     continue
+            if category in CONDITION_INCIDENT_CATEGORIES:
+                if condition_incident_recovered(collection, labels, category, now, self.s.resolution):
+                    result.add(incident["fingerprint"])
+                continue
             valid = True
             for source in inputs:
                 if source in collection.failures or source in collection.unavailable:

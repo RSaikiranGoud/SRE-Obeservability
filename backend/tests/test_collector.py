@@ -120,6 +120,7 @@ class CollectorTests(unittest.IsolatedAsyncioTestCase):
     async def test_counter_queries_use_reset_aware_functions(self):
         self.assertIn("rate(", QUERIES["cpu"])
         self.assertIn("increase(", QUERIES["restarts"])
+        self.assertIn('phase="Succeeded"', QUERIES["pod_succeeded"])
 
     async def test_concurrency_bound(self):
         import asyncio

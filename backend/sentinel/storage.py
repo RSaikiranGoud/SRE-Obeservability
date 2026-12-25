@@ -147,7 +147,7 @@ class Store:
                         continue
                     workload_retirement = (
                         retirement
-                        and old_anomaly["category"] == "telemetry_gap"
+                        and old_anomaly["category"] in {"telemetry_gap", "pod_error", "pod_pending", "pod_restarts", "oom_killed", "workload_unavailable"}
                         and retirement.get("classification") in {"retired_workload", "retired_identity"}
                         and retirement.get("inventory", {}).get("complete") is True
                         and (retirement.get("resource_absent") is True or retirement.get("identity_replaced") is True)

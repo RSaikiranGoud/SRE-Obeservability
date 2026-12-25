@@ -191,6 +191,7 @@ QUERIES = {
     "oom": 'kube_pod_container_status_last_terminated_reason{reason="OOMKilled"}',
     "workload_unavailable": 'kube_deployment_status_replicas_unavailable',
     "pod_pending": 'kube_pod_status_phase{phase="Pending"}',
+    "pod_succeeded": 'kube_pod_status_phase{phase="Succeeded"}',
     "node_not_ready": 'kube_node_status_condition{condition="Ready",status="false"}',
     "node_pressure": 'kube_node_status_condition{condition=~"MemoryPressure|DiskPressure|PIDPressure",status="true"}',
     "pvc_failure": 'kube_persistentvolumeclaim_status_phase{phase="Lost"}',
