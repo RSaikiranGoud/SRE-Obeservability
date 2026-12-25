@@ -1,7 +1,7 @@
 # Real-world investigation evaluation preparation
 
 **Date:** 24 December 2026  
-**Status:** Dataset and scoring design prepared. No faults were injected. No paid model calls were made.
+**Status:** Dataset and scoring design prepared. No faults were injected. No paid model calls were made. The later fault-lab lifecycle design is in [SENTINEL_FAULT_LAB_EVALUATION.md](SENTINEL_FAULT_LAB_EVALUATION.md).
 
 ## Purpose
 

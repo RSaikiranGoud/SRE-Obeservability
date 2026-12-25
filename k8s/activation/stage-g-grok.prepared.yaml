@@ -1,6 +1,7 @@
 # PREPARED ONLY. Do not apply until Stage G approval and billing confirmation.
 # Lab Grok stays isolated. No scheduled investigations.
 # Do not place a Grok key in this file, the frontend bundle or the gateway ConfigMap.
+# Keep SENTINEL_INVESTIGATION_PROVIDER=litellm so Grok remains an operator-selected lab option.
 apiVersion: v1
 kind: ConfigMap
 metadata:

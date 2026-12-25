@@ -1,7 +1,7 @@
 # Sentinel Stages B–E activation report
 
 **Date:** 25 December 2026  
-**Status:** Stages B, C, D and E are approved and closed. Stage F is active. Stage G is not activated.  
+**Status:** Stages B–F are approved and closed. Stage F checkpoint `240140e`. Stage G is prepared and not activated.  
 **Lab console:** `https://sentinel.k8s.ad.aurowise.com`  
 **Current images:** frontend `1.8.2`, gateway `0.1.4`, backend `0.2.6`
 
@@ -169,6 +169,10 @@ Stage A image rollback remains frontend `1.7.0`, gateway `0.1.2` and backend `0.
 
 See [SENTINEL_STAGE_F_INVESTIGATION_REPORT.md](SENTINEL_STAGE_F_INVESTIGATION_REPORT.md). Investigation writes are enabled for Operators and Administrators. Grok, analysis POST, remediation and fault injection remain disabled.
 
+## Stage G preparation
+
+See [SENTINEL_STAGE_G_PREPARATION.md](SENTINEL_STAGE_G_PREPARATION.md). Grok remains disabled. The fault-lab namespace is prepared and not created.
+
 ## Stop
 
-Stages B–F are active. Stop for approval before Stage G.
+Stages B–F are closed. Stop for approval before Stage G activation or fault-lab deployment.

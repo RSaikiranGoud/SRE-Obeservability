@@ -1,7 +1,7 @@
 # Sentinel Stage F investigation report
 
 **Date:** 25 December 2026  
-**Status:** Stage F manual deterministic and LiteLLM investigations are active. Stage G remains disabled.  
+**Status:** Stage F is approved and closed at checkpoint `240140e`. Manual investigations remain active. Stage G remains disabled.  
 **Lab console:** `https://sentinel.k8s.ad.aurowise.com`  
 **Images:** frontend `1.8.2`, gateway `0.1.4`, backend `0.2.6`
 
@@ -182,4 +182,4 @@ SDK Privacy Mode and zero-data-retention controls are documented for team/Enterp
 
 ## Stop
 
-Stage F validation is complete. Grok remains disabled. Stop for approval before Stage G.
+Stage F is approved and closed at `240140e`. Grok remains disabled. Stage G preparation is in [SENTINEL_STAGE_G_PREPARATION.md](SENTINEL_STAGE_G_PREPARATION.md).

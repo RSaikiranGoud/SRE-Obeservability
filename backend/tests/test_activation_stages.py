@@ -35,6 +35,8 @@ class ActivationStagePreparationTests(unittest.TestCase):
             "stage-e-loki.prepared.yaml": "e",
             "stage-f-investigate.prepared.yaml": "f",
             "stage-g-grok.prepared.yaml": "g",
+            "stage-g-grok-secret.prepared.yaml": "g",
+            "stage-g-grok-runtime.prepared.yaml": "g",
         }
         for name, stage in expected.items():
             text = (ACTIVATION / name).read_text(encoding="utf-8")
@@ -71,3 +73,13 @@ class ActivationStagePreparationTests(unittest.TestCase):
         self.assertIn('SENTINEL_LAB_GROK_ENABLED: "true"', stage_g)
         self.assertIn("billing confirmation", stage_g)
         self.assertNotIn("SENTINEL_GROK_API_KEY", stage_g)
+        secret = (ACTIVATION / "stage-g-grok-secret.prepared.yaml").read_text(encoding="utf-8")
+        runtime = (ACTIVATION / "stage-g-grok-runtime.prepared.yaml").read_text(encoding="utf-8")
+        self.assertIn("name: sentinel-grok-lab", secret)
+        self.assertNotIn("stringData:", secret)
+        self.assertNotIn("GROK_BUILD_API_KEY:", secret)
+        self.assertIn("name: sentinel-grok-lab", runtime)
+        self.assertIn("optional: true", runtime)
+        self.assertIn("mountPath: /tmp", runtime)
+        self.assertNotIn("0.0.0.0/0", runtime)
+        self.assertIn('SENTINEL_LAB_GROK_ENABLED: "false"', (ROOT / "backend" / "deploy" / "configmap.yaml").read_text(encoding="utf-8"))

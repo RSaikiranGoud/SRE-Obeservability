@@ -1,7 +1,7 @@
 # Sentinel activation stages B–G
 
 **Date:** 25 December 2026  
-**Status:** Stages B, C, D and E are approved and closed. Stage F manual investigations are activated and validated. Stage G remains disabled.  
+**Status:** Stages B–F are approved and closed. Stage F checkpoint `240140e`. Stage G is prepared and remains disabled.  
 **Lab console:** `https://sentinel.k8s.ad.aurowise.com`
 
 Prepared files under `k8s/activation/` remain marked `PREPARED ONLY`. Live configuration now lives in the active ConfigMaps, ClusterRole and NetworkPolicy.
@@ -61,6 +61,7 @@ Rollback: set the Loki flag false. Leave NetworkPolicy in place unless separatel
 ## Stage F — Manual deterministic and LiteLLM investigations
 
 **Activated:** 25 December 2026.  
+**Approved and closed:** 25 December 2026. Checkpoint `240140e`.  
 Gateway `SENTINEL_LIVE_INVESTIGATE_ENABLED=true`. Grok remains false. Analysis POST remains blocked.
 
 Result: passed with recorded limits. Operators and Administrators can run deterministic and LiteLLM investigations. Viewers remain read-only. CSRF, Origin, model allowlisting, rate limits, revision history, empty `executed_actions` and read-only Kubernetes access held. Real-world comparison of the five lab incidents is in [SENTINEL_STAGE_F_INVESTIGATION_REPORT.md](SENTINEL_STAGE_F_INVESTIGATION_REPORT.md).
@@ -71,10 +72,16 @@ Rollback: set `SENTINEL_LIVE_INVESTIGATE_ENABLED=false` and restart the gateway.
 
 ## Stage G — Grok 4.7 experimental lab investigations
 
-Prepared change: `k8s/activation/stage-g-grok.prepared.yaml`
+Prepared changes:
 
-**Not activated.** Official SDK authentication is documented. A dedicated lab key, subscription usage, billing cap and data-handling approval remain unconfirmed. `SENTINEL_LAB_GROK_ENABLED` remains false. No Grok key is mounted.
+- `k8s/activation/stage-g-grok.prepared.yaml`
+- `k8s/activation/stage-g-grok-secret.prepared.yaml`
+- `k8s/activation/stage-g-grok-runtime.prepared.yaml`
+
+**Not activated.** Official SDK authentication is documented. A dedicated lab key, plan entitlement, spending cap, operator-triggered server-side approval and data-handling confirmation remain outstanding. The backend image does not include `cursor-sdk`, the process has no writable `/tmp`, and SDK egress is not prepared as a destination-specific policy. `SENTINEL_LAB_GROK_ENABLED` remains false. No Grok key is mounted.
+
+See [SENTINEL_STAGE_G_PREPARATION.md](SENTINEL_STAGE_G_PREPARATION.md) and [SENTINEL_FAULT_LAB_EVALUATION.md](SENTINEL_FAULT_LAB_EVALUATION.md).
 
 ## Stop
 
-Stage F is active. Do not enable Stage G, analysis POST, autonomous remediation or fault injection until separately approved.
+Stage F is closed. Do not enable Stage G, analysis POST, autonomous remediation or fault-lab deployment until separately approved.

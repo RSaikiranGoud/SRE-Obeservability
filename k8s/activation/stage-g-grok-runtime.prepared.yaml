@@ -1,0 +1,40 @@
+# PREPARED ONLY. Do not apply until Stage G approval, billing confirmation and image rebuild.
+# Lab Grok needs cursor-sdk in the backend image, a writable temporary directory,
+# the dedicated Secret and confirmed SDK egress. None of those are live.
+# Do not add unrestricted HTTPS egress here. Kubernetes NetworkPolicy cannot name
+# SDK hostnames. Confirm official destinations and prepare a destination-specific
+# policy in a later approved change.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sentinel
+  namespace: sentinel-ai-sre
+  labels:
+    sentinel.aurowise.com/apply: "false"
+    sentinel.aurowise.com/stage: "g"
+spec:
+  template:
+    spec:
+      containers:
+        - name: sentinel
+          envFrom:
+            - configMapRef:
+                name: sentinel-config
+            - secretRef:
+                name: sentinel-secrets
+            - secretRef:
+                name: sentinel-grok-lab
+                optional: true
+          volumeMounts:
+            - name: database-ca
+              mountPath: /etc/sentinel-db
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: database-ca
+          configMap:
+            name: sentinel-db-ca
+        - name: tmp
+          emptyDir:
+            sizeLimit: 64Mi
