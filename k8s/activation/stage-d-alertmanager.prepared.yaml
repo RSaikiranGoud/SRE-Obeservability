@@ -1,0 +1,23 @@
+# PREPARED ONLY. Do not apply until Stage D approval.
+# Read-only Alertmanager. Acknowledge, silence and routing writes stay absent.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: sentinel-config
+  namespace: sentinel-ai-sre
+  labels:
+    sentinel.aurowise.com/apply: "false"
+    sentinel.aurowise.com/stage: "d"
+data:
+  SENTINEL_ALERTMANAGER_QUERY_ENABLED: "true"
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: sentinel-auth-gateway-config
+  namespace: sentinel-ai-sre
+  labels:
+    sentinel.aurowise.com/apply: "false"
+    sentinel.aurowise.com/stage: "d"
+data:
+  SENTINEL_ALERTMANAGER_QUERY_ENABLED: "true"

@@ -28,7 +28,7 @@ spec:
       containers:
         - name: sentinel
           # Build/tag/digest and registry pull authorization require owner review.
-          image: harbor.k8s.ad.aurowise.com/sentinel/sentinel:0.2.2@sha256:2c7b3a47343925f6a1a10dece9d0978c4c02c545d1a81ab243d406a93497fe0d
+          image: harbor.k8s.ad.aurowise.com/sentinel/sentinel:0.2.3@sha256:543eb668e3b4e20ea0986ff44265bc7e3ca1d3ffec2662ca1c2cf84cd68e30c9
           imagePullPolicy: IfNotPresent
           ports:
             - name: http

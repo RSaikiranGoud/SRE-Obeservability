@@ -1,0 +1,15 @@
+# PREPARED ONLY. Do not apply until Stage G approval and billing confirmation.
+# Lab Grok stays isolated. No scheduled investigations.
+# Do not place a Grok key in this file, the frontend bundle or the gateway ConfigMap.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: sentinel-config
+  namespace: sentinel-ai-sre
+  labels:
+    sentinel.aurowise.com/apply: "false"
+    sentinel.aurowise.com/stage: "g"
+data:
+  SENTINEL_LAB_GROK_ENABLED: "true"
+  SENTINEL_INVESTIGATION_PROVIDER: "litellm"
+  SENTINEL_GROK_MODEL: "grok-4.7"

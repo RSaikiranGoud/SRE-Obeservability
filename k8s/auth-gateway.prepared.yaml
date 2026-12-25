@@ -30,7 +30,7 @@ spec:
         - name: sentinel-registry
       containers:
         - name: gateway
-          image: harbor.k8s.ad.aurowise.com/sentinel/sentinel-auth-gateway:0.1.2@sha256:75e2821c80b7b5b4d29a30e51fd699d436281e737677285448cbfcbfe317bb19
+          image: harbor.k8s.ad.aurowise.com/sentinel/sentinel-auth-gateway:0.1.3@sha256:bd8e61bde75852e32b7caf7ecbabca5e36818900565b3f014f0eba9fcca45ac8
           imagePullPolicy: IfNotPresent
           env:
             - name: SENTINEL_TLS_CA_FILE
@@ -111,6 +111,7 @@ data:
   SENTINEL_ALERTMANAGER_QUERY_ENABLED: "false"
   SENTINEL_INVENTORY_QUERY_ENABLED: "false"
   SENTINEL_LOKI_QUERY_ENABLED: "false"
+  SENTINEL_LIVE_INVESTIGATE_ENABLED: "false"
   SENTINEL_BACKEND_URL: "http://sentinel.sentinel-ai-sre.svc.cluster.local:8000"
   SENTINEL_PROMETHEUS_URL: "http://monitoring-kube-prometheus-prometheus.monitoring.svc.cluster.local:9090"
   SENTINEL_TLS_CA_FILE: "/etc/sentinel-tls/ca.crt"

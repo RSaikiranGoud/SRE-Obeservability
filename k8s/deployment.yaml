@@ -29,7 +29,7 @@ spec:
         - name: sentinel-registry
       containers:
         - name: frontend
-          image: harbor.k8s.ad.aurowise.com/sentinel/sentinel-frontend:1.7.0@sha256:34ee645d6883b506866a2d19aac65b9a355597a5ac8999ab630a44d916212dcf
+          image: harbor.k8s.ad.aurowise.com/sentinel/sentinel-frontend:1.8.0@sha256:bfad056c9412bfd4a964df2c23f15ff9251dfb755129565b502ab5f28eef3ad9
           imagePullPolicy: IfNotPresent
           command: [nginx, -g, "daemon off;"]
           securityContext:
