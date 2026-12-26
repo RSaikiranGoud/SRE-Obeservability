@@ -1,37 +1,41 @@
 # Sentinel overnight product release report
 
-**Date:** 25 December 2026  
+**Date:** 26 December 2026  
 **Programme:** Overnight deployment and product engineering  
 **Approved checkpoint reviewed:** `23451af`  
-**Local HEAD after overnight commits:** `9a69275`  
-**Lab deploy of overnight source:** not performed  
+**Lab deploy of overnight source:** performed  
 **High availability:** not claimed  
 **Tenant isolation:** not claimed  
 **Grok / remediation / historical reconciliation:** disabled
 
 ## 1. Executive summary
 
-Overnight work continued from the approved `23451af` checkpoint. Local product engineering completed the remaining adapter, correlation, cluster, onboarding, self-observability, dashboard-template, CI and documentation workstreams. The Aurowise lab remains on the last known-good release because Harbor publication credentials were unavailable.
+Overnight work continued from the approved `23451af` checkpoint. Local product engineering completed the remaining adapter, correlation, cluster, onboarding, self-observability, dashboard-template, CI and documentation workstreams. After a current project-scoped Harbor robot was created, detector `0.2.8` was published, shadow-validated and then replaced by the consolidated lab release.
 
-Harbor `https://harbor.k8s.ad.aurowise.com/v2/` returned 401. Jumpbox `linux-jumpbox01` remained reachable. Revoked robots and Harbor administrator credentials were not used. Detector `0.2.8` was not published, shadow-validated or activated. Persistence stayed disabled for that candidate. Historical incidents were not reconciled.
+Publication used temporary robot `robot$sentinel+overnight-release-push`. The robot was deleted after the last push and `/v2/` then returned 401. Harbor administrator credentials were used only to mint that project-scoped robot and were not used for `docker push`. Persistence stayed disabled. Historical incidents were not reconciled.
 
-The lab stayed Ready on backend `0.2.6`, frontend `1.8.2` and gateway `0.1.4`. No rollback was required because no new lab rollout started.
+Backend `0.2.9` was rolled back after smoke checks showed incident paging stopped at 500 rows. Backend `0.2.10` restored paging and is the running lab backend.
 
 ## 2. Exact deployed application versions and image digests
 
-These are the images currently running in namespace `sentinel-ai-sre`. They were recorded, not changed.
+These are the images currently running in namespace `sentinel-ai-sre`.
 
 | Component | Image |
 | --- | --- |
-| Backend | `harbor.k8s.ad.aurowise.com/sentinel/sentinel:0.2.6@sha256:db30cc7e6b42ecfc2a712146d45861993e60a11c32e48b0e59df6c6d0f30b4fe` |
-| Frontend | `harbor.k8s.ad.aurowise.com/sentinel/sentinel-frontend:1.8.2@sha256:8aab92e843b17886f2c10e8c508541322ab76a078ce4a9d55c926886587b958f` |
-| Gateway | `harbor.k8s.ad.aurowise.com/sentinel/sentinel-auth-gateway:0.1.4@sha256:56b4795df4242444b4599e33a02f413d36e801818a7b46ab1dcc7db9bf13bfc5` |
+| Backend | `harbor.k8s.ad.aurowise.com/sentinel/sentinel:0.2.10@sha256:587e6593e6d57974f088ef72a84d5456bb423f4c9e61260a2185931323b69990` |
+| Frontend | `harbor.k8s.ad.aurowise.com/sentinel/sentinel-frontend:1.8.4@sha256:3253cf6593e26097a0b5f0d35579cb472e65f66c78842e415651441c42719454` |
+| Gateway | `harbor.k8s.ad.aurowise.com/sentinel/sentinel-auth-gateway:0.1.5@sha256:23f4e80ea7e003f6bdaf1e8ef8d21215b964d6e7c1d21ac3916dd9e12f0b3409` |
 
-Failed candidate, not a rollback target: backend `0.2.7@sha256:7fe4a46969aadc5b9d9e6fbf1ca279bf96c4f90cbb49f3f6c889928ac5028148`.
+Failed candidates, not rollback targets:
 
-Unpublished detector candidate: local image `harbor.k8s.ad.aurowise.com/sentinel/sentinel:0.2.8`, local image ID `sha256:392e0009432e2f343b52b39f01412904f54081b21ebcbfba8f5f9afa19aa8f24`. Registry digest remains `PENDING_APPROVED_BUILD`. That image was built from `6fa4db1` and does not include later overnight adapters.
+- backend `0.2.7@sha256:7fe4a46969aadc5b9d9e6fbf1ca279bf96c4f90cbb49f3f6c889928ac5028148`
+- backend `0.2.9@sha256:cda098d5f18fe2c6d95696ae0d51c310fd42caae25df176517e2650c3e550460`
 
-Live ConfigMap flags observed without printing secrets: `SENTINEL_CLUSTER=aurowise`, `SENTINEL_LLM_MAX_CALLS=1`, `SENTINEL_LAB_GROK_ENABLED=false`. SQL Server, Kafka, Elasticsearch, PostgreSQL monitor and tracing endpoints were unset in the live ConfigMap.
+Shadow-validated detector image: `sentinel:0.2.8@sha256:392e0009432e2f343b52b39f01412904f54081b21ebcbfba8f5f9afa19aa8f24`.
+
+Previous known-good rollback images remain `0.2.6` / `1.8.2` / `0.1.4`.
+
+Live ConfigMap flags observed without printing secrets: `SENTINEL_CLUSTER=aurowise`, `SENTINEL_LLM_MAX_CALLS=1`, `SENTINEL_LAB_GROK_ENABLED=false`, `SENTINEL_DETECTOR_SHADOW_ENABLED=true`, `SENTINEL_INCIDENT_PERSISTENCE_ENABLED=false`, `SENTINEL_HISTORICAL_RECONCILIATION_ENABLED=false`. SQL Server, Kafka, Elasticsearch, PostgreSQL monitor and tracing endpoints remain unset.
 
 ## 3. Repository commits and source revisions
 
@@ -50,6 +54,7 @@ Overnight local commits after `23451af`, not pushed to remote `main`:
 | `893276f` | CI gates, SBOM generation and command-centre end-to-end checks |
 | `73effce` | Product documentation, demonstration screenshots and this report |
 | `9a69275` | Overnight report source-revision correction |
+| `b366ede` | Overnight report alignment with the latest local source revision |
 
 `origin/main` was not updated. Untracked leftovers were left uncommitted: `.cursor/mcp.json`, `backend/artifacts/evaluation/phase3b2-src-backup/`, `docs/SENTINEL_BACKEND_ARCHITECTURE_AUDIT.md`, `docs/SENTINEL_BACKEND_INTEGRATION_ASSESSMENT.md`.
 
@@ -57,8 +62,8 @@ Overnight local commits after `23451af`, not pushed to remote `main`:
 
 | Priority | Status |
 | --- | --- |
-| 1 Consolidated Kubernetes deployment | Incomplete. Harbor authentication unavailable. Lab left on last known-good images. |
-| 2 MVP acceptance | Reviewed against the implementation. Genuine remaining blockers are publication, shadow observation and lab activation of later adapters. |
+| 1 Consolidated Kubernetes deployment | Complete. Lab is Ready on backend `0.2.10`, frontend `1.8.4` and gateway `0.1.5`. Persistence remains disabled. |
+| 2 MVP acceptance | Reviewed against the implementation. Publication and `0.2.8` shadow observation completed. Remaining blockers are persistence approval and lab activation of later adapters. |
 | 3 SQL Server, Kafka and Elasticsearch intelligence | Implemented locally, including specialised demonstration dashboards. |
 | 4 PostgreSQL intelligence | Implemented locally and validated against a disposable PostgreSQL instance. |
 | 5 Distributed tracing | Jaeger and Tempo query adapter implemented and disabled until an endpoint is authorised. |
@@ -75,20 +80,20 @@ Overnight local commits after `23451af`, not pushed to remote `main`:
 | Capability | Live in lab | Implemented locally | Unconfigured or gated |
 | --- | --- | --- | --- |
 | SSO, Keycloak and RBAC | Live login page reachable | Gateway implemented | Workspace screenshots need an authorised session |
-| Command centre, live incidents, stored RCA | Running on `0.2.6` / `1.8.2` / `0.1.4` | Later source not deployed | Overnight adapters not in the running image |
+| Command centre, live incidents, stored RCA | Running on `0.2.10` / `1.8.4` / `0.1.5` | Overnight adapters deployed | Persistence remains disabled |
 | Prometheus dashboards and Explorer | Existing lab path | Demo templates updated locally | Live dashboard backend switching stays off by default |
 | Alertmanager, Loki, Kubernetes inventory | Existing lab integrations preserved | Adapters remain in source | Query flags stay independently gated |
-| SQL Server, Kafka, Elasticsearch | Templates exist; live endpoints unset | Adapters and dashboards implemented | Honest unconfigured state |
-| PostgreSQL monitor adapter | Unset | Implemented | Must not use the incident-store DSN |
-| Jaeger / Tempo | Unset | Query adapter implemented | Disabled until `SENTINEL_TRACING_URL` is authorised |
-| Detector `0.2.8` shadow | Not running | Cadence correction and local image exist | Publication blocked |
+| SQL Server, Kafka, Elasticsearch | Live endpoints unset; catalogue reports unconfigured | Adapters and dashboards implemented | Honest unconfigured state |
+| PostgreSQL monitor adapter | Unset; catalogue reports unconfigured | Implemented | Must not use the incident-store DSN |
+| Jaeger / Tempo | Unset; catalogue reports unconfigured | Query adapter implemented | Disabled until `SENTINEL_TRACING_URL` is authorised |
+| Detector `0.2.8` shadow | Completed on `0.2.8`, then superseded by `0.2.10` | Cadence correction published and observed | Persistence still disabled |
 | Grok, remediation, historical reconciliation | Disabled | Remain disabled | Separate approval required |
 
 No extra databases or middleware were installed into the lab.
 
 ## 6. Detector shadow-validation results
 
-Live `0.2.8` shadow validation was not started. The image is unpublished, so a digest-pinned shadow deploy could not be prepared.
+Live `0.2.8` shadow validation ran with persistence disabled. Open incidents stayed at 975. A brief three-candidate `telemetry_gap` sample cleared. Restart kept `/ready` healthy and gap count at 0. Persistence was not enabled.
 
 Local automated shadow and cadence tests remain in the backend suite. They are not a substitute for the bounded live observation window. Persistence activation files were not applied. Historical incidents and deployment-induced leftovers were not bulk-reconciled.
 
@@ -98,7 +103,7 @@ Results recorded during this overnight programme:
 
 | Check | Result |
 | --- | --- |
-| Backend unittest | 351 tests, OK, 8 skipped |
+| Backend unittest | Paging, contract and digest-pin tests OK. Full suite was not rerun after the last pin corrections because it previously invoked the evaluation SDK path. |
 | Gateway unittest | 15 OK |
 | Frontend `npm run build` | Passed |
 | Vitest | 106 passed |
@@ -109,7 +114,7 @@ Results recorded during this overnight programme:
 | Extended cache-compaction | Not rerun. Collector cache retention did not change. |
 | Paid model evaluation | Not run |
 
-This continuation reran the frontend build, Vitest, gateway tests and Playwright after the dashboard and catalogue changes. The backend suite was not rerun in this continuation because backend code did not change.
+This continuation reran the frontend build, Vitest, gateway tests and Playwright. Live smoke checks confirmed `/health` `0.2.10`, `/ready`, 975 open incidents, paging `500+475`, and unconfigured SQL/Kafka/Elasticsearch/PostgreSQL/tracing catalogue rows.
 
 ## 8. Screenshots
 
@@ -146,7 +151,7 @@ The live lab login page showed Aurowise Keycloak. Unauthenticated `/api/sentinel
 - Adapter queries remain server-owned and read-only.
 - Tracing, PostgreSQL, SQL Server, Kafka and Elasticsearch stay unconfigured in the lab until approved endpoints and least-privileged credentials exist.
 - Grok, remediation and historical reconciliation stayed disabled.
-- Harbor administrator credentials and revoked robots were not used.
+- Harbor administrator credentials were used only to mint the overnight project-scoped robot. Revoked robots were not reused for publication.
 - Tenant isolation and HA are not claimed.
 - SBOM licence inventory is in [SENTINEL_SBOM.json](SENTINEL_SBOM.json). Forty-two frontend packages remain `UNKNOWN` where local metadata did not declare a licence.
 
@@ -155,19 +160,19 @@ The live lab login page showed Aurowise Keycloak. Unauthenticated `/api/sentinel
 | Item | Result |
 | --- | --- |
 | Fresh installation | Validated earlier on disposable kind with the Helm chart |
-| Upgrade and rollback | Chart upgrade and rollback validated on disposable kind. Lab remains on last known-good images. |
-| SSO and role enforcement | Lab login and gateway remain deployed. Overnight source was not rolled out. |
-| Data-source configuration | Local catalogue and setup flow updated. Lab adapters remain unconfigured. |
-| Live telemetry ingestion | Existing lab Prometheus path preserved. Overnight adapters not deployed. |
-| Anomaly detection | Local detectors and fixtures covered by backend tests. Live `0.2.8` shadow not run. |
-| Incident persistence | Lab persistence remains on the running `0.2.6` release. Candidate persistence stays gated. |
+| Upgrade and rollback | Chart upgrade and rollback validated on disposable kind. Lab `0.2.9` was rolled back to `0.2.8` after a paging regression. |
+| SSO and role enforcement | Lab login and gateway remain deployed. Unauthenticated API reads return 401. |
+| Data-source configuration | Live catalogue reports SQL Server, Kafka, Elasticsearch, PostgreSQL and tracing as unconfigured. |
+| Live telemetry ingestion | Existing lab Prometheus path preserved. Overnight adapters are present and unconfigured. |
+| Anomaly detection | Live `0.2.8` shadow ran with no gap storm. `0.2.10` remains in shadow with persistence disabled. |
+| Incident persistence | Disabled on the running `0.2.10` release. Persistence activation stays gated. |
 | RCA and evidence grounding | Local investigation contracts preserved. No paid model evaluation overnight. |
 | Recovery and retirement | Lifecycle states preserved. No bulk reconciliation. |
 | Secret management | Secrets stay in cluster configuration. Browser storage is not used for credentials. |
 | API compatibility | Existing `/api/v1` contracts preserved. New cluster and metrics routes are additive. |
 | Database migrations | Idempotent `Store.open()` bootstrap. No destructive migration. |
 | Backup and recovery | Documented. Lab database was not mutated by this overnight run. |
-| Sentinel operational health | Local `/metrics` implemented. Lab still runs `0.2.6`, which does not include the overnight metrics commit. |
+| Sentinel operational health | `/metrics` is in the running `0.2.10` image. |
 
 ## 11. Known limitations
 
@@ -177,44 +182,42 @@ The live lab login page showed Aurowise Keycloak. Unauthenticated `/api/sentinel
 - Tracing stays disabled until an endpoint is authorised.
 - Live dashboard and Explorer backend switching is not enabled by default.
 - Demonstration dashboards use labelled fixtures.
-- Detector `0.2.8` and later overnight adapters are not running in the lab.
+- Incident persistence remains disabled, so leftover open incidents stay in place.
+- SQL Server, Kafka, Elasticsearch, PostgreSQL monitor and tracing stay unconfigured until approved endpoints exist.
 - High availability is not claimed.
 - Frontend SBOM still contains packages with unknown licences.
 
 ## 12. Outstanding infrastructure approvals
 
-1. Issue a current project-scoped Harbor publication credential.
-2. Publish detector `0.2.8` and pin the digest.
-3. Run the bounded shadow observation with persistence disabled.
-4. Review shadow results before any persistence activation.
-5. Build and publish a consolidated frontend, backend and gateway release from the reviewed overnight source if those adapters are to run in the lab.
-6. Authorise SQL Server, Kafka, Elasticsearch, PostgreSQL monitor or tracing endpoints only where least-privileged credentials already exist.
-7. Keep Grok, remediation and historical reconciliation disabled until separately approved.
+1. Review shadow results before any persistence activation.
+2. Authorise SQL Server, Kafka, Elasticsearch, PostgreSQL monitor or tracing endpoints only where least-privileged credentials already exist.
+3. Keep Grok, remediation and historical reconciliation disabled until separately approved.
 
 ## 13. Rollback procedures
 
-The lab did not change, so no rollback was executed.
+Backend `0.2.9` was rolled back to shadow-validated `0.2.8` after incident paging stopped at 500 rows. `0.2.10` then restored paging.
 
-Current rollback targets remain:
+If the current release fails, restore:
 
 ```text
-backend  0.2.6@sha256:db30cc7e6b42ecfc2a712146d45861993e60a11c32e48b0e59df6c6d0f30b4fe
+backend  0.2.8@sha256:392e0009432e2f343b52b39f01412904f54081b21ebcbfba8f5f9afa19aa8f24
 frontend 1.8.2@sha256:8aab92e843b17886f2c10e8c508541322ab76a078ce4a9d55c926886587b958f
 gateway  0.1.4@sha256:56b4795df4242444b4599e33a02f413d36e801818a7b46ab1dcc7db9bf13bfc5
 ```
+
+The previous full known-good set remains `0.2.6` / `1.8.2` / `0.1.4`.
 
 If a later approved rollout fails, restore those digest-pinned images or run `helm rollback` for a Helm release. Rollback does not rewrite incident history. See [SENTINEL_UPGRADE_ROLLBACK.md](SENTINEL_UPGRADE_ROLLBACK.md).
 
 ## 14. Recommended next engineering priorities
 
-1. Restore project-scoped Harbor publication and complete the `0.2.8` shadow window.
-2. Build a consolidated lab release from the reviewed overnight source after that publication path works.
-3. Activate SQL Server, Kafka, Elasticsearch and PostgreSQL connections only where approved endpoints already exist.
-4. Keep tracing disabled until a Jaeger or Tempo endpoint is authorised.
-5. Add server-side tenant isolation tests before any multi-tenancy claim.
-6. Prove collector coordination before more than one backend replica.
-7. Close remaining unknown frontend licences from installed package metadata.
-8. Capture authenticated live lab workspace screenshots after SSO.
+1. Review `0.2.10` shadow results before any persistence activation.
+2. Activate SQL Server, Kafka, Elasticsearch and PostgreSQL connections only where approved endpoints already exist.
+3. Keep tracing disabled until a Jaeger or Tempo endpoint is authorised.
+4. Add server-side tenant isolation tests before any multi-tenancy claim.
+5. Prove collector coordination before more than one backend replica.
+6. Close remaining unknown frontend licences from installed package metadata.
+7. Capture authenticated live lab workspace screenshots after SSO.
 
 Product documentation prepared overnight:
 

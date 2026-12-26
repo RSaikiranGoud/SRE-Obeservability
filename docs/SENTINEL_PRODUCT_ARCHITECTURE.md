@@ -1,7 +1,7 @@
 # Sentinel product architecture
 
 **Chart:** `charts/sentinel` 0.3.0  
-**Backend:** 0.2.8  
+**Backend:** 0.2.10  
 **High availability:** not claimed  
 **Tenant isolation:** not claimed
 

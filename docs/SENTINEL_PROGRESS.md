@@ -1,7 +1,7 @@
 # Aurowise Sentinel — programme progress
 
-**Date:** 25 December 2026  
-**Status:** Lab console is live on backend `0.2.6`, frontend `1.8.2` and gateway `0.1.4`. The mixed-resolution telemetry-gap correction is prepared as backend `0.2.8` and is not deployed. Product packaging, portable defaults, data-source contracts and fixture intelligence are prepared locally. The second fault-lab evaluation was not started. Grok remains disabled.  
+**Date:** 26 December 2026  
+**Status:** Lab console is live on backend `0.2.10`, frontend `1.8.4` and gateway `0.1.5`. Detector `0.2.8` was shadow-validated. Incident persistence remains disabled. Grok remains disabled.  
 **Lab console:** `https://sentinel.k8s.ad.aurowise.com`
 
 This document is a single history of work completed on Sentinel from the original console and backend through the current evaluation phase. Detailed evidence stays in the phase documents linked below.
