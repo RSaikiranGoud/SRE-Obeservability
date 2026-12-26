@@ -43,7 +43,7 @@ class AuthGatewayPreparationTests(unittest.TestCase):
         self.assertIn('SENTINEL_LIVE_PROXY_ENABLED: "true"', text)
         self.assertIn('SENTINEL_TELEMETRY_PROXY_ENABLED: "false"', text)
         self.assertIn("sentinel-auth-gateway-secrets", text)
-        self.assertIn("sha256:23f4e80ea7e003f6bdaf1e8ef8d21215b964d6e7c1d21ac3916dd9e12f0b3409", text)
+        self.assertIn("sha256:76ee41779adc3be84e41078945b93472e1c7b1bac13c09e38f614c61ae55583b", text)
         self.assertNotIn("SENTINEL_OIDC_CLIENT_SECRET", text)
         self.assertNotIn("SENTINEL_SESSION_SECRET", text)
         self.assertNotIn("SENTINEL_API_TOKEN", text)

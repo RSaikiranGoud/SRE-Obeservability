@@ -1,41 +1,89 @@
 # Sentinel demonstration readiness report
 
 **Date:** 26 December 2026  
-**Verdict:** READY  
+**Verdict:** DEPLOYED. Live Copilot verified. Authenticated UI rehearsal outstanding.  
 **Lab console:** `https://sentinel.k8s.ad.aurowise.com`  
 **High availability:** not claimed  
 **Tenant isolation:** not claimed  
-**Grok / remediation:** disabled  
+**Grok:** selectable, unavailable, lab flag `false`  
+**Remediation:** disabled  
+**Jira:** Not configured  
 **Historical reconciliation flag:** remains `false` after the approved apply
 
-The deployed Kubernetes release is stable enough for tomorrow's demonstration. Live pages show genuine telemetry and incidents. Unconfigured platforms stay labelled and do not load demonstration values.
+The genuine Copilot and Jira release is deployed. Live Copilot answers come from LiteLLM Gemini 3.5 Flash-Lite and real infrastructure evidence. Simulated Copilot answers are not used in live mode. Jira Cloud is deployed for `https://lednexora.atlassian.net` and stays Not configured until an authorised credential and target project are provided. Ticket creation is not simulated.
+
+Authenticated browser rehearsal of Command Centre, dashboards, investigation, Copilot and Jira preview could not be completed in this session: the previous SSO session had expired and Keycloak required a username and password. Unauthenticated Copilot and Jira APIs return 401.
 
 ## Exact deployed versions
 
 | Component | Image |
 | --- | --- |
-| Backend | `harbor.k8s.ad.aurowise.com/sentinel/sentinel:0.2.13@sha256:f87dd1707fc1aa0c984e9aa7f3897b08048455505f18de897fef64a86b8567a6` |
-| Frontend | `harbor.k8s.ad.aurowise.com/sentinel/sentinel-frontend:1.8.9@sha256:016bdeb2d9557165b634a642a3c09a827e425652d8df3d2ad4c91a44cd36a0a6` |
-| Gateway | `harbor.k8s.ad.aurowise.com/sentinel/sentinel-auth-gateway:0.1.5@sha256:23f4e80ea7e003f6bdaf1e8ef8d21215b964d6e7c1d21ac3916dd9e12f0b3409` |
+| Backend | `harbor.k8s.ad.aurowise.com/sentinel/sentinel:0.2.14@sha256:1e1b42cde7ccce5fe42c41332798cc589995327a7e011b466d47961a66e2142a` |
+| Frontend | `harbor.k8s.ad.aurowise.com/sentinel/sentinel-frontend:1.8.10@sha256:4c19027b2c8c8abee9bc2a0f5a777ff49f1769eed7815eb5eff2d2846d0013d5` |
+| Gateway | `harbor.k8s.ad.aurowise.com/sentinel/sentinel-auth-gateway:0.1.6@sha256:76ee41779adc3be84e41078945b93472e1c7b1bac13c09e38f614c61ae55583b` |
 
-ReplicaSets: backend `sentinel-7b5bc67964`, frontend `sentinel-frontend-75dfd55bd5`, gateway `sentinel-auth-gateway-cf8d5c8bb`.
+Source checkpoint: `8e8e8c9`. ReplicaSets: backend `sentinel-ccfcc9645`, frontend `sentinel-frontend-69c76b9f94`, gateway `sentinel-auth-gateway-844bc64f77`.
 
 Rollback:
 
 | Component | Image |
 | --- | --- |
-| Backend | `0.2.12@sha256:c32e9c11ee23c14265856a9664a57f560f2045f9235b5ef645db6f36ee5956b5` |
-| Frontend | `1.8.8@sha256:dd3980aafa22a2fc724bb5d47720a59bb10d518b97d711de90b51b0b7639d97a` |
+| Backend | `0.2.13@sha256:f87dd1707fc1aa0c984e9aa7f3897b08048455505f18de897fef64a86b8567a6` |
+| Frontend | `1.8.9@sha256:016bdeb2d9557165b634a642a3c09a827e425652d8df3d2ad4c91a44cd36a0a6` |
 | Gateway | `0.1.5@sha256:23f4e80ea7e003f6bdaf1e8ef8d21215b964d6e7c1d21ac3916dd9e12f0b3409` |
 
-Backend health: `0.2.13` alive, read-only, ready. Restart count 0. RSS about 348–379 MiB, `VmHWM` about 385 MiB, `kubectl top` 348Mi. CNPG `postgresql-cluster` is 3/3 healthy.
+Rollback YAML is retained at `C:\Users\rkiran\AppData\Local\Temp\3\sentinel-rollback-189\`.
+
+Backend health: `0.2.14` alive, read-only, ready. Restart count 0. After Copilot load, RSS about 343 MiB, `VmHWM` about 383 MiB, `kubectl top` 312Mi. CNPG `postgresql-cluster` is 3/3 healthy. Kafka bootstrap remains `kafka-kafka-bootstrap.kafka.svc:9092`. Gateway `SENTINEL_LIVE_INVESTIGATE_ENABLED=true`. Analysis POST remains disabled.
+
+## Configured models
+
+| Model | Live state |
+| --- | --- |
+| Deterministic playbooks | available |
+| Gemini 3.5 Flash-Lite (`gemini/gemini-3.5-flash-lite`) | available, default, LiteLLM probe healthy |
+| Grok 4.7 | selectable, unavailable. `SENTINEL_LAB_GROK_ENABLED=false`. Selecting it returns MODEL UNAVAILABLE and does not substitute another model |
+
+LiteLLM currently serves only Gemini 3.5 Flash-Lite.
+
+## Copilot and Jira live verification
+
+In-cluster checks against backend `0.2.14` used the pod identity and did not print secrets.
+
+- Catalogue listed Deterministic, Gemini 3.5 Flash-Lite and Grok 4.7.
+- Six demonstration questions returned **LIVE AI**, provider `litellm`, model `gemini/gemini-3.5-flash-lite`.
+- Answers cited live evidence: 6 ready nodes, 158 running pods, Kafka incidents `7040778f-b02b-496d-8599-30fd75722c47` and `a2390282-dc5c-4266-bf55-8328607dd67b`.
+- Follow-up **What evidence supports that conclusion?** returned LIVE AI with incident citations.
+- Conversation `343d3ec4-bde8-4ed9-94fd-959608f19cda` persisted 16 messages, environment `default`, cluster `aurowise`, incident context set.
+- Token usage was recorded on Gemini answers. `executed_actions` stayed empty.
+- Grok 4.7 returned MODEL UNAVAILABLE with observed evidence and `lab_grok_disabled`.
+- Jira status: `not_configured`, site `https://lednexora.atlassian.net`, project unset, no token field.
+- Connection test returned `jira_unconfigured`. Project discovery returned an empty list.
+- Incident preview required confirmation, included the incident UUID, and did not create a ticket.
+- Create without configuration returned 503 `jira_unconfigured`.
+- Live telemetry query `node-cpu` returned 7 node series. Instant `ready-nodes` returned 6.
+- Kafka snapshot: 3/3 brokers, 51 partitions, 0 consumers.
+
+## Grok runtime
+
+Local isolated evaluation authenticated the official Grok Build SDK key and listed `grok-4.7`. Kubernetes activation remains blocked.
+
+Outstanding confirmations:
+
+1. Operator-triggered server-side usage. Official documentation treats a personal key as the member's own SDK credential. Service-account keys are the documented choice for shared automation.
+2. Subscription billing and a spend cap. SDK runs bill to the plan attached to the key. Local billed-cost lookup remains account-gated.
+3. Data handling. Privacy Mode and zero-data-retention guarantees do not cover requests sent with a user's own API keys.
+
+Runtime still unprepared in the cluster: production image has no `cursor-sdk`, backend `/tmp` is not writable, no `sentinel-grok-lab` Secret is mounted, and `sentinel-isolation` has no SDK egress. Prepared Stage G files remain unapplied. Scheduled or unattended Grok investigations stay disabled. The SDK key is not in Git, the frontend or the gateway.
+
+LiteLLM Copilot was deployed without waiting for Grok activation.
 
 ## Dashboard completion status
 
 | Dashboard | Live status |
 | --- | --- |
-| Kubernetes Operations `dash-1` | Complete. Live ready nodes, running pods, unavailable workloads, restarts, CPU, memory, disk and network. Node series use instance names. Restarts use restart units. Refresh, time range and drill-down are present |
-| Command Centre | Complete. Current Kafka faults stay separate from the historical review queue. Refresh controls, estate telemetry, alerts, anomalies and stored RCA are present |
+| Kubernetes Operations `dash-1` | Complete. Live ready nodes, running pods, unavailable workloads, restarts, CPU, memory, disk and network |
+| Command Centre | Complete. Current Kafka faults stay separate from the historical review queue |
 | Kafka `dash-9` | Complete live snapshot from the activated adapter |
 | Sentinel platform health `dash-24` | Complete live Prometheus panels |
 | SQL Server `dash-5` | Honest unconfigured state. Demonstration values are not loaded |
@@ -58,93 +106,59 @@ Local demonstration dashboards remain available only in the labelled local conso
 | SQL Server | unconfigured. No lab instance |
 | Thanos | unconfigured |
 | Tracing | unconfigured |
-
-Kafka NetworkPolicy egress is limited to the Strimzi cluster on port 9092. PLAINTEXT bootstrap is in use. No dedicated KafkaUser was available.
+| LiteLLM Copilot | configured. Gemini 3.5 Flash-Lite |
+| Grok 4.7 | unavailable |
+| Jira Cloud | Not configured. Site URL set. Credential and project outstanding |
 
 ## Authenticated rehearsal
 
-An authorised SSO session was used against the deployed `1.8.9` / `0.2.13` release.
+The deployed login page was captured after the `1.8.10` rollout. An authorised SSO session was not available: `/overview` redirected to `/login?error=unauthenticated`, and **Sign in with SSO** opened the Keycloak username and password form. Credential files for Playwright live specs are absent. No password was entered.
 
-- Command Centre showed 2 current Kafka faults, historical review separately, RCA confidence 0.86, 0 firing alerts, estate `6 ready · CPU 27% · memory 43% · 6 nodes`
-- Manual refresh updated last refresh from `13:17:37 UTC` to `13:17:55 UTC`
-- Automatic 30s refresh later updated last refresh to `13:18:25 UTC`
-- Kubernetes dashboard showed 6 nodes, 158 pods, 0 unavailable workloads, 0 restarts, live CPU/memory/disk/network charts
-- Kafka dashboard showed the live snapshot and current findings
-- Copilot listed open backend UUIDs and did not show simulated answers
-- Incidents listed 58 open records during a brief post-rollout telemetry-gap window; later store count settled at 55 open
-- Kafka investigation `7040778f-b02b-496d-8599-30fd75722c47` showed confirmed RCA and `executed_actions` 0
-- Historical investigation `a36c1b59-1cba-4d1d-8632-cd2d784c2778` showed retired confirmed intentional exit, confidence 99%
-- Explorer ran `node-cpu` and returned per-node series
-- Alerts showed the honest empty Alertmanager state
-- Administration showed supported adapters separately from registered states; Kafka `connected`
-- Browser console error hook remained empty
-- Frontend rollout briefly opened telemetry-gap findings for replaced pods. Those current anomalies cleared. Detector gaps later returned to 0
+The previous authenticated rehearsal remains recorded against `1.8.9` / `0.2.13`. It is not evidence for the `1.8.10` Copilot and Jira screens.
 
-Playwright live specs stayed skipped because the SSO credential files are absent. The browser rehearsal used an existing Keycloak session. Opening `/login` later ended that session.
+Playwright live specs stayed skipped. Local Playwright logged `LiveApiError` 503 because the demo web server has no live backend. Those tests still passed.
 
-## Before-and-after screenshots
+## Screenshots
 
-Before (`1.8.7` / `0.2.12`) and after (`1.8.9` / `0.2.13`) images are in [screenshots/demo-readiness](screenshots/demo-readiness/).
+| Page | File |
+| --- | --- |
+| Login `1.8.10` | `release-1810-login-dark-1440.png` |
 
-| Page | Before | After |
-| --- | --- | --- |
-| Login | `live-login-dark-1440.png` | `after-login-dark-1440.png` |
-| Command Centre | `live-command-centre-dark-1440.png` | `after-command-centre-dark-1440.png` |
-| Kubernetes | `live-dashboard-kubernetes-dark-1440.png` | `after-dashboard-kubernetes-dark-1440.png` |
-| Kubernetes lower | `live-dashboard-kubernetes-lower-dark-1440.png` | `after-dashboard-kubernetes-lower-dark-1440.png` |
-| Kafka | `live-dashboard-kafka-dark-1440.png` | `after-dashboard-kafka-dark-1440.png` |
-| Platform health | `live-dashboard-platform-dark-1440.png` | `after-dashboard-platform-dark-1440.png` |
-| PostgreSQL | `live-dashboard-postgresql-dark-1440.png` | `after-dashboard-postgresql-dark-1440.png` |
-| SQL Server | `live-dashboard-sqlserver-dark-1440.png` | `after-dashboard-sqlserver-dark-1440.png` |
-| Elasticsearch | `live-dashboard-elasticsearch-dark-1440.png` | `after-dashboard-elasticsearch-dark-1440.png` |
-| Catalogue | `live-dashboard-catalogue-dark-1440.png` | `after-dashboard-catalogue-dark-1440.png` |
-| Copilot | `live-copilot-dark-1440.png` | `after-copilot-dark-1440.png` |
-| Incidents | `live-incidents-dark-1440.png` | `after-incidents-dark-1440.png` |
-| Kafka investigation | `live-investigation-kafka-dark-1440.png` | `after-investigation-kafka-dark-1440.png` |
-| Historical investigation | `live-investigation-historical-dark-1440.png` | `after-investigation-historical-dark-1440.png` |
-| Explorer | `live-explorer-dark-1440.png` | `after-explorer-dark-1440.png` |
-| Alerts | `live-alerts-dark-1440.png` | `after-alerts-dark-1440.png` |
-| Data sources | `live-datasources-dark-1440.png` | `after-datasources-dark-1440.png` |
+Authenticated Command Centre, Kubernetes, Kafka, investigation, Copilot, model selection, follow-up and Jira preview screenshots for this release remain outstanding until an authorised SSO session is available.
+
+Earlier `1.8.9` / `0.2.13` images remain in [screenshots/demo-readiness](screenshots/demo-readiness/).
 
 ## Regression test results
 
-Frontend `1.8.9` plus the later local administration copy correction:
-
+- Backend unittest: 361 OK, 8 skipped
 - `npm run build` passed
 - Vitest 36 files / 117 tests passed
-- Playwright 20 passed, 8 skipped
 - Gateway unittest 15 OK
+- Playwright 20 passed, 8 skipped
 
-Earlier backend `0.2.13` publication used the backend regression suite: 353 OK, 8 skipped.
-
-Local Playwright logged `LiveApiError` 503 because the demo web server has no live backend. Those tests still passed.
-
-## Historical reconciliation results
-
-Approved apply of the 975-incident preview is recorded in [SENTINEL_975_RECONCILIATION_REPORT.md](SENTINEL_975_RECONCILIATION_REPORT.md). No incident was deleted. Current store:
+## Store and current findings
 
 | Status | Count |
 | --- | --- |
-| Open | 55 |
-| Resolved | 2319 |
+| Open | 57 |
+| Resolved | 2338 |
 | Retired | 506 |
 
-Open categories: 48 `telemetry_gap`, 4 `collection_failure`, 1 `memory_growth`, 1 `kafka_missing_consumers`, 1 `kafka_consumer_availability`. Current detector anomalies: 2 Kafka criticals.
+Open categories: 50 `telemetry_gap`, 4 `collection_failure`, 1 `memory_growth`, 1 `kafka_missing_consumers`, 1 `kafka_consumer_availability`. Current anomalies: 2 Kafka criticals and 1 telemetry-gap warning for replaced frontend pod `sentinel-frontend-75dfd55bd5-hvs2k`.
 
-## Memory investigation
-
-The OOM incident is recorded in [SENTINEL_BACKEND_OOM_REPORT.md](SENTINEL_BACKEND_OOM_REPORT.md). The 3Gi limit covers legitimate scan demand after the history leak. After the `0.2.13` restart, RSS stayed near 350 MiB with `VmHWM` about 385 MiB. The raised limit is not masking unbounded growth.
+Kafka currently has no consumer groups. That is a genuine live finding and a useful demonstration fault.
 
 ## Remaining blockers
 
-1. PostgreSQL monitor remains unconfigured until a dedicated read-only DSN is provided.
-2. OpenSearch remains unconfigured until a dedicated read-only credential is provided.
-3. SQL Server and tracing are absent from the lab.
-4. 53 open incidents remain in the historical review queue.
-5. Kafka currently has no consumer groups. That is a genuine live finding and a useful demonstration fault.
-6. Deployed frontend `1.8.9` still describes some supported adapters as having query flags disabled. Local source corrects that copy and is not yet in a published image.
-7. Playwright live e2e remains skipped without SSO credential files.
-8. High availability and tenant isolation are not claimed.
+1. Authenticated SSO rehearsal and `1.8.10` product screenshots.
+2. Grok Kubernetes activation, pending usage, billing and data-handling confirmation plus runtime preparation.
+3. Jira credential and target project.
+4. PostgreSQL monitor remains unconfigured until a dedicated read-only DSN is provided.
+5. OpenSearch remains unconfigured until a dedicated read-only credential is provided.
+6. SQL Server and tracing are absent from the lab.
+7. Open telemetry-gap incidents remain in the historical review queue.
+8. Playwright live e2e remains skipped without SSO credential files.
+9. High availability and tenant isolation are not claimed.
 
 ## Demonstration script
 
@@ -152,29 +166,33 @@ Follow the 15-minute live path in [SENTINEL_PRODUCT_DEMONSTRATION.md](SENTINEL_P
 
 1. Sign in with SSO and open Command Centre.
 2. Show the current Kafka fault, impact, next action and stored RCA.
-3. Show that historical review stays separate from current verified faults.
-4. Open Kubernetes Operations and walk live capacity, health, CPU, memory, disk, network and restarts.
-5. Open the Kafka dashboard and the current Kafka incident.
-6. Open the historical retired crashloop investigation.
-7. Open platform health, then the unconfigured SQL Server, PostgreSQL and OpenSearch dashboards.
-8. Run an Explorer catalogue query, show empty alerts, and show Kafka `connected` on Administration.
+3. Open Kubernetes Operations and the Kafka dashboard.
+4. Open the current Kafka incident and the Jira Not configured preview.
+5. Open Copilot, keep Gemini selected, ask the six demonstration questions and one follow-up.
+6. Select Grok 4.7 and show MODEL UNAVAILABLE.
+7. Open Administration integrations and confirm Jira Not configured.
+8. Show unconfigured platform dashboards, Explorer, empty alerts and Kafka `connected`.
 
 If the live estate later has no current verified faults, keep live pages honest and use the labelled local demonstration scenario.
 
 ## Evening acceptance checklist
 
-- [ ] Backend `0.2.13` is Ready, restart count 0, RSS well below 3Gi
-- [ ] Frontend `1.8.9` replicas are Ready
-- [ ] Gateway `0.1.5` replicas are Ready
+- [x] Backend `0.2.14` is Ready, restart count 0, RSS well below 3Gi
+- [x] Frontend `1.8.10` replicas are Ready
+- [x] Gateway `0.1.6` replicas are Ready
 - [ ] SSO reaches `/overview`
 - [ ] Command Centre shows current faults separately from historical review
 - [ ] Manual refresh and 30s auto refresh update last refresh
 - [ ] Kubernetes dashboard shows live node and workload values
 - [ ] Kafka dashboard shows 3 brokers and the current consumer findings
+- [x] Live Copilot returns Gemini answers with evidence citations
+- [x] Follow-up questions persist in the conversation
+- [x] Grok 4.7 is selectable and unavailable without substitution
+- [x] Jira remains Not configured and does not simulate ticket creation
+- [ ] Authenticated Jira ticket preview is shown in the console
 - [ ] SQL Server, PostgreSQL and OpenSearch dashboards stay unconfigured
 - [ ] Current Kafka RCA and historical crashloop RCA both open
-- [ ] Administration shows Kafka `connected`
 - [ ] Browser console has no unexpected errors
-- [ ] CNPG cluster remains healthy
-- [ ] Rollback images `0.2.12` and `1.8.8` remain available
-- [ ] Grok and remediation remain disabled
+- [x] CNPG cluster remains healthy
+- [x] Rollback images `0.2.13` and `1.8.9` remain available
+- [x] Unattended Grok and remediation remain disabled

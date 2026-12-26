@@ -1,6 +1,8 @@
 # Sentinel product demonstration
 
-The deployed lab console is `https://sentinel.k8s.ad.aurowise.com`. Live pages show backend incidents, Prometheus catalogue values and adapter snapshots. Demonstration fixtures stay on the local console and are not mixed into live mode.
+The deployed lab console is `https://sentinel.k8s.ad.aurowise.com`. Live pages show backend incidents, Prometheus catalogue values, adapter snapshots and genuine Copilot answers. Demonstration fixtures stay on the local console and are not mixed into live mode.
+
+Deployed release: frontend `1.8.10`, backend `0.2.14`, gateway `0.1.6`. Default Copilot model: Gemini 3.5 Flash-Lite through LiteLLM. Grok 4.7 remains selectable and unavailable. Jira Cloud for `https://lednexora.atlassian.net` is **Not configured**.
 
 ## Repeatable 15-minute live path
 
@@ -9,20 +11,33 @@ Use an authorised SSO session. If `/login` is shown, continue with **Sign in wit
 | Time | Surface | What to show |
 | --- | --- | --- |
 | 0:00–1:00 | `/login` then `/overview` | SSO, live incident mode, no `INC-2041`, no simulated fallback |
-| 1:00–3:30 | Command Centre | What is broken: Kafka has topics and no consumer groups. Current faults stay separate from the historical review queue. Refresh now and 30s auto refresh. Stored RCA confidence 0.86 |
-| 3:30–6:30 | `/dashboards/dash-1` | Live Kubernetes Operations: 6 ready nodes, running pods, unavailable workloads, restarts, CPU, memory, disk and network. Series use node instance names. Synopsis is evidence-backed |
-| 6:30–8:30 | `/dashboards/dash-9` then `/incidents/7040778f-b02b-496d-8599-30fd75722c47` | Kafka live snapshot: 3 brokers, 51 partitions, 0 consumers. Confirmed RCA, `executed_actions` empty |
-| 8:30–10:30 | `/incidents/a36c1b59-1cba-4d1d-8632-cd2d784c2778` | Historical retired crashloop. Deterministic confirmed root cause: startup command exits 1. Confidence 99% |
-| 10:30–12:00 | `/dashboards/dash-24` | Sentinel platform health from live Prometheus |
-| 12:00–13:30 | `/dashboards/dash-5`, `dash-6`, `dash-8` | SQL Server, PostgreSQL and Elasticsearch/OpenSearch stay unconfigured. Demonstration values are not loaded |
-| 13:30–15:00 | `/explore`, `/alerts`, `/administration/data-sources` | Catalogue query with node series, honest empty alerts, Kafka `connected`, other platform adapters `unconfigured` |
+| 1:00–3:00 | Command Centre | What is broken: Kafka has topics and no consumer groups. Current faults stay separate from the historical review queue. Refresh now and 30s auto refresh. Stored RCA confidence 0.86 |
+| 3:00–5:30 | `/dashboards/dash-1` | Live Kubernetes Operations: 6 ready nodes, running pods, unavailable workloads, restarts, CPU, memory, disk and network. Series use node instance names. Synopsis is evidence-backed |
+| 5:30–7:00 | `/dashboards/dash-9` then `/incidents/7040778f-b02b-496d-8599-30fd75722c47` | Kafka live snapshot: 3 brokers, 51 partitions, 0 consumers. Confirmed RCA, `executed_actions` empty. Jira panel shows **NOT CONFIGURED** and a ticket preview that requires confirmation |
+| 7:00–8:30 | `/incidents/a36c1b59-1cba-4d1d-8632-cd2d784c2778` | Historical retired crashloop. Deterministic confirmed root cause: startup command exits 1. Confidence 99% |
+| 8:30–12:00 | `/copilot` | Live conversational Copilot. Default model Gemini 3.5 Flash-Lite. Ask the six demonstration questions, then a follow-up. Show LIVE AI, cited evidence, conversation persistence, incident context and environment `aurowise`. Select Grok 4.7 and show MODEL UNAVAILABLE without substituting another model |
+| 12:00–13:00 | `/administration/integrations` | Jira Cloud site `https://lednexora.atlassian.net`, status **NOT CONFIGURED**. Do not create a ticket |
+| 13:00–14:00 | `/dashboards/dash-24` then `/dashboards/dash-5`, `dash-6`, `dash-8` | Platform health from live Prometheus. SQL Server, PostgreSQL and Elasticsearch/OpenSearch stay unconfigured |
+| 14:00–15:00 | `/explore`, `/alerts`, `/administration/data-sources` | Catalogue query with node series, honest empty alerts, Kafka `connected`, other platform adapters `unconfigured` |
 
-Grok and autonomous remediation stay disabled. Correlation is not proof of causation.
+### Copilot demonstration questions
+
+1. Summarise the current Kubernetes estate health.
+2. Which pods have restarted recently?
+3. Show active incidents and anomalies.
+4. Explain an existing incident using stored evidence.
+5. What should I investigate next?
+6. Prepare a Jira ticket from an evidence-backed incident.
+
+Then ask: **What evidence supports that conclusion?**
+
+Grok 4.7 stays a selectable lab model and remains unavailable until operator-triggered server-side usage, subscription billing and data-handling are confirmed. Autonomous remediation stays disabled. Correlation is not proof of causation. Do not present a simulated ticket as created.
 
 ## Strongest live evidence
 
 - Current fault: `7040778f-b02b-496d-8599-30fd75722c47` — Topics are present and no consumer groups are available. Confirmed, confidence 0.86.
 - Historical RCA: `a36c1b59-1cba-4d1d-8632-cd2d784c2778` — retired `pod_restarts` on `cert-manager/crashloop-demo`. Confirmed intentional exit, confidence 0.99.
+- Live Copilot: Gemini 3.5 Flash-Lite answers grounded in estate, inventory, incident and Kafka evidence, with `executed_actions` empty.
 
 ## Labelled demonstration scenario
 
@@ -51,4 +66,4 @@ This demonstration uses the local console at `http://127.0.0.1:5173`. Every valu
 
 ## Screenshots
 
-Before-and-after demonstration screenshots are in [screenshots/demo-readiness](screenshots/demo-readiness/). Earlier overnight and MVP acceptance screenshots remain in [screenshots/overnight](screenshots/overnight/) and [screenshots/mvp-acceptance](screenshots/mvp-acceptance/).
+The deployed `1.8.10` login page is [screenshots/demo-readiness/release-1810-login-dark-1440.png](screenshots/demo-readiness/release-1810-login-dark-1440.png). Authenticated `1.8.10` product screenshots require a current SSO session. Earlier before-and-after demonstration screenshots remain in [screenshots/demo-readiness](screenshots/demo-readiness/). Overnight and MVP acceptance screenshots remain in [screenshots/overnight](screenshots/overnight/) and [screenshots/mvp-acceptance](screenshots/mvp-acceptance/).
