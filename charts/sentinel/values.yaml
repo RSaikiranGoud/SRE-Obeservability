@@ -7,15 +7,15 @@ image:
   pullSecrets: []
   frontend:
     repository: sentinel-frontend
-    tag: "1.8.2"
+    tag: "1.8.4"
     digest: ""
   backend:
     repository: sentinel
-    tag: "0.2.8"
+    tag: "0.2.10"
     digest: ""
   gateway:
     repository: sentinel-auth-gateway
-    tag: "0.1.4"
+    tag: "0.1.5"
     digest: ""
 
 frontend:
