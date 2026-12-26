@@ -2,7 +2,7 @@
 
 **Date:** 26 December 2026  
 **Approved checkpoint reviewed:** `9e91f2c`  
-**Current local source revision:** `cb67a7f`  
+**Current local source revision:** `ff47fdd`  
 **Lab deploy:** performed  
 **High availability:** not claimed  
 **Tenant isolation:** not claimed  
@@ -52,7 +52,7 @@ The previous `0.2.8` shadow window lasted 7.5 minutes. Acceptance used the curre
 | Resource attribution | Shadow diagnostics named namespace, pod and metric; live incident rows keep backend resource identity | Met |
 | No shadow-generated incident mutations | Shadow `persisted` false by design; open count stayed 975 during shadow | Met |
 
-After those criteria were met, persistence was enabled. The Recreate briefly opened 3 `telemetry_gap` incidents for the replaced backend pod `sentinel-d5c67946-2npmj`. Open count moved 975 → 978 → 975 and resolved count moved 1822 → 1825. That was not a storm, so persistence stayed enabled.
+After those criteria were met, persistence was enabled. Recreate of the backend and later frontend replica replacement briefly opened `telemetry_gap` incidents for the replaced pods `sentinel-d5c67946-2npmj`, `sentinel-frontend-846d7d787-fsbqh` and `sentinel-frontend-846d7d787-59mbt`. Those 9 records resolved. Open count returned to 975. No incident first detected after lifecycle epoch `1798255600` remains open. That was not a storm, so persistence stayed enabled.
 
 Latest active-scan monitor:
 
@@ -60,11 +60,12 @@ Latest active-scan monitor:
 | --- | --- |
 | Health | `0.2.10` alive, read-only |
 | Ready | ready |
-| Open / resolved / retired | 975 / 1825 / 36 |
+| Open / resolved / retired | 975 / 1831 / 36 |
 | Current anomalies | 0 |
 | Telemetry gaps | 0 |
 | Last error | unset |
 | Open delta from 975 | 0 |
+| Open incidents since lifecycle epoch | 0 |
 | Scan duration | 9.182 seconds |
 | Cache series | 2688 |
 
