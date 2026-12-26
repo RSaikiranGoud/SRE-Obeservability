@@ -1,5 +1,9 @@
+import { useEffect } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
+import { useStore } from "../../stores/useStore";
+import { refreshIntervalMs } from "../refresh/intervals";
+import { useOptionalRefresh } from "../refresh/RefreshContext";
 import { ChevronRight } from "lucide-react";
 import {
   Badge,
@@ -54,30 +58,39 @@ function liveErrorDescription(error: unknown, fallback: string) {
 }
 
 export default function LiveOverview() {
+  const refresh = useStore((state) => state.refresh);
+  const environment = useStore((state) => state.environment);
+  const refreshUi = useOptionalRefresh();
+  const liveRefresh = {
+    retry: false as const,
+    keepPreviousData: true,
+    refetchInterval: refreshIntervalMs(refresh),
+    refetchIntervalInBackground: false,
+  };
   const incidentsQuery = useQuery({
-    queryKey: ["live-incidents", "open"],
+    queryKey: ["live-incidents", "open", environment],
     queryFn: () => loadLiveIncidents("open"),
-    retry: false,
+    ...liveRefresh,
   });
   const anomaliesQuery = useQuery({
-    queryKey: ["live-anomalies"],
+    queryKey: ["live-anomalies", environment],
     queryFn: () => loadLiveAnomalies(),
-    retry: false,
+    ...liveRefresh,
   });
   const metricsQuery = useQuery({
-    queryKey: ["live-metrics-status"],
+    queryKey: ["live-metrics-status", environment],
     queryFn: () => loadLiveMetricsStatus(),
-    retry: false,
+    ...liveRefresh,
   });
   const alertsQuery = useQuery({
-    queryKey: ["live-alerts"],
+    queryKey: ["live-alerts", environment],
     queryFn: loadLiveAlerts,
-    retry: false,
+    ...liveRefresh,
   });
   const estateQuery = useQuery({
-    queryKey: ["live-estate-health"],
+    queryKey: ["live-estate-health", environment],
     queryFn: loadLiveEstateHealth,
-    retry: false,
+    ...liveRefresh,
   });
   const firingAlerts = (alertsQuery.data ?? []).filter((alert) => alert.state === "Firing");
 
@@ -94,14 +107,83 @@ export default function LiveOverview() {
     queryKey: ["live-investigation", primary?.id],
     queryFn: () => loadLiveInvestigation(primary!.id),
     enabled: Boolean(primary?.id) && incidentsQuery.isSuccess,
-    retry: false,
+    ...liveRefresh,
   });
   const investigation = investigationQuery.data
     ? mapStoredInvestigation(investigationQuery.data)
     : null;
 
-  const incidentsUnavailable = !LIVE_API_ENABLED || incidentsQuery.isError;
-  const anomaliesUnavailable = !LIVE_API_ENABLED || anomaliesQuery.isError;
+  const incidentsUnavailable =
+    !LIVE_API_ENABLED || (incidentsQuery.isError && !incidentsQuery.data);
+  const anomaliesUnavailable =
+    !LIVE_API_ENABLED || (anomaliesQuery.isError && !anomaliesQuery.data);
+  const alertsUnavailable =
+    !LIVE_API_ENABLED || (alertsQuery.isError && !alertsQuery.data);
+  const metricsUnavailable =
+    !LIVE_API_ENABLED || (metricsQuery.isError && !metricsQuery.data);
+  const estateUnavailable =
+    !LIVE_API_ENABLED || (estateQuery.isError && !estateQuery.data);
+  const partialFailure =
+    (incidentsQuery.isError && Boolean(incidentsQuery.data)) ||
+    (anomaliesQuery.isError && Boolean(anomaliesQuery.data)) ||
+    (alertsQuery.isError && Boolean(alertsQuery.data)) ||
+    (metricsQuery.isError && Boolean(metricsQuery.data)) ||
+    (estateQuery.isError && Boolean(estateQuery.data));
+
+  useEffect(() => {
+    if (!refreshUi) return;
+    const fetching =
+      incidentsQuery.isFetching ||
+      anomaliesQuery.isFetching ||
+      metricsQuery.isFetching ||
+      alertsQuery.isFetching ||
+      estateQuery.isFetching ||
+      investigationQuery.isFetching;
+    if (fetching) return;
+    const successes = [
+      incidentsQuery.dataUpdatedAt,
+      anomaliesQuery.dataUpdatedAt,
+      metricsQuery.dataUpdatedAt,
+      alertsQuery.dataUpdatedAt,
+      estateQuery.dataUpdatedAt,
+    ].filter((value) => value > 0);
+    if (
+      incidentsUnavailable &&
+      anomaliesUnavailable &&
+      alertsUnavailable &&
+      metricsUnavailable &&
+      estateUnavailable
+    ) {
+      refreshUi.markUnavailable();
+      return;
+    }
+    if (partialFailure) {
+      refreshUi.markPartialFailure();
+      if (successes.length) refreshUi.markSuccess(Math.max(...successes));
+      refreshUi.markPartialFailure();
+      return;
+    }
+    if (successes.length) refreshUi.markSuccess(Math.max(...successes));
+  }, [
+    refreshUi,
+    incidentsQuery.isFetching,
+    anomaliesQuery.isFetching,
+    metricsQuery.isFetching,
+    alertsQuery.isFetching,
+    estateQuery.isFetching,
+    investigationQuery.isFetching,
+    incidentsQuery.dataUpdatedAt,
+    anomaliesQuery.dataUpdatedAt,
+    metricsQuery.dataUpdatedAt,
+    alertsQuery.dataUpdatedAt,
+    estateQuery.dataUpdatedAt,
+    incidentsUnavailable,
+    anomaliesUnavailable,
+    alertsUnavailable,
+    metricsUnavailable,
+    estateUnavailable,
+    partialFailure,
+  ]);
 
   return (
     <div className="command-centre">
@@ -120,10 +202,13 @@ export default function LiveOverview() {
           )
         }
       />
-      {((incidentsQuery.isSuccess && incidentsQuery.isStale) ||
+      {(partialFailure ||
+        (incidentsQuery.isSuccess && incidentsQuery.isStale) ||
         (anomaliesQuery.isSuccess && anomaliesQuery.isStale)) && (
         <StaleBanner>
-          Live Command Centre data is stale. Refresh to load the latest backend state.
+          {partialFailure
+            ? "Some Command Centre sources failed to refresh. Previously retrieved data is shown and marked stale."
+            : "Live Command Centre data is stale. Refresh to load the latest backend state."}
         </StaleBanner>
       )}
       <div className="command-questions" aria-label="Command summary">
@@ -240,7 +325,7 @@ export default function LiveOverview() {
           <span>
             Last scan{" "}
             <strong>
-              {metricsQuery.isError || !LIVE_API_ENABLED
+              {metricsUnavailable
                 ? "Unavailable"
                 : metricsQuery.data?.last_scan
                   ? new Date(metricsQuery.data.last_scan * 1000)
@@ -254,7 +339,7 @@ export default function LiveOverview() {
           <span>
             Alerts{" "}
             <strong>
-              {alertsQuery.isError || !LIVE_API_ENABLED
+              {alertsUnavailable
                 ? "Unavailable"
                 : alertsQuery.isLoading
                   ? "…"
@@ -264,7 +349,7 @@ export default function LiveOverview() {
           <span>
             Estate telemetry{" "}
             <strong>
-              {!LIVE_API_ENABLED
+              {estateUnavailable
                 ? "Unavailable"
                 : formatEstateHealth(
                     estateQuery.data,
@@ -341,7 +426,7 @@ export default function LiveOverview() {
         >
           {alertsQuery.isLoading ? (
             <LoadingState label="Loading live alerts" />
-          ) : alertsQuery.isError || !LIVE_API_ENABLED ? (
+          ) : alertsUnavailable ? (
             <Empty
               title="Live alerts unavailable"
               description="Alertmanager is unavailable or disabled. Demonstration alerts were not loaded."

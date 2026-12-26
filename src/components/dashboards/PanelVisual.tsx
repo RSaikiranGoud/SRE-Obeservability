@@ -23,6 +23,7 @@ import {
 } from "../../features/dashboards/panelUnits";
 import { seriesFor, telemetryService } from "../../services/mock";
 import { liveIncidentMode } from "../../services/boundary";
+import { refreshIntervalMs } from "../../features/refresh/intervals";
 import {
   livePanelCatalogueId,
   queryLiveTelemetry,
@@ -89,14 +90,9 @@ export function usePanelData(
       ).flat();
     },
     retry: false,
-    refetchInterval:
-      refresh === "Paused"
-        ? false
-        : refresh === "1m"
-          ? 60_000
-          : refresh === "10s"
-            ? 10_000
-            : 30_000,
+    refetchInterval: refreshIntervalMs(refresh),
+    refetchIntervalInBackground: false,
+    keepPreviousData: true,
   });
   let series: MetricSeries[] = [];
   if (liveIncidentMode()) series = liveCatalogueId ? (remote.data ?? []) : [];

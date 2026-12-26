@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ArrowLeft, House, Moon, Plus, Save, Sun } from "lucide-react";
 import { Button, Empty, Select, TimeRangeSelect } from "../../components/ui";
+import { RefreshControls } from "../refresh/RefreshControls";
 import { useStore } from "../../stores/useStore";
 import type { Dashboard, DashboardVariable } from "../../types";
 import { readStudioDraft, writeStudioDraft } from "./studioDraft";
@@ -93,12 +94,7 @@ export default function DashboardSettings() {
             >
               {store.theme === "light" ? <Moon size={17} /> : <Sun size={17} />}
             </Button>
-            <Select
-              label="Auto refresh"
-              value={store.refresh}
-              onChange={(refresh) => store.set({ refresh })}
-              options={["Paused", "10s", "30s", "1m"]}
-            />
+            <RefreshControls compact />
             <TimeRangeSelect
               value={store.range}
               onChange={(range) => store.set({ range })}

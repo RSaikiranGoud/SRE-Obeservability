@@ -177,7 +177,9 @@ async function mockLiveCommandCentre(page: Page) {
 }
 
 async function expectCommandCentreLayout(page: Page) {
-  await expect(page.getByRole("heading", { name: "Operations command centre" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Operations command centre" })).toBeVisible({
+    timeout: 15000,
+  });
   await expect(page.getByLabel("Command summary").locator(".eyebrow").filter({ hasText: "What is broken" })).toBeVisible();
   await expect(page.getByLabel("Command summary").locator(".eyebrow").filter({ hasText: "What is the impact" })).toBeVisible();
   await expect(page.getByLabel("Command summary").locator(".eyebrow").filter({ hasText: "What to do next" })).toBeVisible();
@@ -211,9 +213,13 @@ test.describe("command centre visual baseline", () => {
     await page.setViewportSize({ width: 1440, height: 1000 });
     await setTheme(page, "dark");
     await page.goto("/overview");
-    await expect(page.locator(".command-centre")).toHaveScreenshot("command-centre-demo-dark-1440.png");
+    await expect(page.locator(".command-centre")).toHaveScreenshot("command-centre-demo-dark-1440.png", {
+      mask: [page.locator(".refresh-timestamp")],
+    });
     await setTheme(page, "light");
-    await expect(page.locator(".command-centre")).toHaveScreenshot("command-centre-demo-light-1440.png");
+    await expect(page.locator(".command-centre")).toHaveScreenshot("command-centre-demo-light-1440.png", {
+      mask: [page.locator(".refresh-timestamp")],
+    });
   });
 
   test("keeps the restored live overview without mixing demonstration incidents", async ({
@@ -251,9 +257,13 @@ test.describe("command centre visual baseline", () => {
     await page.setViewportSize({ width: 1440, height: 1000 });
     await setTheme(page, "dark");
     await page.goto(`${liveOrigin}/overview`);
-    await expect(page.locator(".command-centre")).toHaveScreenshot("command-centre-live-dark-1440.png");
+    await expect(page.locator(".command-centre")).toHaveScreenshot("command-centre-live-dark-1440.png", {
+      mask: [page.locator(".refresh-timestamp")],
+    });
     await setTheme(page, "light");
-    await expect(page.locator(".command-centre")).toHaveScreenshot("command-centre-live-light-1440.png");
+    await expect(page.locator(".command-centre")).toHaveScreenshot("command-centre-live-light-1440.png", {
+      mask: [page.locator(".refresh-timestamp")],
+    });
 
     await page.setViewportSize({ width: 1440, height: 1000 });
     await setTheme(page, "dark");

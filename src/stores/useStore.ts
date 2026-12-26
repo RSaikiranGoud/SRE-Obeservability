@@ -125,11 +125,18 @@ export const useStore = create<State>()(
     }),
     {
       name: "aurowise-sentinel-v1",
-      version: 3,
+      version: 4,
       migrate: (persisted) => {
         const previous = persisted as Partial<State>;
+        const refresh =
+          previous.refresh === "Paused" || previous.refresh === "Off"
+            ? "Off"
+            : previous.refresh === "10s"
+              ? "15s"
+              : previous.refresh ?? "30s";
         return {
           ...previous,
+          refresh,
           dashboards: upgradeBundledDashboards(
             previous.dashboards ?? dashboards,
           ),
@@ -137,9 +144,16 @@ export const useStore = create<State>()(
       },
       merge: (persisted, current) => {
         const previous = persisted as Partial<State>;
+        const refresh =
+          previous.refresh === "Paused" || previous.refresh === "Off"
+            ? "Off"
+            : previous.refresh === "10s"
+              ? "15s"
+              : previous.refresh ?? current.refresh;
         return {
           ...current,
           ...previous,
+          refresh,
           dashboards: upgradeBundledDashboards(
             previous.dashboards ?? current.dashboards,
           ),

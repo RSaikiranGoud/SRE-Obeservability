@@ -7,6 +7,7 @@ import {
   useLocation,
 } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { RefreshProvider } from "../features/refresh/RefreshContext";
 import { Shell } from "../components/layout/Shell";
 import { Button, ErrorState, Skeleton } from "../components/ui";
 import { AuthProvider } from "../features/auth/AuthContext";
@@ -76,7 +77,13 @@ export default function App() {
               <Routes>
                 <Route path="login" element={<Login />} />
                 <Route element={<AuthGate />}>
-                  <Route element={<Shell />}>
+                  <Route
+                    element={
+                      <RefreshProvider>
+                        <Shell />
+                      </RefreshProvider>
+                    }
+                  >
                 <Route index element={<Navigate to="/overview" replace />} />
                 <Route path="overview" element={<Overview />} />
                 <Route path="dashboards" element={<Catalogue />} />

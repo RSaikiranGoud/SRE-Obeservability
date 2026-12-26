@@ -17,6 +17,7 @@ import {
 } from "../../components/ui";
 import { liveMetrics, queryLivePrometheus } from "../../services/prometheus";
 import { useStore } from "../../stores/useStore";
+import { refreshIntervalMs } from "../refresh/intervals";
 import { csv, download } from "../../utils/export";
 import { workspaceTimeZone } from "../time/timeRange";
 
@@ -31,14 +32,9 @@ export function LivePrometheus() {
     queryKey: ["live-prometheus", metric.id, range],
     queryFn: ({ signal }) => queryLivePrometheus(metric.id, range, signal),
     retry: false,
-    refetchInterval:
-      refresh === "Paused"
-        ? false
-        : refresh === "1m"
-          ? 60_000
-          : refresh === "10s"
-            ? 10_000
-            : 30_000,
+    refetchInterval: refreshIntervalMs(refresh),
+    refetchIntervalInBackground: false,
+    keepPreviousData: true,
   });
   const series = result.data?.series ?? [];
   const signal = series[0];

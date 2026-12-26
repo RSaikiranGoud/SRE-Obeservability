@@ -31,6 +31,8 @@ import {
   liveRuntimeBanner,
   liveRuntimeFooter,
 } from "../../services/live/runtimeStatus";
+import { useRefresh } from "../../features/refresh/RefreshContext";
+import { RefreshControls } from "../../features/refresh/RefreshControls";
 const groups = [
   {
     label: "Overview",
@@ -104,6 +106,7 @@ const groups = [
 ];
 export function Shell() {
   const store = useStore();
+  const refresh = useRefresh();
   const location = useLocation(),
     navigate = useNavigate();
   const auth = useAuth();
@@ -129,7 +132,6 @@ export function Shell() {
   const [search, setSearch] = useState(false),
     [term, setTerm] = useState(""),
     [menu, setMenu] = useState("");
-  const [refreshed, setRefreshed] = useState("10:00:00");
   const searchRef = useRef<HTMLInputElement>(null);
   const liveIncidents = liveIncidentMode();
   const capabilities = auth.session?.capabilities;
@@ -173,14 +175,6 @@ export function Shell() {
     window.addEventListener("keydown", handle);
     return () => window.removeEventListener("keydown", handle);
   }, []);
-  useEffect(() => {
-    if (store.refresh === "Paused") return;
-    const timer = setInterval(
-      () => setRefreshed(new Date().toISOString().slice(11, 19)),
-      store.refresh === "10s" ? 10000 : store.refresh === "1m" ? 60000 : 30000,
-    );
-    return () => clearInterval(timer);
-  }, [store.refresh]);
   const links = [
     ...groups.map((g) => ({
       label: g.label,
@@ -411,14 +405,7 @@ export function Shell() {
                 <span className="toggle-indicator" />
               </Button>
             )}
-            {showRefresh && (
-              <Select
-                label="Auto refresh"
-                value={store.refresh}
-                onChange={(refresh) => store.set({ refresh })}
-                options={["Paused", "10s", "30s", "1m"]}
-              />
-            )}
+            {showRefresh && <RefreshControls />}
             {showTimeRange && (
               <TimeRangeSelect
                 value={store.range}
@@ -556,7 +543,7 @@ export function Shell() {
                   demonstration environment
                 </span>
                 <StaleBanner>
-                  Snapshot: 01 Dec 2026, 10:00 UTC · Refreshed {refreshed} UTC
+                  Snapshot: 01 Dec 2026, 10:00 UTC · Last refresh {refresh.lastSuccessfulLabel}
                 </StaleBanner>
               </>
             )}

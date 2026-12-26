@@ -19,6 +19,7 @@ import {
 } from "../../components/ui";
 import { TelemetryChart } from "../../components/charts/TelemetryChart";
 import { useStore } from "../../stores/useStore";
+import { refreshIntervalMs } from "../refresh/intervals";
 import { defaultQuery, demoTime, metrics } from "../../services/mock/data";
 import { telemetryService } from "../../services/mock";
 import { csv, download } from "../../utils/export";
@@ -77,14 +78,9 @@ function DemoExplorer() {
     queryKey: ["metrics", run, store.environment, store.range],
     queryFn: () => telemetryService.query(run, store.environment, store.range),
     retry: false,
-    refetchInterval:
-      store.refresh === "Paused"
-        ? false
-        : store.refresh === "1m"
-          ? 60_000
-          : store.refresh === "10s"
-            ? 10_000
-            : 30_000,
+    refetchInterval: refreshIntervalMs(store.refresh),
+    refetchIntervalInBackground: false,
+    keepPreviousData: true,
   });
   function execute() {
     const exp = builder ? buildPromql(builderState) : expression;

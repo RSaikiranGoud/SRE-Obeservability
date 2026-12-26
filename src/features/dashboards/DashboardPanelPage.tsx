@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { Moon, Sun } from "lucide-react";
-import { Button, Empty, Select, TimeRangeSelect } from "../../components/ui";
+import { Button, Empty, TimeRangeSelect } from "../../components/ui";
+import { RefreshControls } from "../refresh/RefreshControls";
 import { useStore } from "../../stores/useStore";
 import type { Dashboard, DashboardPanel, PanelDisplay } from "../../types";
 import { PanelEditorOverlay } from "./PanelEditor";
@@ -84,12 +85,7 @@ export default function DashboardPanelPage() {
             >
               {store.theme === "light" ? <Moon size={17} /> : <Sun size={17} />}
             </Button>
-            <Select
-              label="Auto refresh"
-              value={store.refresh}
-              onChange={(refresh) => store.set({ refresh })}
-              options={["Paused", "10s", "30s", "1m"]}
-            />
+            <RefreshControls compact />
             <TimeRangeSelect
               value={store.range}
               onChange={(range) => store.set({ range })}

@@ -53,6 +53,7 @@ import type {
   Visualization,
 } from "../../types";
 import { dashboardGroup, dashboardGroups, groupPath } from "./dashboardGroups";
+import { RefreshControls } from "../refresh/RefreshControls";
 import { isKnownRange } from "../time/timeRange";
 import {
   clearStudioDraft,
@@ -462,12 +463,7 @@ export default function DashboardWorkspace({
               <Sparkles size={15} /> AI Mode{" "}
               <span className="toggle-indicator" />
             </Button>
-            <Select
-              label="Auto refresh"
-              value={store.refresh}
-              onChange={(refresh) => store.set({ refresh })}
-              options={["Paused", "10s", "30s", "1m"]}
-            />
+            <RefreshControls compact />
             <TimeRangeSelect
               value={store.range}
               onChange={(range) => store.set({ range })}
