@@ -1,7 +1,7 @@
 # Aurowise Sentinel — programme progress
 
 **Date:** 26 December 2026  
-**Status:** Lab console is live on backend `0.2.10`, frontend `1.8.4` and gateway `0.1.5`. Detector `0.2.8` was shadow-validated. Incident persistence remains disabled. Grok remains disabled.  
+**Status:** Lab console is live on backend `0.2.10`, frontend `1.8.5` and gateway `0.1.5`. Detector persistence is enabled for new detections. Historical reconciliation remains disabled. Grok remains disabled.  
 **Lab console:** `https://sentinel.k8s.ad.aurowise.com`
 
 This document is a single history of work completed on Sentinel from the original console and backend through the current evaluation phase. Detailed evidence stays in the phase documents linked below.
@@ -144,7 +144,7 @@ Record: [SENTINEL_INTEGRATION_PHASE3B.md](SENTINEL_INTEGRATION_PHASE3B.md), [SEN
 | Login | Split Observatory login and provider-independent SSO |
 | Incidents, anomalies, Command Centre, stored RCA | Live backend reads after authentication |
 | Dashboards, Explorer investigation, alerts | Lab Prometheus catalogue, Alertmanager and related live reads are active. Demonstration fixtures stay unused in live mode. |
-| Live Prometheus explorer | Six fixed read-only aggregate queries; browser E2E validation still outstanding |
+| Live Prometheus explorer | Six fixed read-only aggregate queries. Authenticated lab Explorer validation is recorded in the MVP acceptance report. |
 | Investigation and analysis writes | Stage F manual investigations on; analysis POST blocked; Grok off |
 | Remediation | Advisory only; nothing is executed |
 | Production model path | Backend LiteLLM, currently `gemini/gemini-3.5-flash-lite` |
@@ -170,9 +170,10 @@ Default local configuration remains `SERVICE_MODE=demo` and `LIVE_API_ENABLED=fa
 - Production model routing
 - Production Investigator or LiteLLM model change
 - Autonomous remediation
-- Live Prometheus browser validation marked as passed
+- Historical incident reconciliation
+- Lab SQL Server, Kafka, Elasticsearch, PostgreSQL monitor and tracing activation
 
-Stage F comparison is in [SENTINEL_STAGE_F_INVESTIGATION_REPORT.md](SENTINEL_STAGE_F_INVESTIGATION_REPORT.md). Stage G prerequisites and the current live incident snapshot are in [SENTINEL_STAGE_G_PREPARATION.md](SENTINEL_STAGE_G_PREPARATION.md). Fault-lab design is in [SENTINEL_FAULT_LAB_EVALUATION.md](SENTINEL_FAULT_LAB_EVALUATION.md). The original live evaluation remains [SENTINEL_REAL_WORLD_EVALUATION_REPORT.md](SENTINEL_REAL_WORLD_EVALUATION_REPORT.md). Hardening is recorded in [SENTINEL_DETECTION_HARDENING_REPORT.md](SENTINEL_DETECTION_HARDENING_REPORT.md). The rolled-back lab deploy is recorded in [SENTINEL_FAULT_LAB_V2_REPORT.md](SENTINEL_FAULT_LAB_V2_REPORT.md). The cadence correction is in [SENTINEL_DETECTOR_CADENCE_REGRESSION.md](SENTINEL_DETECTOR_CADENCE_REGRESSION.md). The read-only leftover preview is in [SENTINEL_330_RECONCILIATION_PREVIEW.md](SENTINEL_330_RECONCILIATION_PREVIEW.md). The product programme is in [SENTINEL_PRODUCT_ENGINEERING_ROADMAP.md](SENTINEL_PRODUCT_ENGINEERING_ROADMAP.md) and [SENTINEL_PRODUCT_IMPLEMENTATION_REPORT.md](SENTINEL_PRODUCT_IMPLEMENTATION_REPORT.md).
+Stage F comparison is in [SENTINEL_STAGE_F_INVESTIGATION_REPORT.md](SENTINEL_STAGE_F_INVESTIGATION_REPORT.md). Stage G prerequisites and the current live incident snapshot are in [SENTINEL_STAGE_G_PREPARATION.md](SENTINEL_STAGE_G_PREPARATION.md). Fault-lab design is in [SENTINEL_FAULT_LAB_EVALUATION.md](SENTINEL_FAULT_LAB_EVALUATION.md). The original live evaluation remains [SENTINEL_REAL_WORLD_EVALUATION_REPORT.md](SENTINEL_REAL_WORLD_EVALUATION_REPORT.md). Hardening is recorded in [SENTINEL_DETECTION_HARDENING_REPORT.md](SENTINEL_DETECTION_HARDENING_REPORT.md). The rolled-back lab deploy is recorded in [SENTINEL_FAULT_LAB_V2_REPORT.md](SENTINEL_FAULT_LAB_V2_REPORT.md). The cadence correction is in [SENTINEL_DETECTOR_CADENCE_REGRESSION.md](SENTINEL_DETECTOR_CADENCE_REGRESSION.md). The read-only leftover preview is in [SENTINEL_330_RECONCILIATION_PREVIEW.md](SENTINEL_330_RECONCILIATION_PREVIEW.md). The current 975-incident preview is in [SENTINEL_975_RECONCILIATION_PREVIEW.md](SENTINEL_975_RECONCILIATION_PREVIEW.md). MVP acceptance is in [SENTINEL_MVP_ACCEPTANCE_REPORT.md](SENTINEL_MVP_ACCEPTANCE_REPORT.md). The product programme is in [SENTINEL_PRODUCT_ENGINEERING_ROADMAP.md](SENTINEL_PRODUCT_ENGINEERING_ROADMAP.md) and [SENTINEL_PRODUCT_IMPLEMENTATION_REPORT.md](SENTINEL_PRODUCT_IMPLEMENTATION_REPORT.md).
 
 ## Document map
 

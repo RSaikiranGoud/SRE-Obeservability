@@ -2,6 +2,9 @@
 
 **Version:** 0.3.0  
 **Chart:** `charts/sentinel` 0.3.0  
+**Lab backend:** 0.2.10  
+**Lab frontend:** 1.8.5  
+**Lab gateway:** 0.1.5  
 **High availability:** not claimed  
 **Tenant isolation:** not claimed
 
@@ -9,15 +12,17 @@
 
 | Integration | Mode | Notes |
 | --- | --- | --- |
-| Prometheus / Thanos | Read-only metrics | Existing collector and catalogue |
-| Alertmanager | Read-only alerts | Query flag stays independently gated |
-| Loki | Incident-scoped logs | Query flag stays independently gated |
+| Prometheus / Thanos | Read-only metrics | Existing collector and catalogue. Lab Prometheus is configured. Thanos stays unconfigured. |
+| Alertmanager | Read-only alerts | Lab Alertmanager is configured. Acknowledge and silence stay disabled. |
+| Loki | Incident-scoped logs | Lab Loki is configured. |
 | Kubernetes | Read-only inventory and evidence | get/list RBAC only |
-| PostgreSQL | Read-only SQL adapter plus existing `pg_*` metrics | Monitor DSN stays server-side and must not be the incident store |
-| SQL Server | Read-only DMV collection | Root blockers, wait categories, I/O pressure and Availability Group health; SQL text is not collected |
-| Kafka | Prometheus exporter metrics plus optional metadata | Offline partitions and unhealthy consumers; topics and offsets are not modified |
-| Elasticsearch | Cluster, node and shard reads | Allocation, JVM, disk and thread-pool evidence; indices are not modified |
-| Jaeger / Tempo | Query adapter | Disabled until `SENTINEL_TRACING_URL` is authorised; Sentinel does not store traces |
+| PostgreSQL | Read-only SQL adapter plus existing `pg_*` metrics | Monitor DSN stays server-side and must not be the incident store. Lab CNPG exists; the monitor adapter stays unconfigured. |
+| SQL Server | Read-only DMV collection | Root blockers, wait categories, I/O pressure and Availability Group health; SQL text is not collected. No lab SQL Server was found. |
+| Kafka | Prometheus exporter metrics plus optional metadata | Offline partitions and unhealthy consumers; topics and offsets are not modified. Lab Strimzi exists; the adapter stays unconfigured. |
+| Elasticsearch | Cluster, node and shard reads | Allocation, JVM, disk and thread-pool evidence; indices are not modified. Lab OpenSearch exists; the adapter stays unconfigured. |
+| Jaeger / Tempo | Query adapter | Disabled until `SENTINEL_TRACING_URL` is authorised; Sentinel does not store traces. No lab tracing service was found. |
+
+Lab discovery is in [SENTINEL_LAB_INTEGRATION_DISCOVERY.md](SENTINEL_LAB_INTEGRATION_DISCOVERY.md).
 
 ## Installation prerequisites
 
@@ -40,6 +45,12 @@ Server settings use the `SENTINEL_` prefix. Cluster and environment identity def
 
 Credentials stay in process environment or Kubernetes Secrets. They are not returned by `/api/v1/datasources`.
 
+Detector flags:
+
+- Chart default: `detectorShadowEnabled=true`, `incidentPersistenceEnabled=false`
+- Lab after MVP acceptance: shadow false, persistence true, historical reconciliation false, Grok false
+- Persistence writes only when `SENTINEL_INCIDENT_PERSISTENCE_ENABLED=true` and `SENTINEL_DETECTOR_SHADOW_ENABLED=false`
+
 ## Security requirements
 
 - Backend bearer token stays server-side
@@ -48,6 +59,8 @@ Credentials stay in process environment or Kubernetes Secrets. They are not retu
 - AI-generated SQL is not executed
 - Grok and remediation stay disabled
 - Historical incident reconciliation stays disabled unless separately approved
+
+See [SENTINEL_SECURITY_ARCHITECTURE.md](SENTINEL_SECURITY_ARCHITECTURE.md).
 
 ## Backup and recovery
 
@@ -62,6 +75,8 @@ helm rollback sentinel <revision> -n sentinel
 
 The migration hook runs `Store.open()`. Rollback restores the previous chart revision and does not rewrite incident history.
 
+Lab rollback targets are in [SENTINEL_UPGRADE_ROLLBACK.md](SENTINEL_UPGRADE_ROLLBACK.md).
+
 ## Troubleshooting
 
 | Symptom | Check |
@@ -69,17 +84,20 @@ The migration hook runs `Store.open()`. Rollback restores the previous chart rev
 | `/ready` is 503 | Database URL, API token, Prometheus URL and a completed scan |
 | Data source unconfigured | Server environment, not browser storage |
 | SQL Server `driver_unavailable` | Confirm the packaged `python-tds` driver is present in the backend image |
-| Kafka degraded | Bootstrap, TLS/SASL and exporter metrics |
-| Elasticsearch collection failed | URL, TLS CA and credentials |
+| Kafka degraded | Bootstrap, TLS/SASL, NetworkPolicy egress and exporter metrics |
+| Elasticsearch collection failed | URL, TLS CA, credentials and NetworkPolicy egress |
 | Cross-environment series rejected | `SENTINEL_CLUSTER` and `SENTINEL_ENVIRONMENT` must match the intended estate |
 
 ## Known limitations
 
 - Backend remains one replica with Recreate
 - Tenant isolation is not implemented
-- Live dashboard and Explorer backend switching is not enabled by default
+- Default frontend configuration keeps `SERVICE_MODE=demo` and `LIVE_API_ENABLED=false`
 - SQL Server uses the packaged `python-tds` driver; Kafka metadata uses `kafka-python` when exporter metrics are absent
 - One backend instance collects one cluster. Additional registered clusters are listed and refused until a collector is assigned
 - Tracing queries stay disabled until an endpoint is authorised
-- Detector `0.2.8` live shadow observation requires a published image and remains gated if registry push credentials are unavailable
+- Lab SQL Server, Kafka, Elasticsearch, PostgreSQL monitor and tracing adapters remain unconfigured
+- 975 leftover open incidents remain until historical reconciliation is separately reviewed and approved
 - High availability and tenant isolation are not claimed
+
+Acceptance evidence is in [SENTINEL_MVP_ACCEPTANCE_REPORT.md](SENTINEL_MVP_ACCEPTANCE_REPORT.md).

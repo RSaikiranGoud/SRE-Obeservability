@@ -24,7 +24,7 @@ External model calls leave only from `backend/` through the configured LiteLLM g
 
 ## Network
 
-Backend NetworkPolicy admits labelled Sentinel clients. The chart can render NetworkPolicy, Ingress TLS secret references and resource limits. Kind enforcement depends on the cluster CNI.
+Backend NetworkPolicy admits labelled Sentinel clients. The chart can render NetworkPolicy, Ingress TLS secret references and resource limits. Kind enforcement depends on the cluster CNI. Lab backend egress currently allows Prometheus, Alertmanager, LiteLLM, PostgreSQL, Loki and the Kubernetes API. Kafka 9092 and OpenSearch 9200 are not yet allowed.
 
 ## Out of scope
 

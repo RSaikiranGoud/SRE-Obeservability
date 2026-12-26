@@ -13,10 +13,23 @@ This demonstration uses the local console at `http://127.0.0.1:5173`. Every valu
 7. Open `/setup` and walk the nine setup steps. Confirm there are no password, DSN or token fields.
 8. Open `/administration/data-sources`. Unconfigured or unimplemented checks stay honest.
 
-## Live lab distinction
+## Live lab path
 
-The deployed lab console is `https://sentinel.k8s.ad.aurowise.com`. Unauthenticated `/login` shows Aurowise Keycloak. `/api/sentinel/health` returns 401 without a session. Live workspace screenshots require an authorised SSO session and were not captured in this overnight run.
+The deployed lab console is `https://sentinel.k8s.ad.aurowise.com`. Unauthenticated `/login` shows Aurowise Keycloak. `/api/sentinel/health` returns 401 without a session.
+
+After an authorised SSO session:
+
+1. Open `/overview`. Confirm live backend incidents, no `INC-2041`, and no simulated fallback.
+2. Open `/dashboards/dash-1`. Connected Kubernetes panels show live Prometheus values. Unconnected panels state that demonstration values were not loaded.
+3. Open `/explore` and run a catalogue query.
+4. Open `/alerts`. Confirm Alertmanager results or the honest empty state.
+5. Open `/incidents` and one live UUID. Confirm verified evidence, audit history and that correlation is not proof of causation.
+6. Open `/copilot`. Confirm stored RCA for a backend UUID. Simulated Copilot answers stay unavailable.
+7. Open `/administration/data-sources`. Prometheus, Alertmanager, Loki and Kubernetes are configured. SQL Server, Kafka, Elasticsearch, PostgreSQL, Thanos and OpenTelemetry stay `unconfigured`.
+8. Open `/dashboards/dash-5`, `dash-6`, `dash-8` and `dash-9`. Unconfigured integrations must not load demonstration values.
+
+Grok and autonomous remediation stay disabled. Historical leftover incidents remain visible until a separately approved reconciliation.
 
 ## Screenshots
 
-Demonstration screenshots are in [screenshots/overnight](screenshots/overnight/). `lab-login.png` is the live lab sign-in page.
+Demonstration screenshots are in [screenshots/overnight](screenshots/overnight/). `lab-login.png` is the live lab sign-in page. Authenticated live acceptance screenshots are in [screenshots/mvp-acceptance](screenshots/mvp-acceptance/).

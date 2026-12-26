@@ -1,7 +1,7 @@
 # Data-source administration
 
-**Date:** 25 December 2026  
-**Status:** Read-only adapters are implemented. Lab activation stays independently gated.
+**Date:** 26 December 2026  
+**Status:** Read-only adapters are implemented. Lab Prometheus, Alertmanager, Loki and Kubernetes are configured. SQL Server, Kafka, Elasticsearch, PostgreSQL monitor and tracing stay unconfigured.
 
 ## Catalogue
 
@@ -20,4 +20,6 @@
 
 The administration page shows these states with existing table and badge components. Browser records cannot include credentials. Connection tests do not fabricate a successful result. Unconfigured sources stay unconfigured.
 
-Live mode shows the server catalogue. Demonstration source records stay in demo mode. Secrets stay in process environment or Kubernetes Secrets and are not returned by `/api/v1/datasources`.
+Live mode shows the server catalogue. The registered table is the live health source: `configured` or `unconfigured`. The supported-integrations table remains the static implementation catalogue. Demonstration source records stay in demo mode. Secrets stay in process environment or Kubernetes Secrets and are not returned by `/api/v1/datasources`.
+
+Lab discovery and prepared connection settings are in [SENTINEL_LAB_INTEGRATION_DISCOVERY.md](SENTINEL_LAB_INTEGRATION_DISCOVERY.md).
