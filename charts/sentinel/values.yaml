@@ -58,8 +58,8 @@ backend:
   historicalReconciliationEnabled: false
   labGrokEnabled: false
   resources:
-    requests: { cpu: 250m, memory: 512Mi }
-    limits: { cpu: "1", memory: 1536Mi }
+    requests: { cpu: 250m, memory: 1Gi }
+    limits: { cpu: "1", memory: 3Gi }
 
 gateway:
   enabled: true

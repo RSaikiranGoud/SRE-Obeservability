@@ -20,7 +20,7 @@ backend:
   labGrokEnabled: false
   resources:
     requests: { cpu: 500m, memory: 1Gi }
-    limits: { cpu: "2", memory: 2Gi }
+    limits: { cpu: "2", memory: 3Gi }
 gateway:
   enabled: true
   replicas: 2
