@@ -410,6 +410,9 @@ export default function LiveIncidents() {
                   Primary incident: <code>{incident.correlation.primary_id}</code>
                 </p>
                 <p className="fine-print">Reason: {incident.correlation.reason}</p>
+                {incident.correlation.causation_claimed === false && (
+                  <p className="fine-print">Correlation is not proof of causation.</p>
+                )}
                 <ul className="step-list">
                   {incident.correlation.related_ids.map((id) => (
                     <li key={id}>

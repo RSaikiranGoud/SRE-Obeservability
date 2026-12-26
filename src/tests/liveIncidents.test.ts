@@ -70,6 +70,8 @@ describe("live incident and anomaly services", () => {
           role: "primary",
           related_ids: [INCIDENT_ID, relatedId],
           reason: "shared_workload_identity",
+          causation_claimed: false,
+          confidence: 0.8,
           timeline: [
             {
               id: INCIDENT_ID,

@@ -129,6 +129,8 @@ export const backendIncidentSchema = z
         role: z.enum(["primary", "symptom"]),
         related_ids: z.array(z.string().min(1)),
         reason: z.string().min(1),
+        causation_claimed: z.boolean().optional(),
+        confidence: z.number().min(0).max(1).optional(),
         timeline: z
           .array(
             z.strictObject({

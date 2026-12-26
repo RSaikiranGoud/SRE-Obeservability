@@ -16,6 +16,7 @@ import {
   currentLiveSession,
 } from "./access";
 import { isAllowlistedLiveRequest } from "./allowlist";
+import { requireLiveSession } from "./session";
 
 type Fetcher = typeof fetch;
 
@@ -287,19 +288,26 @@ export const liveBackendService = {
     liveRequest("/api/v1/alerts", {}, session, fetcher, liveApiEnabled),
   datasources: async (
     session?: LiveSession,
-    fetcher?: Fetcher,
+    fetcher: Fetcher = fetch,
     liveApiEnabled?: boolean,
-  ) => liveRequest("/api/v1/datasources", {}, session, fetcher, liveApiEnabled),
+  ) =>
+    liveRequest(
+      "/api/v1/datasources",
+      {},
+      session ?? (await requireLiveSession(fetcher, liveApiEnabled)),
+      fetcher,
+      liveApiEnabled,
+    ),
   testDataSource: async (
     sourceId: string,
     session?: LiveSession,
-    fetcher?: Fetcher,
+    fetcher: Fetcher = fetch,
     liveApiEnabled?: boolean,
   ) =>
     liveRequest(
       `/api/v1/datasources/${sourceId}/test`,
       { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" },
-      session,
+      session ?? (await requireLiveSession(fetcher, liveApiEnabled)),
       fetcher,
       liveApiEnabled,
     ),
