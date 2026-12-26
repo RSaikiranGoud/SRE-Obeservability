@@ -166,8 +166,19 @@ def create_app(settings=None, collector=None, store=None, investigator=None, ale
             raise HTTPException(400, str(exc)) from None
         if not scope["available"]:
             return {"items": [], "scope": scope}
-        rows = await asyncio.to_thread(db.list, 500, 0, status)
-        scoped = [item for item in rows if incident_in_scope(item, s, cluster or s.cluster, environment)]
+        scoped = []
+        store_offset = 0
+        scanned = 0
+        needed = offset + limit
+        while scanned < 5000 and len(scoped) < needed:
+            batch = await asyncio.to_thread(db.list, 500, store_offset, status)
+            if not batch:
+                break
+            scanned += len(batch)
+            store_offset += len(batch)
+            scoped.extend(item for item in batch if incident_in_scope(item, s, cluster or s.cluster, environment))
+            if len(batch) < 500:
+                break
         return {"items": scoped[offset:offset+limit]}
 
     @app.get("/api/v1/incidents/{incident_id}", dependencies=[Depends(authenticate), Depends(storage_ready)])

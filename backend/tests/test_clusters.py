@@ -56,3 +56,35 @@ class ClusterScopeTests(unittest.TestCase):
         self.assertEqual(remote.status_code, 200)
         self.assertEqual(remote.json()["items"], [])
         self.assertEqual(remote.json()["scope"]["reason"], "cluster_not_collected_by_this_instance")
+
+    def test_incident_list_pages_beyond_first_store_batch(self):
+        settings = Settings(
+            database_url="sqlite:///:memory:",
+            api_token="local-token",
+            prometheus_url="https://metrics.test",
+            scheduler_enabled=False,
+            cluster="prod-a",
+            environment="prod",
+        )
+        store = Store(settings.database_url)
+        client = TestClient(create_app(settings, collector=FakeCollector(), store=store))
+        client.__enter__()
+        self.addCleanup(client.__exit__, None, None, None)
+        with store.transaction():
+            cursor = store.connection.cursor()
+            for index in range(501):
+                incident = {
+                    "id": f"00000000-0000-0000-0000-{index:012d}",
+                    "fingerprint": f"fp-{index}",
+                    "status": "open",
+                    "last_detected": float(index),
+                    "anomaly": {"resource": {"cluster": "prod-a", "environment": "prod", "pod": f"api-{index}"}},
+                }
+                store.save(cursor, incident)
+        headers = {"Authorization": "Bearer local-token"}
+        first = client.get("/api/v1/incidents?limit=500&offset=0&status=open", headers=headers)
+        second = client.get("/api/v1/incidents?limit=500&offset=500&status=open", headers=headers)
+        self.assertEqual(first.status_code, 200, first.text)
+        self.assertEqual(second.status_code, 200, second.text)
+        self.assertEqual(len(first.json()["items"]), 500)
+        self.assertEqual(len(second.json()["items"]), 1)
