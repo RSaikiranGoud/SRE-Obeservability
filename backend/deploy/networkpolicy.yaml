@@ -71,6 +71,17 @@ spec:
         - protocol: TCP
           port: 5432
     - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: logging
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/component: single-binary
+              app.kubernetes.io/name: loki
+      ports:
+        - protocol: TCP
+          port: 3100
+    - to:
         - ipBlock:
             cidr: 10.96.0.1/32
       ports:
@@ -86,3 +97,13 @@ spec:
       ports:
         - protocol: TCP
           port: 6443
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kafka
+          podSelector:
+            matchLabels:
+              strimzi.io/cluster: kafka
+      ports:
+        - protocol: TCP
+          port: 9092

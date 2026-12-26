@@ -8,6 +8,8 @@
 **Tenant isolation:** not claimed  
 **Grok / remediation / historical reconciliation:** disabled
 
+Later demonstration readiness for backend `0.2.13` and frontend `1.8.9` is in [SENTINEL_DEMO_READINESS_REPORT.md](SENTINEL_DEMO_READINESS_REPORT.md). This report remains the `0.2.10` / `1.8.5` acceptance record.
+
 This report records controlled detector activation and Kubernetes MVP product acceptance. Historical bulk reconciliation was not applied. Grok and autonomous remediation stayed disabled.
 
 ## 1. Executive summary

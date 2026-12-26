@@ -4,12 +4,31 @@ import { rangeSeconds } from "../../features/time/timeRange";
 const at = "2026-12-01T10:00:00Z";
 const values: Record<string, [string, number | null][]> = {
   "ready-nodes": [["Ready nodes", 36]],
+  "running-pods": [["Running pods", 214]],
   "unavailable-workloads": [["Unavailable workloads", 2]],
   "window-restarts": [["Restarts", 3]],
+  "pending-pods": [["Pending pods", 1]],
+  "nodes-not-ready": [["Nodes not ready", 0]],
+  "scrape-health": [["Healthy scrape targets", 98.4]],
   "node-capacity": [
     ["worker-03", 92.8],
     ["worker-02", 65.1],
     ["worker-01", 48.4],
+  ],
+  "node-cpu": [
+    ["worker-03", 71.4],
+    ["worker-02", 44.2],
+    ["worker-01", 38.6],
+  ],
+  "node-disk": [
+    ["worker-03", 81.2],
+    ["worker-02", 54.7],
+    ["worker-01", 49.1],
+  ],
+  "node-network": [
+    ["worker-03", 18400000],
+    ["worker-02", 9200000],
+    ["worker-01", 6100000],
   ],
   "reporting-sql": [["Reporting SQL instances", 12]],
   "blocked-sql": [["Blocked sessions", 8]],

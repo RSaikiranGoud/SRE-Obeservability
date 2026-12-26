@@ -1410,7 +1410,8 @@ td small { display: block; margin-top: 3px; font-size: 12px; }
 .inline-label > input { max-width: 220px; }
 .insight-strip {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
+  flex-wrap: wrap;
   gap: 10px;
   border: 1px solid var(--border);
   background: var(--soft);
@@ -1420,7 +1421,7 @@ td small { display: block; margin-top: 3px; font-size: 12px; }
   font-size: 13px;
   color: var(--accent);
 }
-.insight-strip > span, .insight-strip p { color: var(--muted); font-size: 13px; }
+.insight-strip > span, .insight-strip p { color: var(--muted); font-size: 13px; flex: 1 1 280px; line-height: 1.45; }
 .insight-strip .btn { margin-left: auto; }
 .stat-visual { display: flex; flex: 1; align-items: center; justify-content: center; flex-direction: column; gap: 12px; }
 .stat-visual strong { font-size: 44px; font-weight: 650; letter-spacing: -1.4px; }

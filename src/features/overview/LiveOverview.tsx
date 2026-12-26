@@ -36,10 +36,11 @@ import {
 } from "../../services/overview/estateHealth";
 import {
   affectedLiveResources,
+  currentLiveFaults,
+  historicalReviewIncidents,
   liveCommandStatus,
   liveNextAction,
   priorityLiveIncidentSlice,
-  priorityLiveIncidents,
 } from "./liveCommandState";
 
 function liveErrorDescription(error: unknown, fallback: string) {
@@ -95,18 +96,20 @@ export default function LiveOverview() {
   const firingAlerts = (alertsQuery.data ?? []).filter((alert) => alert.state === "Firing");
 
   const openIncidents = incidentsQuery.data ?? [];
-  const priority = priorityLiveIncidents(openIncidents);
-  const visiblePriority = priorityLiveIncidentSlice(openIncidents);
-  const primary = priority[0];
   const anomalies = anomaliesQuery.data?.items ?? [];
-  const resources = affectedLiveResources(priority);
-  const status = liveCommandStatus(priority, anomalies);
-  const action = liveNextAction(primary);
+  const currentFaults = currentLiveFaults(openIncidents, anomalies);
+  const reviewQueue = historicalReviewIncidents(openIncidents, anomalies);
+  const visiblePriority = priorityLiveIncidentSlice(currentFaults);
+  const primary = currentFaults[0];
+  const investigationTarget = primary ?? reviewQueue[0];
+  const resources = affectedLiveResources(currentFaults);
+  const status = liveCommandStatus(currentFaults, anomalies);
+  const action = liveNextAction(primary, reviewQueue.length);
 
   const investigationQuery = useQuery({
-    queryKey: ["live-investigation", primary?.id],
-    queryFn: () => loadLiveInvestigation(primary!.id),
-    enabled: Boolean(primary?.id) && incidentsQuery.isSuccess,
+    queryKey: ["live-investigation", investigationTarget?.id],
+    queryFn: () => loadLiveInvestigation(investigationTarget!.id),
+    enabled: Boolean(investigationTarget?.id) && incidentsQuery.isSuccess,
     ...liveRefresh,
   });
   const investigation = investigationQuery.data
@@ -224,7 +227,7 @@ export default function LiveOverview() {
                 ? "Live incidents unavailable"
                 : primary
                   ? `${primary.severity} · ${primary.title}`
-                  : "No open incidents"}
+                  : "No current verified faults"}
           </strong>
           <small>
             {incidentsUnavailable
@@ -245,7 +248,9 @@ export default function LiveOverview() {
                       {primary.started}
                     </>
                   )
-                : "Estate incident queue is clear"}
+                : reviewQueue.length
+                  ? `${reviewQueue.length} historical incidents remain open for review`
+                  : "Estate incident queue is clear"}
           </small>
         </Link>
         <Link
@@ -268,7 +273,7 @@ export default function LiveOverview() {
                     .slice(0, 3)
                     .map((item) => item.resource)
                     .join(" · ")
-                : `${priority.length} open incidents · ${anomalies.length} current anomalies`}
+                : `${currentFaults.length} current faults · ${reviewQueue.length} historical review · ${anomalies.length} current anomalies`}
           </small>
         </Link>
         <Link
@@ -289,7 +294,11 @@ export default function LiveOverview() {
       {status === "healthy" && !incidentsUnavailable && !anomaliesUnavailable && (
         <div className="command-healthy">
           <strong>Estate is healthy</strong>
-          <span>No open incidents or current anomalies in the live backend.</span>
+          <span>
+            {reviewQueue.length
+              ? `No current verified faults or anomalies. ${reviewQueue.length} historical incidents remain open for review.`
+              : "No open incidents or current anomalies in the live backend."}
+          </span>
         </div>
       )}
       <Panel
@@ -299,9 +308,9 @@ export default function LiveOverview() {
       >
         <div className="estate-summary">
           <Link to="/incidents">
-            Open incidents{" "}
+            Current faults{" "}
             <strong>
-              {incidentsUnavailable ? "Unavailable" : incidentsQuery.isLoading ? "…" : priority.length}
+              {incidentsUnavailable ? "Unavailable" : incidentsQuery.isLoading ? "…" : currentFaults.length}
             </strong>
           </Link>
           <Link to="/incidents">
@@ -309,7 +318,7 @@ export default function LiveOverview() {
             <strong>
               {incidentsUnavailable
                 ? "Unavailable"
-                : priority.filter((incident) => incident.severity === "Critical").length}
+                : currentFaults.filter((incident) => incident.severity === "Critical").length}
             </strong>
           </Link>
           <Link to="/copilot?view=anomalies">
@@ -361,8 +370,8 @@ export default function LiveOverview() {
       </Panel>
       <div className="command-ops">
         <Panel
-          title="Priority incidents"
-          subtitle="Highest severity first. Full incident management stays on the incident list."
+          title="Current verified faults"
+          subtitle="Open incidents that match current detector findings. Historical review stays separate."
           action={
             <Link className="text-link" to="/incidents">
               View all <ChevronRight size={13} />
@@ -410,8 +419,8 @@ export default function LiveOverview() {
             </DataTable>
           ) : (
             <Empty
-              title="No open incidents"
-              description="Resolved and retired incidents stay in incident history."
+              title="No current verified faults"
+              description="Open historical incidents that do not match current detector findings stay in the review queue."
             />
           )}
         </Panel>
@@ -462,6 +471,61 @@ export default function LiveOverview() {
           )}
         </Panel>
       </div>
+      <Panel
+        title="Historical review queue"
+        subtitle="Open incidents that are not current detector findings. These records need operator review."
+        action={
+          <Link className="text-link" to="/incidents">
+            Incident list <ChevronRight size={13} />
+          </Link>
+        }
+      >
+        {incidentsQuery.isLoading ? (
+          <LoadingState label="Loading live incidents" />
+        ) : incidentsUnavailable ? (
+          <ErrorState
+            title="Live incidents unavailable"
+            description={liveErrorDescription(
+              incidentsQuery.error,
+              "The live incident request failed. Simulated incidents were not loaded.",
+            )}
+          />
+        ) : reviewQueue.length ? (
+          <DataTable>
+            <thead>
+              <tr>
+                <th>Severity</th>
+                <th>Incident</th>
+                <th>Resource</th>
+              </tr>
+            </thead>
+            <tbody>
+              {reviewQueue.slice(0, 6).map((incident) => (
+                <tr key={incident.id}>
+                  <td>
+                    <SeverityBadge severity={incident.severity} />
+                  </td>
+                  <td>
+                    <Link to={`/incidents/${incident.id}`}>{incident.title}</Link>
+                    <LiveId id={incident.id} />
+                  </td>
+                  <td>
+                    <ResourceLabel
+                      resource={incident.resource}
+                      compact={incident.resourceCompact}
+                    />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </DataTable>
+        ) : (
+          <Empty
+            title="No historical incidents awaiting review"
+            description="Every open incident currently matches a detector finding, or the queue is clear."
+          />
+        )}
+      </Panel>
       <div className="command-ops">
         <Panel
           title="Current anomalies"
@@ -517,12 +581,16 @@ export default function LiveOverview() {
         </Panel>
         <Panel
           title="Latest investigation findings"
-          subtitle="Stored RCA for the priority incident"
+          subtitle={
+            primary
+              ? "Stored RCA for the priority incident"
+              : "Stored RCA for the historical review queue"
+          }
           action={
             investigation?.advisory ? <Badge tone="purple">ADVISORY</Badge> : undefined
           }
         >
-          {!primary ? (
+          {!investigationTarget ? (
             <Empty
               title="No investigation selected"
               description="Findings appear when a live incident is open."
@@ -548,8 +616,9 @@ export default function LiveOverview() {
                   ? ` · confidence ${investigation.confidence}`
                   : ""}
                 {investigation.modelName ? ` · ${investigation.modelName}` : ""}
+                {!primary ? " · historical review" : ""}
               </p>
-              <Link className="text-link" to={`/incidents/${primary.id}`}>
+              <Link className="text-link" to={`/incidents/${investigationTarget.id}`}>
                 Open stored investigation <ChevronRight size={13} />
               </Link>
             </div>
@@ -566,7 +635,7 @@ export default function LiveOverview() {
         subtitle="Supporting evidence from the stored investigation"
         action={<Badge tone="green">VERIFIED</Badge>}
       >
-        {!primary ? (
+        {!investigationTarget ? (
           <Empty
             title="No RCA evidence"
             description="Evidence appears when a live incident is open."
@@ -584,7 +653,7 @@ export default function LiveOverview() {
         ) : investigation?.supportingEvidence.length ? (
           <div className="evidence-links">
             {investigation.supportingEvidence.slice(0, 6).map((item) => (
-              <Link key={item.reference} to={`/incidents/${primary.id}`}>
+              <Link key={item.reference} to={`/incidents/${investigationTarget.id}`}>
                 <span>{item.reference}</span>
                 {item.resourceCompact} · {item.value}
               </Link>
@@ -622,12 +691,12 @@ export default function LiveOverview() {
             </li>
           </ol>
         )}
-        {primary && (
+        {investigationTarget && (
           <div className="actions">
-            <Link className="btn btn-primary" to={`/incidents/${primary.id}`}>
+            <Link className="btn btn-primary" to={`/incidents/${investigationTarget.id}`}>
               Open incident RCA
             </Link>
-            <Link className="btn btn-secondary" to={`/copilot?incident=${primary.id}`}>
+            <Link className="btn btn-secondary" to={`/copilot?incident=${investigationTarget.id}`}>
               Open in Copilot
             </Link>
           </div>

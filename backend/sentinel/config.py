@@ -103,10 +103,22 @@ class Settings:
     kafka_sasl_password: str = field(default="", repr=False)
     kafka_ssl_ca: str = ""
     llm_cost_ceiling_usd: float = 0.0
+    jira_url: str = ""
+    jira_email: str = field(default="", repr=False)
+    jira_token: str = field(default="", repr=False)
+    jira_project: str = ""
+    jira_issue_type: str = "Bug"
+    jira_auto_create: bool = False
+    jira_auto_resolve: bool = False
 
     def __post_init__(self):
         for name in ("prometheus_url", "thanos_url", "alertmanager_url", "litellm_url", "kubernetes_url", "loki_url", "elasticsearch_url", "otlp_url", "tracing_url"):
             object.__setattr__(self, name, validate_url(getattr(self, name), name))
+        if self.jira_url:
+            from .jira import validate_site
+            object.__setattr__(self, "jira_url", validate_site(self.jira_url))
+        if self.jira_auto_create or self.jira_auto_resolve:
+            raise ValueError("automatic Jira ticket creation and resolution stay disabled")
         if self.tracing_provider not in {"jaeger", "tempo"}:
             raise ValueError("tracing_provider must be jaeger or tempo")
         for name in ("scan_interval", "condition_scan_interval", "telemetry_scan_interval", "baseline_days", "resolution", "baseline_resolution", "concurrency", "max_series", "max_samples", "max_cache_samples", "max_response_bytes", "llm_max_tokens", "llm_input_bytes", "kubernetes_max_investigations", "investigation_max_requests", "manual_investigation_interval", "sqlserver_port"):

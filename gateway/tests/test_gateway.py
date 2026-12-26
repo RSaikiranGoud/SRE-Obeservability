@@ -127,6 +127,11 @@ class GatewayAuthTests(unittest.TestCase):
         self.assertEqual(required_role("GET", "/api/v1/incidents/3fa85f64-5717-4562-b3fc-2c963f66afa6/logs"), "Viewer")
         self.assertEqual(required_role("POST", "/api/v1/incidents/3fa85f64-5717-4562-b3fc-2c963f66afa6/investigate"), "Operator")
         self.assertEqual(required_role("POST", "/api/v1/analysis/run"), "Administrator")
+        self.assertEqual(required_role("GET", "/api/v1/copilot/models"), "Viewer")
+        self.assertEqual(required_role("POST", "/api/v1/copilot/conversations"), "Viewer")
+        self.assertEqual(required_role("POST", "/api/v1/incidents/3fa85f64-5717-4562-b3fc-2c963f66afa6/jira/create"), "Operator")
+        self.assertEqual(required_role("POST", "/api/v1/integrations/jira/test"), "Administrator")
+        self.assertEqual(required_role("GET", "/api/v1/integrations/jira/projects"), "Administrator")
         self.assertTrue(role_allows("Administrator", "Viewer"))
         self.assertFalse(role_allows("Viewer", "Operator"))
 

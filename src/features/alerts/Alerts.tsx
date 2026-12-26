@@ -112,7 +112,6 @@ export default function Alerts() {
         description={`${store.environment} signals that need attention, with acknowledge, silence and incident links.`}
         actions={
           <>
-            {liveIncidentMode() && <Badge tone="purple">SIMULATED</Badge>}
             <Button variant="default" onClick={() => setRuleOpen(true)}>
               <Plus size={16} /> Create alert rule
             </Button>

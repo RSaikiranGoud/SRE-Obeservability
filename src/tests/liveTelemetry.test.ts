@@ -28,6 +28,10 @@ describe("live telemetry catalogue", () => {
     expect(livePanelCatalogueId({ id: "ready-nodes", title: "Ready nodes" })).toBe("ready-nodes");
     expect(livePanelCatalogueId({ id: "memory-capacity", title: "Renamed gauge" })).toBe("node-memory");
     expect(livePanelCatalogueId({ id: "workloads-table", title: "Affected workloads" })).toBeUndefined();
+    expect(livePanelCatalogueId({ id: "restarts-table", title: "Container restarts by pod" })).toBe("pod-restarts");
+    expect(livePanelCatalogueId({ id: "cpu-trend", title: "CPU utilization over time" })).toBe("node-cpu");
+    expect(livePanelCatalogueId({ id: "disk-trend", title: "Filesystem utilization over time" })).toBe("node-disk");
+    expect(livePanelCatalogueId({ id: "network-trend", title: "Network throughput over time" })).toBe("node-network");
     expect(livePanelCatalogueId({ id: "custom", title: "Node CPU utilization" })).toBe("node-cpu");
   });
 
@@ -42,5 +46,54 @@ describe("live telemetry catalogue", () => {
         },
       })[0]?.values,
     ).toEqual([12.5]);
+    expect(
+      parseLiveTelemetrySeries({
+        status: "ok",
+        data: {
+          resultType: "vector",
+          result: [{ metric: { namespace: "payments", pod: "api-7d9f" }, value: [1700000000, "3"] }],
+        },
+      })[0]?.name,
+    ).toBe("payments/api-7d9f");
+  });
+
+  it("labels node telemetry by instance and keeps the peak filesystem per node", () => {
+    expect(
+      parseLiveTelemetrySeries(
+        {
+          status: "ok",
+          data: {
+            resultType: "vector",
+            result: [
+              {
+                metric: {
+                  instance: "192.168.0.80:9100",
+                  namespace: "monitoring",
+                  pod: "node-exporter-a",
+                  mountpoint: "/",
+                },
+                value: [1700000000, "41.2"],
+              },
+              {
+                metric: {
+                  instance: "192.168.0.80:9100",
+                  namespace: "monitoring",
+                  pod: "node-exporter-a",
+                  mountpoint: "/var",
+                },
+                value: [1700000000, "76.6"],
+              },
+            ],
+          },
+        },
+        "node-disk",
+      ),
+    ).toEqual([
+      {
+        name: "192.168.0.80:9100",
+        times: ["2023-11-14T22:13:20.000Z"],
+        values: [76.6],
+      },
+    ]);
   });
 });

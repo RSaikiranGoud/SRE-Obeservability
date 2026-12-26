@@ -54,6 +54,8 @@ import type {
 } from "../../types";
 import { dashboardGroup, dashboardGroups, groupPath } from "./dashboardGroups";
 import { RefreshControls } from "../refresh/RefreshControls";
+import { LiveSynopsis } from "./LiveSynopsis";
+import { LivePlatformBoard } from "./LivePlatformBoard";
 import { isKnownRange } from "../time/timeRange";
 import {
   clearStudioDraft,
@@ -489,13 +491,20 @@ export default function DashboardWorkspace({
             />
           </label>
         )}
-        <Select
-          label="Dashboard data source"
-          value={draft.source}
-          onChange={(source) => change({ ...draft, source })}
-          options={["Prometheus / prod", "Thanos"]}
-        />
-        {(draft.variables.length ? draft.variables : starterVariables).map((v) => (
+        {!liveIncidentMode() && (
+          <Select
+            label="Dashboard data source"
+            value={draft.source}
+            onChange={(source) => change({ ...draft, source })}
+            options={["Prometheus / prod", "Thanos"]}
+          />
+        )}
+        {(liveIncidentMode()
+          ? []
+          : draft.variables.length
+            ? draft.variables
+            : starterVariables
+        ).map((v) => (
           <VariableSelect
             key={v.name}
             variable={v}
@@ -561,27 +570,49 @@ export default function DashboardWorkspace({
         )}
       </div>
       </div>
-      {(draft.id === "dash-1" || draft.id === "dash-5") && (
-        <div className="insight-strip">
-          <Sparkles size={16} />
-          <strong>Sentinel synopsis</strong>
-          <span>
-            {liveIncidentMode()
-              ? "Live dashboard synopsis is unavailable. Demonstration findings were not loaded."
-              : draft.id === "dash-5"
-                ? "Eight blocked sessions on sql-prod-02. Check the LCK_M_X wait and the 09:30 UTC onset."
-                : "Memory pressure on worker-03. Three restarts correlate with a 34% increase in Elasticsearch RSS."}
-          </span>
-          <Badge tone={liveIncidentMode() ? "amber" : "purple"}>
-            {liveIncidentMode() ? "UNAVAILABLE" : "SIMULATED"}
-          </Badge>
-          {!liveIncidentMode() && (
+      {liveIncidentMode() &&
+      ["dash-1", "dash-5", "dash-6", "dash-8", "dash-9", "dash-24"].includes(
+        draft.id,
+      ) ? (
+        <LiveSynopsis dashboardId={draft.id} />
+      ) : (
+        (draft.id === "dash-1" ||
+          draft.id === "dash-5" ||
+          draft.id === "dash-6" ||
+          draft.id === "dash-8" ||
+          draft.id === "dash-9" ||
+          draft.id === "dash-24") && (
+          <div className="insight-strip">
+            <Sparkles size={16} />
+            <strong>Sentinel synopsis</strong>
+            <span>
+              {draft.id === "dash-5"
+                ? "Demonstration data: eight blocked sessions on sql-prod-02. Check the LCK_M_X wait and the 09:30 UTC onset."
+                : draft.id === "dash-6"
+                  ? "Demonstration data: blocked sessions on pg-prod-02. This is not live PostgreSQL telemetry."
+                  : draft.id === "dash-8"
+                    ? "Demonstration data: Elasticsearch naming is used here. The lab search platform is OpenSearch and is not mixed into this view."
+                    : draft.id === "dash-9"
+                      ? "Demonstration data: consumer lag on orders-consumer. This is not live Kafka telemetry."
+                      : draft.id === "dash-24"
+                        ? "Demonstration data: scrape health and Kubernetes capacity for the Sentinel estate."
+                        : "Memory pressure on worker-03. Three restarts correlate with a 34% increase in Elasticsearch RSS."}
+            </span>
+            <Badge tone="purple">SIMULATED</Badge>
             <Button variant="ghost" onClick={() => store.set({ aiOpen: true })}>
               Inspect context
             </Button>
-          )}
-        </div>
+          </div>
+        )
       )}
+      {liveIncidentMode() &&
+        ["dash-5", "dash-6", "dash-8", "dash-9"].includes(draft.id) && (
+          <LivePlatformBoard dashboardId={draft.id} />
+        )}
+      {!(
+        liveIncidentMode() &&
+        ["dash-5", "dash-6", "dash-8", "dash-9"].includes(draft.id)
+      ) && (
       <div className="studio-layout">
         <div className="studio-main">
         <div className="grid-workspace">
@@ -780,6 +811,7 @@ export default function DashboardWorkspace({
         </div>
         </div>
       </div>
+      )}
       <Modal
         open={!!inspect}
         onClose={() => setInspect(undefined)}

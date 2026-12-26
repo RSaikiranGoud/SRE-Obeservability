@@ -4,6 +4,8 @@ import { incidentFixture } from "../services/backend/fixtures";
 import { compactLiveResourceLabel, mapLiveIncident } from "../services/incidents/mapping";
 import {
   affectedLiveResources,
+  currentLiveFaults,
+  historicalReviewIncidents,
   liveCommandStatus,
   liveNextAction,
   priorityLiveIncidentSlice,
@@ -16,7 +18,13 @@ const critical = mapLiveIncident(
     ...incidentFixture,
     id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
     last_detected: 1800000400,
-    anomaly: { ...incidentFixture.anomaly, severity: "critical", summary: "Crash looping" },
+    fingerprint: "critical-fingerprint",
+    anomaly: {
+      ...incidentFixture.anomaly,
+      fingerprint: "critical-fingerprint",
+      severity: "critical",
+      summary: "Crash looping",
+    },
   }),
 );
 
@@ -40,5 +48,28 @@ describe("live command centre state", () => {
     expect(liveCommandStatus(ranked, [])).toBe("critical");
     expect(affectedLiveResources(ranked).map((item) => item.resource)).toContain("demo/api");
     expect(liveNextAction(critical).path).toBe(`/incidents/${critical.id}`);
+    expect(liveNextAction(undefined, 52).path).toBe("/incidents");
+  });
+
+  it("separates current detector faults from historical review incidents", () => {
+    const anomaly = {
+      fingerprint: warning.fingerprint,
+      category: warning.category,
+      severity: warning.severity,
+      backendSeverity: warning.backendSeverity,
+      resource: warning.resource,
+      resourceCompact: warning.resourceCompact,
+      summary: warning.title,
+      confidence: 0.9,
+      uncertainty: "",
+      evidence: warning.anomaly.evidence,
+    };
+    expect(currentLiveFaults([warning, critical], [anomaly]).map((item) => item.id)).toEqual([
+      warning.id,
+    ]);
+    expect(historicalReviewIncidents([warning, critical], [anomaly]).map((item) => item.id)).toEqual([
+      critical.id,
+    ]);
+    expect(liveCommandStatus([], [])).toBe("healthy");
   });
 });

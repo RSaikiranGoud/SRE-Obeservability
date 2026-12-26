@@ -12,31 +12,31 @@ export const DATA_SOURCE_CATALOGUE: DataSourceCatalogueItem[] = [
     id: "prometheus",
     name: "Prometheus",
     state: "implemented_disabled",
-    detail: "Server-owned catalogue and six-query proxy exist. Query flags stay disabled.",
+    detail: "Server-owned catalogue queries run through the live backend. Credentials stay server-side.",
   },
   {
     id: "thanos",
     name: "Thanos",
     state: "implemented_disabled",
-    detail: "Uses the same catalogue through the backend. Activation stays disabled.",
+    detail: "Uses the same catalogue through the backend. Remains unconfigured until an endpoint is authorised.",
   },
   {
     id: "alertmanager",
     name: "Alertmanager",
     state: "implemented_disabled",
-    detail: "Read-only adapter is implemented. Query flag stays disabled.",
+    detail: "Read-only adapter is implemented. Credentials stay server-side.",
   },
   {
     id: "loki",
     name: "Loki",
     state: "implemented_disabled",
-    detail: "Incident-scoped adapter is implemented. Query flag stays disabled.",
+    detail: "Incident-scoped adapter is implemented. Credentials stay server-side.",
   },
   {
     id: "kubernetes",
     name: "Kubernetes",
     state: "implemented_disabled",
-    detail: "Read-only inventory reuses the existing client. Query flag stays disabled.",
+    detail: "Read-only inventory reuses the existing client. Credentials stay server-side.",
   },
   {
     id: "tracing",
@@ -79,7 +79,7 @@ export const DASHBOARD_TEMPLATES: Record<string, string> = {
 };
 
 export function dataSourceStateLabel(state: DataSourceState) {
-  if (state === "implemented_disabled") return "Implemented, activation disabled";
+  if (state === "implemented_disabled") return "Supported adapter";
   if (state === "planned") return "Planned";
   return "Unconfigured";
 }

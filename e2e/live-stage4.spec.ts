@@ -22,7 +22,7 @@ test.describe("stage 4 live incident surfaces", () => {
     await expect(page.getByLabel("Command summary").locator(".eyebrow").filter({ hasText: "What is broken" })).toBeVisible();
     await expect(page.getByLabel("Command summary").locator(".eyebrow").filter({ hasText: "What is the impact" })).toBeVisible();
     await expect(page.getByLabel("Command summary").locator(".eyebrow").filter({ hasText: "What to do next" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Priority incidents" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Current verified faults" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Estate summary" })).toBeVisible();
     await expect(page.getByText("LIVE INCIDENTS", { exact: true })).toBeVisible();
     await expect(page.getByText("DEMO DATA")).toHaveCount(0);

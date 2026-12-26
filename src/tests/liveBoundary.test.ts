@@ -142,4 +142,39 @@ describe("demo and live service boundary", () => {
       ),
     ).rejects.toMatchObject({ code: "invalid_credentials", status: 401 });
   });
+
+  it("loads live intelligence only after an authorised session probe", async () => {
+    const fetcher = vi.fn(async (path: string) => {
+      if (path === "/api/sentinel/session") {
+        return new Response(
+          JSON.stringify({
+            authenticated: true,
+            authorised: true,
+            role: "Administrator",
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      }
+      if (path === "/api/v1/intelligence") {
+        return new Response(
+          JSON.stringify({
+            kafka: { configured: true, health: "ok", snapshot: { brokers_online: 3 } },
+            postgresql: { configured: false },
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      }
+      return new Response(JSON.stringify({ detail: "not_found" }), { status: 404 });
+    });
+    const payload = (await liveBackendService.intelligence(
+      undefined,
+      fetcher as unknown as typeof fetch,
+      true,
+    )) as { kafka: { configured: boolean } };
+    expect(payload.kafka.configured).toBe(true);
+    expect(fetcher.mock.calls.map((call) => call[0])).toEqual([
+      "/api/sentinel/session",
+      "/api/v1/intelligence",
+    ]);
+  });
 });

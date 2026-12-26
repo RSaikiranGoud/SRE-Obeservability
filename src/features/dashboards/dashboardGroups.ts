@@ -111,6 +111,7 @@ const bundledTeams: Record<string, TechnologyTeam> = {
   "dash-9": "IT Operations",
   "dash-10": "Infra & Security",
   "dash-11": "Infra & Security",
+  "dash-24": "IT Operations",
 };
 
 export function dashboardTechnologyTeam(dashboard: Dashboard) {
@@ -131,6 +132,7 @@ const bundledGroups: Record<string, string> = {
   "dash-9": "system-metrics",
   "dash-10": "system-metrics",
   "dash-11": "system-metrics",
+  "dash-24": "system-metrics",
   "dash-12": "service-operations",
   "dash-13": "service-operations",
   "dash-14": "business-performance",

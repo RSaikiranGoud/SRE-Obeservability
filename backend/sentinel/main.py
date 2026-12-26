@@ -13,7 +13,6 @@ from .prometheus import Prometheus, Collector
 from .storage import Store
 from .engine import Engine
 from . import __version__
-from .investigation_models import catalogue
 from .datasources import catalogue as datasource_catalogue
 from .intelligence import FIXTURES, evaluate_fixture
 from .onboarding import registration, test_connection
@@ -25,12 +24,45 @@ from .telemetry_query import catalogue_payload, execute_query
 from .alertmanager import Alertmanager, AlertmanagerError, normalise_alerts
 from .inventory import InventoryError, collect as collect_inventory, incident_relationships
 from .loki import Loki, LokiError
+from .investigation_models import catalogue, validated_catalogue
+from .copilot import answer_question
+from . import jira as jira_adapter
+import re
 
 
 class InvestigateRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     provider: Literal["deterministic", "litellm", "grok"] | None = None
     model: str | None = Field(default=None, max_length=64)
+
+
+class ConversationCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    title: str | None = Field(default=None, max_length=120)
+    incident_id: str | None = Field(default=None, max_length=36)
+    model_id: str | None = Field(default=None, max_length=80)
+
+
+class CopilotMessage(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    question: str = Field(min_length=1, max_length=2000)
+    provider: Literal["deterministic", "litellm", "grok"] | None = None
+    model: str | None = Field(default=None, max_length=80)
+    incident_id: str | None = Field(default=None, max_length=36)
+
+
+class JiraCreateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    confirm: bool = False
+
+
+class JiraLinkRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    issue_key: str = Field(min_length=3, max_length=32)
+
+
+OWNER = re.compile(r"^[A-Za-z0-9._:@-]{1,128}$")
+ROLE_RANK = {"Viewer": 1, "Operator": 2, "Administrator": 3}
 
 
 DATABASE_RETRY_INITIAL_SECONDS = 1
@@ -218,9 +250,202 @@ def create_app(settings=None, collector=None, store=None, investigator=None, ale
         except LokiError as exc:
             raise HTTPException(503, str(exc)) from None
 
+    def identity(request: Request):
+        owner = (request.headers.get("x-sentinel-user") or "service").strip()
+        role = (request.headers.get("x-sentinel-role") or "Administrator").strip()
+        if not OWNER.fullmatch(owner):
+            raise HTTPException(400, "invalid_identity")
+        if role not in ROLE_RANK:
+            raise HTTPException(403, "unauthorised")
+        return owner, role
+
+    def require_role(request: Request, needed: str):
+        owner, role = identity(request)
+        if ROLE_RANK[role] < ROLE_RANK[needed]:
+            raise HTTPException(403, "unauthorised")
+        return owner, role
+
     @app.get("/api/v1/investigation/models", dependencies=[Depends(authenticate)])
     async def investigation_models():
-        return catalogue(s)
+        return await validated_catalogue(s)
+
+    @app.get("/api/v1/copilot/models", dependencies=[Depends(authenticate)])
+    async def copilot_models():
+        return await validated_catalogue(s)
+
+    @app.get("/api/v1/copilot/conversations", dependencies=[Depends(authenticate), Depends(storage_ready)])
+    async def copilot_conversations(request: Request):
+        owner, role = identity(request)
+        return {"items": await asyncio.to_thread(db.list_conversations, owner, role == "Administrator")}
+
+    @app.post("/api/v1/copilot/conversations", dependencies=[Depends(authenticate), Depends(storage_ready)])
+    async def copilot_create(request: Request):
+        owner, _role = identity(request)
+        payload = {}
+        if request.headers.get("content-type", "").startswith("application/json"):
+            try:
+                payload = ConversationCreate.model_validate(await request.json()).model_dump()
+            except ValidationError:
+                raise HTTPException(400, "unsupported_copilot_request") from None
+        title = (payload.get("title") or "New conversation").strip() or "New conversation"
+        return await asyncio.to_thread(db.create_conversation, owner, title, payload.get("incident_id"), s.environment, s.cluster, payload.get("model_id"), time.time())
+
+    @app.get("/api/v1/copilot/conversations/{conversation_id}", dependencies=[Depends(authenticate), Depends(storage_ready)])
+    async def copilot_conversation(conversation_id: str, request: Request):
+        owner, role = identity(request)
+        result = await asyncio.to_thread(db.conversation, conversation_id, owner, role == "Administrator")
+        if result is None:
+            raise HTTPException(404, "conversation_not_found")
+        return result
+
+    @app.post("/api/v1/copilot/conversations/{conversation_id}/messages", dependencies=[Depends(authenticate), Depends(storage_ready)])
+    async def copilot_message(conversation_id: str, request: Request):
+        owner, role = identity(request)
+        conversation = await asyncio.to_thread(db.conversation, conversation_id, owner, role == "Administrator")
+        if conversation is None:
+            raise HTTPException(404, "conversation_not_found")
+        try:
+            payload = CopilotMessage.model_validate(await request.json()).model_dump()
+        except (ValidationError, Exception):
+            raise HTTPException(400, "unsupported_copilot_request") from None
+        incident_id = payload.get("incident_id") or conversation.get("incident_id")
+        selection = {"provider": payload.get("provider"), "model": payload.get("model")}
+        context = {"settings": s, "store": db, "engine": engine, "telemetry": telemetry_client, "kubernetes": kubernetes, "loki": loki, "incident_id": incident_id}
+        try:
+            answer = await answer_question(s, context, payload["question"], selection)
+        except ValueError as exc:
+            raise HTTPException(400, str(exc)) from None
+        now = time.time()
+        title = conversation["title"] if conversation["title"] != "New conversation" else payload["question"][:80]
+        await asyncio.to_thread(db.add_conversation_message, conversation_id, owner, "user", {"question": payload["question"]}, now, role == "Administrator")
+        updated = await asyncio.to_thread(db.add_conversation_message, conversation_id, owner, "assistant", answer, now, role == "Administrator", title, payload.get("model") or payload.get("provider"))
+        return {"conversation": updated, "answer": answer}
+
+    @app.post("/api/v1/copilot/conversations/{conversation_id}/archive", dependencies=[Depends(authenticate), Depends(storage_ready)])
+    async def copilot_archive(conversation_id: str, request: Request):
+        owner, role = identity(request)
+        result = await asyncio.to_thread(db.set_conversation_status, conversation_id, owner, "archived", time.time(), role == "Administrator")
+        if result is None:
+            raise HTTPException(404, "conversation_not_found")
+        return result
+
+    @app.post("/api/v1/copilot/conversations/{conversation_id}/delete", dependencies=[Depends(authenticate), Depends(storage_ready)])
+    async def copilot_delete(conversation_id: str, request: Request):
+        owner, role = identity(request)
+        result = await asyncio.to_thread(db.set_conversation_status, conversation_id, owner, "deleted", time.time(), role == "Administrator")
+        if result is None:
+            raise HTTPException(404, "conversation_not_found")
+        return {"id": conversation_id, "status": "deleted"}
+
+    @app.get("/api/v1/integrations/jira", dependencies=[Depends(authenticate)])
+    def jira_integration():
+        return jira_adapter.public_status(s)
+
+    @app.post("/api/v1/integrations/jira/test", dependencies=[Depends(authenticate)])
+    async def jira_test(request: Request):
+        require_role(request, "Administrator")
+        return await asyncio.to_thread(jira_adapter.test_connection, s)
+
+    @app.get("/api/v1/integrations/jira/projects", dependencies=[Depends(authenticate)])
+    async def jira_projects(request: Request):
+        require_role(request, "Administrator")
+        return await asyncio.to_thread(jira_adapter.discover_projects, s)
+
+    @app.get("/api/v1/integrations/jira/issue-types", dependencies=[Depends(authenticate)])
+    async def jira_issue_types(request: Request):
+        require_role(request, "Administrator")
+        return await asyncio.to_thread(jira_adapter.discover_issue_types, s)
+
+    @app.get("/api/v1/incidents/{incident_id}/jira", dependencies=[Depends(authenticate), Depends(storage_ready)])
+    async def incident_jira(incident_id: str):
+        incident = await asyncio.to_thread(db.get, incident_id)
+        if incident is None:
+            raise HTTPException(404, "incident_not_found")
+        return jira_adapter.status_payload(s, db, incident_id)
+
+    @app.post("/api/v1/incidents/{incident_id}/jira/preview", dependencies=[Depends(authenticate), Depends(storage_ready)])
+    async def incident_jira_preview(incident_id: str, request: Request):
+        require_role(request, "Viewer")
+        incident = await asyncio.to_thread(db.get, incident_id)
+        if incident is None:
+            raise HTTPException(404, "incident_not_found")
+        investigation = await asyncio.to_thread(db.investigation, incident_id)
+        return jira_adapter.preview_ticket(s, incident, investigation, await asyncio.to_thread(db.jira_link, incident_id))
+
+    @app.post("/api/v1/incidents/{incident_id}/jira/create", dependencies=[Depends(authenticate), Depends(storage_ready)])
+    async def incident_jira_create(incident_id: str, request: Request):
+        require_role(request, "Operator")
+        try:
+            payload = JiraCreateRequest.model_validate(await request.json())
+        except (ValidationError, Exception):
+            raise HTTPException(400, "unsupported_jira_request") from None
+        if not payload.confirm:
+            raise HTTPException(400, "jira_confirmation_required")
+        if not jira_adapter.configured(s):
+            raise HTTPException(503, "jira_unconfigured")
+        incident = await asyncio.to_thread(db.get, incident_id)
+        if incident is None:
+            raise HTTPException(404, "incident_not_found")
+        existing = await asyncio.to_thread(db.jira_link, incident_id)
+        if existing:
+            return {"status": "exists", "link": existing}
+        correlation = incident.get("correlation") or {}
+        primary = correlation.get("primary_id")
+        if primary and primary != incident_id:
+            primary_link = await asyncio.to_thread(db.jira_link, primary)
+            if primary_link:
+                return {"status": "correlated", "link": primary_link, "primary_incident_id": primary}
+        investigation = await asyncio.to_thread(db.investigation, incident_id)
+        preview = jira_adapter.preview_ticket(s, incident, investigation, None)
+        try:
+            created = await asyncio.to_thread(jira_adapter.create_issue, s, preview)
+        except PermissionError:
+            raise HTTPException(503, "jira_unconfigured") from None
+        except Exception:
+            raise HTTPException(503, "jira_create_failed") from None
+        link = await asyncio.to_thread(db.save_jira_link, incident_id, {**created, "status": "created", "summary": preview["summary"]}, time.time(), "created")
+        return {"status": "created", "link": link, "preview": preview}
+
+    @app.post("/api/v1/incidents/{incident_id}/jira/link", dependencies=[Depends(authenticate), Depends(storage_ready)])
+    async def incident_jira_link(incident_id: str, request: Request):
+        require_role(request, "Operator")
+        try:
+            payload = JiraLinkRequest.model_validate(await request.json())
+        except (ValidationError, Exception):
+            raise HTTPException(400, "unsupported_jira_request") from None
+        if not jira_adapter.configured(s):
+            raise HTTPException(503, "jira_unconfigured")
+        incident = await asyncio.to_thread(db.get, incident_id)
+        if incident is None:
+            raise HTTPException(404, "incident_not_found")
+        existing = await asyncio.to_thread(db.jira_link, incident_id)
+        if existing:
+            return {"status": "exists", "link": existing}
+        try:
+            fetched = await asyncio.to_thread(jira_adapter.fetch_issue, s, payload.issue_key)
+        except ValueError:
+            raise HTTPException(400, "invalid_jira_issue_key") from None
+        except KeyError:
+            raise HTTPException(404, "jira_issue_not_found") from None
+        except Exception:
+            raise HTTPException(503, "jira_connection_failed") from None
+        link = await asyncio.to_thread(db.save_jira_link, incident_id, fetched, time.time(), "linked")
+        return {"status": "linked", "link": link}
+
+    @app.post("/api/v1/incidents/{incident_id}/jira/refresh", dependencies=[Depends(authenticate), Depends(storage_ready)])
+    async def incident_jira_refresh(incident_id: str, request: Request):
+        require_role(request, "Operator")
+        existing = await asyncio.to_thread(db.jira_link, incident_id)
+        if not existing:
+            raise HTTPException(404, "jira_link_not_found")
+        if not jira_adapter.configured(s):
+            raise HTTPException(503, "jira_unconfigured")
+        try:
+            fetched = await asyncio.to_thread(jira_adapter.fetch_issue, s, existing["issue_key"])
+        except Exception:
+            raise HTTPException(503, "jira_connection_failed") from None
+        link = await asyncio.to_thread(db.save_jira_link, incident_id, {**existing, **fetched, "last_sync": time.time()}, time.time(), "refreshed")
+        return {"status": "refreshed", "link": link}
 
     @app.get("/api/v1/datasources", dependencies=[Depends(authenticate)])
     def datasources():

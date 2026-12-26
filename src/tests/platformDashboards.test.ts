@@ -15,6 +15,7 @@ describe("platform dashboard templates", () => {
       "Active sessions over time",
       "Databases to investigate",
     ]);
+    expect(elasticsearch?.title).toBe("Elasticsearch / OpenSearch");
     expect(elasticsearch?.panels.map((panel) => panel.title)).toContain(
       "Unassigned shards",
     );
@@ -53,6 +54,15 @@ describe("platform dashboard templates", () => {
       upgradeBundledDashboards([saved]).find((dashboard) => dashboard.id === "dash-6")
         ?.panels[0]?.title,
     ).toBe("Available databases");
+  });
+
+  it("renames the saved Elasticsearch dashboard to identify OpenSearch honestly", () => {
+    const elasticsearch = dashboards.find((dashboard) => dashboard.id === "dash-8")!;
+    const saved = { ...elasticsearch, title: "Elasticsearch" };
+    expect(
+      upgradeBundledDashboards([saved]).find((dashboard) => dashboard.id === "dash-8")
+        ?.title,
+    ).toBe("Elasticsearch / OpenSearch");
   });
 });
 

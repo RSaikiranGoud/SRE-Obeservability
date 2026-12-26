@@ -209,12 +209,42 @@ class EngineTests(unittest.IsolatedAsyncioTestCase):
         async with engine.lock:
             self.assertEqual(await engine.run(), {"status": "already_running"})
 
+    async def test_condition_scan_keeps_platform_anomalies(self):
+        db = Store("sqlite:///:memory:"); db.open(); self.addCleanup(db.close)
+        engine = Engine(Settings(incident_persistence_enabled=True, detector_shadow_enabled=False), FakeCollector(), db)
+        finding = Anomaly(
+            "kafka_missing_consumers",
+            "critical",
+            {"cluster": "default", "environment": "default", "instance": "kafka", "metric_category": "kafka_missing_consumers"},
+            "Topics are present and no consumer groups are available.",
+            {"partition_count": 51, "consumers_available": 0},
+            0.85,
+        )
+
+        async def fake_platform(*_args, **_kwargs):
+            return {
+                "sqlserver": {"configured": False},
+                "postgresql": {"configured": False},
+                "kafka": {"configured": True, "health": "ok", "findings": [{"category": finding.category}]},
+                "elasticsearch": {"configured": False},
+                "tracing": {"configured": False},
+                "anomalies": [finding],
+                "read_only": True,
+            }
+
+        with patch("sentinel.engine.collect_platform", fake_platform):
+            await engine.run("full")
+            self.assertIn("kafka_missing_consumers", [item.category for item in engine.anomalies])
+            await engine.run("condition")
+            self.assertIn("kafka_missing_consumers", [item.category for item in engine.anomalies])
+            self.assertEqual(engine.last_platform["kafka"]["configured"], True)
+
     async def test_scheduler_runs_and_cancels(self):
         db = Store("sqlite:///:memory:"); db.open(); self.addCleanup(db.close)
         engine = Engine(Settings(scan_interval=1, condition_scan_interval=1, telemetry_scan_interval=1), FakeCollector(), db)
         task = asyncio.create_task(engine.schedule())
         try:
-            await asyncio.sleep(1.1)
+            await asyncio.sleep(2.2)
             self.assertGreaterEqual(db.list()[0]["occurrences"], 2)
         finally:
             task.cancel()

@@ -286,6 +286,18 @@ export const liveBackendService = {
     liveApiEnabled?: boolean,
   ) =>
     liveRequest("/api/v1/alerts", {}, session, fetcher, liveApiEnabled),
+  intelligence: async (
+    session?: LiveSession,
+    fetcher: Fetcher = fetch,
+    liveApiEnabled?: boolean,
+  ) =>
+    liveRequest(
+      "/api/v1/intelligence",
+      {},
+      session ?? (await requireLiveSession(fetcher, liveApiEnabled)),
+      fetcher,
+      liveApiEnabled,
+    ),
   datasources: async (
     session?: LiveSession,
     fetcher: Fetcher = fetch,

@@ -4,7 +4,7 @@
 **Namespace:** `sentinel-ai-sre`  
 **Previous limit:** 1536Mi  
 **Approved limit:** 3Gi request 1Gi  
-**Current pod:** `sentinel-7bb69f65c6-gn4l5`
+**Current pod:** `sentinel-7b5bc67964-f9tz6`
 
 ## What happened
 
@@ -36,7 +36,7 @@ Measured after payload repair, with the backend Ready for more than seven hours:
 | Peak virtual size (`VmPeak`) | 2538608 kB |
 | Restart count | 0 |
 
-The 3Gi limit addresses legitimate workload demand. Peak RSS already exceeded the old 1536Mi ceiling after the history leak was removed. Each scan still loads the full incident store through `store.list(100000)`, and the collector retains a multi-thousand-series cache. Current RSS is stable near 1.3 GiB. The raised limit is not masking unbounded growth: payload size is now small, `history` is absent from stored payloads, and RSS has remained well below 3Gi since the repair.
+The 3Gi limit addresses legitimate workload demand. Peak RSS already exceeded the old 1536Mi ceiling after the history leak was removed. Each scan still loads the full incident store through `store.list(100000)`, and the collector retains a multi-thousand-series cache. After the `0.2.13` restart, current RSS is about 348–379 MiB and `VmHWM` is about 385 MiB. The raised limit is not masking unbounded growth: payload size is now small, `history` is absent from stored payloads, restart count is 0, and RSS has remained well below 3Gi.
 
 ## Residual risk
 

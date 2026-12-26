@@ -49,6 +49,7 @@ class Engine:
         self.last_scan_profile = None
         self.last_shadow = disabled_shadow_report()
         self.last_platform = {"sqlserver": {"configured": False}, "postgresql": {"configured": False}, "kafka": {"configured": False}, "elasticsearch": {"configured": False}, "tracing": {"configured": False}, "read_only": True}
+        self.last_platform_anomalies = []
         self.started_at = time.time()
 
     def recoverable(self, incidents, collection, now):
@@ -159,7 +160,8 @@ class Engine:
                 if kind in {"full", "telemetry", "trend"}:
                     platform = await collect_platform(self.s, prometheus=getattr(self.collector, "client", None), now=now)
                     self.last_platform = {key: value for key, value in platform.items() if key != "anomalies"}
-                    anomalies.extend(platform["anomalies"])
+                    self.last_platform_anomalies = list(platform["anomalies"])
+                anomalies.extend(self.last_platform_anomalies)
                 persist = self.s.incident_persistence_enabled and not self.s.detector_shadow_enabled
                 known = {i["fingerprint"]: i for i in incidents}
                 diagnoses = {}

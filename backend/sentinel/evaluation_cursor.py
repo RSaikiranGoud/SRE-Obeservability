@@ -232,11 +232,12 @@ def live_sdk_prompt(prompt, options):
 
 
 class CursorSdkTransport(httpx.AsyncBaseTransport):
-    def __init__(self, prompt_fn, model, progress, timeout_s):
+    def __init__(self, prompt_fn, model, progress, timeout_s, instruction=None):
         self.prompt_fn = prompt_fn
         self.model = model
         self.progress = progress
         self.timeout_s = timeout_s
+        self.instruction = instruction or "Supplied evidence JSON follows. Return only the Diagnosis JSON object."
         self.usage = None
         self.status_code = None
         self.error = None
@@ -248,7 +249,7 @@ class CursorSdkTransport(httpx.AsyncBaseTransport):
         messages = body.get("messages") or []
         system = next((item.get("content") for item in messages if item.get("role") == "system"), "")
         user = next((item.get("content") for item in messages if item.get("role") == "user"), "")
-        prompt = system + "\n\nSupplied evidence JSON follows. Return only the Diagnosis JSON object.\n" + user
+        prompt = system + "\n\n" + self.instruction + "\n" + user
         with tempfile.TemporaryDirectory(prefix="sentinel-cursor-eval-") as directory:
             cwd = Path(directory)
             options = isolation_options(cwd, self.model)

@@ -19,8 +19,8 @@ Lab images currently in service:
 
 | Component | Image |
 | --- | --- |
-| Backend | `harbor.k8s.ad.aurowise.com/sentinel/sentinel:0.2.10@sha256:587e6593e6d57974f088ef72a84d5456bb423f4c9e61260a2185931323b69990` |
-| Frontend | `harbor.k8s.ad.aurowise.com/sentinel/sentinel-frontend:1.8.5@sha256:efe7478c2a55155dfc845c3059cfa9b628860138142bbccfc7d39c70f55279fa` |
+| Backend | `harbor.k8s.ad.aurowise.com/sentinel/sentinel:0.2.13@sha256:f87dd1707fc1aa0c984e9aa7f3897b08048455505f18de897fef64a86b8567a6` |
+| Frontend | `harbor.k8s.ad.aurowise.com/sentinel/sentinel-frontend:1.8.9@sha256:016bdeb2d9557165b634a642a3c09a827e425652d8df3d2ad4c91a44cd36a0a6` |
 | Gateway | `harbor.k8s.ad.aurowise.com/sentinel/sentinel-auth-gateway:0.1.5@sha256:23f4e80ea7e003f6bdaf1e8ef8d21215b964d6e7c1d21ac3916dd9e12f0b3409` |
 
 ## Rollback
@@ -29,7 +29,7 @@ Lab images currently in service:
 helm rollback sentinel <previous-revision> -n sentinel
 ```
 
-For the current lab manifests, restore digest-pinned frontend `1.8.4@sha256:3253cf6593e26097a0b5f0d35579cb472e65f66c78842e415651441c42719454` if the `1.8.5` console fails. If the consolidated backend fails, restore shadow-validated `0.2.8` / `1.8.2` / `0.1.4`, or the previous known-good `0.2.6` / `1.8.2` / `0.1.4` set. To disable persistence without an image rollback, set `SENTINEL_DETECTOR_SHADOW_ENABLED=true` and `SENTINEL_INCIDENT_PERSISTENCE_ENABLED=false`. Rollback restores the previous revision. It does not rewrite incident history or delete the external database.
+For the current lab manifests, restore digest-pinned frontend `1.8.8@sha256:dd3980aafa22a2fc724bb5d47720a59bb10d518b97d711de90b51b0b7639d97a` if the `1.8.9` console fails. If the `0.2.13` backend fails, restore `0.2.12@sha256:c32e9c11ee23c14265856a9664a57f560f2045f9235b5ef645db6f36ee5956b5`. Gateway `0.1.5` is unchanged. To disable persistence without an image rollback, set `SENTINEL_DETECTOR_SHADOW_ENABLED=true` and `SENTINEL_INCIDENT_PERSISTENCE_ENABLED=false`. Rollback restores the previous revision. It does not rewrite incident history or delete the external database.
 
 ## Failed detector candidate
 

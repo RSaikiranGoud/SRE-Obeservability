@@ -12,7 +12,12 @@ type ModelOption = {
   model: string | null;
   available: boolean;
   label: string;
+  display_name?: string;
 };
+
+function modelLabel(item: ModelOption) {
+  return item.display_name || item.label;
+}
 
 function canInvestigate(role: string | null | undefined) {
   return role === "Operator" || role === "Administrator";
@@ -45,8 +50,8 @@ export function InvestigateControls({
     retry: false,
   });
   const models = modelsQuery.data?.models ?? [];
-  const labels = models.map((item) => item.label);
-  const chosen = models.find((item) => item.label === selected) ?? models.find((item) => item.provider === modelsQuery.data?.default_provider) ?? models.find((item) => item.available) ?? models[0];
+  const labels = models.map(modelLabel);
+  const chosen = models.find((item) => modelLabel(item) === selected) ?? models.find((item) => item.provider === modelsQuery.data?.default_provider) ?? models.find((item) => item.available) ?? models[0];
 
   useEffect(() => {
     if (!modelsQuery.data || selectionReady) return;
@@ -54,7 +59,7 @@ export function InvestigateControls({
       modelsQuery.data.models.find(
         (item) => item.provider === modelsQuery.data?.default_provider && item.available,
       ) ?? modelsQuery.data.models.find((item) => item.available);
-    if (preferred) setSelected(preferred.label);
+    if (preferred) setSelected(modelLabel(preferred));
     setSelectionReady(true);
   }, [modelsQuery.data, selectionReady]);
 

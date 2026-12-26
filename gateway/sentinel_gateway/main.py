@@ -298,7 +298,9 @@ def create_app(
         method = request.method.upper()
         investigate_post = method == "POST" and path.endswith("/investigate")
         datasource_test = method == "POST" and path.startswith("/api/v1/datasources/") and path.endswith("/test")
-        if method != "GET" and not ((investigate_post and settings.live_investigate_enabled) or datasource_test):
+        copilot_post = method == "POST" and path.startswith("/api/v1/copilot/")
+        jira_post = method == "POST" and (path.startswith("/api/v1/integrations/jira") or "/jira/" in path)
+        if method != "GET" and not ((investigate_post and settings.live_investigate_enabled) or datasource_test or copilot_post or jira_post):
             return no_store(JSONResponse({"detail": "live_api_disabled"}, status_code=503))
         if not settings.api_token:
             return no_store(JSONResponse({"detail": "api_auth_not_configured"}, status_code=503))
@@ -310,11 +312,16 @@ def create_app(
         url = f"{settings.backend_url}{backend_path}"
         if request.url.query:
             url = f"{url}?{request.url.query}"
-        headers = {"Accept": "application/json", "Authorization": f"Bearer {settings.api_token}"}
-        body = await request.body() if investigate_post or datasource_test else None
+        headers = {
+            "Accept": "application/json",
+            "Authorization": f"Bearer {settings.api_token}",
+            "X-Sentinel-User": session.sub,
+            "X-Sentinel-Role": session.role,
+        }
+        body = await request.body() if investigate_post or datasource_test or copilot_post or jira_post else None
         if body:
             headers["Content-Type"] = request.headers.get("content-type") or "application/json"
-        timeout = 120.0 if investigate_post else 10.0
+        timeout = 120.0 if investigate_post or copilot_post else 10.0
         upstream = http.request(method, url, headers=headers, content=body, timeout=timeout)
         return no_store(
             Response(upstream.content, status_code=upstream.status_code, media_type="application/json")
@@ -338,6 +345,12 @@ def create_app(
         "/api/v1/clusters",
         "/api/v1/analysis/run",
         "/api/telemetry/live",
+        "/api/v1/copilot/models",
+        "/api/v1/copilot/conversations",
+        "/api/v1/integrations/jira",
+        "/api/v1/integrations/jira/test",
+        "/api/v1/integrations/jira/projects",
+        "/api/v1/integrations/jira/issue-types",
     ):
         app.add_api_route(route, guarded, methods=["GET", "POST"])
 
@@ -359,6 +372,42 @@ def create_app(
 
     @app.api_route("/api/v1/datasources/{source_id}/test", methods=["POST"])
     async def datasource_test(source_id: str, request: Request):
+        return await guarded(request)
+
+    @app.api_route("/api/v1/copilot/conversations/{conversation_id}", methods=["GET"])
+    async def copilot_conversation(conversation_id: str, request: Request):
+        return await guarded(request)
+
+    @app.api_route("/api/v1/copilot/conversations/{conversation_id}/messages", methods=["POST"])
+    async def copilot_messages(conversation_id: str, request: Request):
+        return await guarded(request)
+
+    @app.api_route("/api/v1/copilot/conversations/{conversation_id}/archive", methods=["POST"])
+    async def copilot_archive(conversation_id: str, request: Request):
+        return await guarded(request)
+
+    @app.api_route("/api/v1/copilot/conversations/{conversation_id}/delete", methods=["POST"])
+    async def copilot_delete(conversation_id: str, request: Request):
+        return await guarded(request)
+
+    @app.api_route("/api/v1/incidents/{incident_id}/jira", methods=["GET"])
+    async def incident_jira(incident_id: str, request: Request):
+        return await guarded(request)
+
+    @app.api_route("/api/v1/incidents/{incident_id}/jira/preview", methods=["POST"])
+    async def incident_jira_preview(incident_id: str, request: Request):
+        return await guarded(request)
+
+    @app.api_route("/api/v1/incidents/{incident_id}/jira/create", methods=["POST"])
+    async def incident_jira_create(incident_id: str, request: Request):
+        return await guarded(request)
+
+    @app.api_route("/api/v1/incidents/{incident_id}/jira/link", methods=["POST"])
+    async def incident_jira_link(incident_id: str, request: Request):
+        return await guarded(request)
+
+    @app.api_route("/api/v1/incidents/{incident_id}/jira/refresh", methods=["POST"])
+    async def incident_jira_refresh(incident_id: str, request: Request):
         return await guarded(request)
 
     return app

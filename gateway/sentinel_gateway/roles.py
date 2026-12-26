@@ -27,12 +27,34 @@ READ_PATHS = (
     re.compile(r"^/api/v1/inventory$"),
     re.compile(r"^/api/v1/clusters$"),
     re.compile(r"^/api/telemetry/live$"),
+    re.compile(r"^/api/v1/copilot/models$"),
+    re.compile(r"^/api/v1/copilot/conversations$"),
+    re.compile(rf"^/api/v1/copilot/conversations/{UUID}$"),
+    re.compile(r"^/api/v1/integrations/jira$"),
+    re.compile(rf"^/api/v1/incidents/{UUID}/jira$"),
 )
 
-OPERATOR_PATHS = (re.compile(rf"^/api/v1/incidents/{UUID}/investigate$"),)
+OPERATOR_PATHS = (
+    re.compile(rf"^/api/v1/incidents/{UUID}/investigate$"),
+    re.compile(rf"^/api/v1/incidents/{UUID}/jira/create$"),
+    re.compile(rf"^/api/v1/incidents/{UUID}/jira/link$"),
+    re.compile(rf"^/api/v1/incidents/{UUID}/jira/refresh$"),
+)
+VIEWER_POST_PATHS = (
+    re.compile(r"^/api/v1/copilot/conversations$"),
+    re.compile(rf"^/api/v1/copilot/conversations/{UUID}/messages$"),
+    re.compile(rf"^/api/v1/copilot/conversations/{UUID}/archive$"),
+    re.compile(rf"^/api/v1/copilot/conversations/{UUID}/delete$"),
+    re.compile(rf"^/api/v1/incidents/{UUID}/jira/preview$"),
+)
 ADMIN_PATHS = (
     re.compile(r"^/api/v1/analysis/run$"),
     re.compile(r"^/api/v1/datasources/[a-z0-9_-]+/test$"),
+    re.compile(r"^/api/v1/integrations/jira/test$"),
+)
+ADMIN_GET_PATHS = (
+    re.compile(r"^/api/v1/integrations/jira/projects$"),
+    re.compile(r"^/api/v1/integrations/jira/issue-types$"),
 )
 
 
@@ -68,7 +90,11 @@ def map_groups(groups: list[str], mapping: dict[str, str]) -> str | None:
 def required_role(method: str, path: str) -> str | None:
     verb = method.upper()
     pathname = path.split("?", 1)[0]
+    if verb == "GET" and any(pattern.match(pathname) for pattern in ADMIN_GET_PATHS):
+        return "Administrator"
     if verb == "GET" and any(pattern.match(pathname) for pattern in READ_PATHS):
+        return "Viewer"
+    if verb == "POST" and any(pattern.match(pathname) for pattern in VIEWER_POST_PATHS):
         return "Viewer"
     if verb == "POST" and any(pattern.match(pathname) for pattern in OPERATOR_PATHS):
         return "Operator"

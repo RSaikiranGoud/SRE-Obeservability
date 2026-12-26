@@ -2,8 +2,8 @@
 
 **Version:** 0.3.0  
 **Chart:** `charts/sentinel` 0.3.0  
-**Lab backend:** 0.2.10  
-**Lab frontend:** 1.8.5  
+**Lab backend:** 0.2.13  
+**Lab frontend:** 1.8.9  
 **Lab gateway:** 0.1.5  
 **High availability:** not claimed  
 **Tenant isolation:** not claimed
@@ -18,8 +18,8 @@
 | Kubernetes | Read-only inventory and evidence | get/list RBAC only |
 | PostgreSQL | Read-only SQL adapter plus existing `pg_*` metrics | Monitor DSN stays server-side and must not be the incident store. Lab CNPG exists; the monitor adapter stays unconfigured. |
 | SQL Server | Read-only DMV collection | Root blockers, wait categories, I/O pressure and Availability Group health; SQL text is not collected. No lab SQL Server was found. |
-| Kafka | Prometheus exporter metrics plus optional metadata | Offline partitions and unhealthy consumers; topics and offsets are not modified. Lab Strimzi exists; the adapter stays unconfigured. |
-| Elasticsearch | Cluster, node and shard reads | Allocation, JVM, disk and thread-pool evidence; indices are not modified. Lab OpenSearch exists; the adapter stays unconfigured. |
+| Kafka | Prometheus exporter metrics plus optional metadata | Offline partitions and unhealthy consumers; topics and offsets are not modified. Lab Kafka is activated with PLAINTEXT bootstrap and NetworkPolicy egress to port 9092. |
+| Elasticsearch | Cluster, node and shard reads | Allocation, JVM, disk and thread-pool evidence; indices are not modified. Lab OpenSearch exists; the adapter stays unconfigured because no dedicated read-only credential is available. |
 | Jaeger / Tempo | Query adapter | Disabled until `SENTINEL_TRACING_URL` is authorised; Sentinel does not store traces. No lab tracing service was found. |
 
 Lab discovery is in [SENTINEL_LAB_INTEGRATION_DISCOVERY.md](SENTINEL_LAB_INTEGRATION_DISCOVERY.md).
@@ -96,8 +96,23 @@ Lab rollback targets are in [SENTINEL_UPGRADE_ROLLBACK.md](SENTINEL_UPGRADE_ROLL
 - SQL Server uses the packaged `python-tds` driver; Kafka metadata uses `kafka-python` when exporter metrics are absent
 - One backend instance collects one cluster. Additional registered clusters are listed and refused until a collector is assigned
 - Tracing queries stay disabled until an endpoint is authorised
-- Lab SQL Server, Kafka, Elasticsearch, PostgreSQL monitor and tracing adapters remain unconfigured
-- 975 leftover open incidents remain until historical reconciliation is separately reviewed and approved
+- Lab SQL Server, Elasticsearch/OpenSearch, PostgreSQL monitor and tracing adapters remain unconfigured
+- Kafka is activated. Current detector findings are the two Kafka consumer anomalies
+- Historical reconciliation was applied. Remaining open incidents are the review queue plus current Kafka faults
+- Backend memory limit is 3Gi with a 1Gi request
 - High availability and tenant isolation are not claimed
+
+## MVP acceptance checklist
+
+- [x] SSO session reaches the live console
+- [x] Command Centre shows current faults separately from the historical review queue
+- [x] Kubernetes dashboard renders live capacity, health, CPU, memory, disk, network and restarts
+- [x] Unconfigured platform dashboards do not load demonstration values
+- [x] Kafka dashboard shows the live adapter snapshot
+- [x] Manual and automatic refresh update the last successful refresh time
+- [x] Stored RCA is available for a current Kafka incident and a historical retired incident
+- [x] Administration distinguishes supported adapters from live connection state
+- [x] Grok and remediation stay disabled
+- [ ] PostgreSQL monitor, OpenSearch and SQL Server remain unconfigured until dedicated credentials exist
 
 Acceptance evidence is in [SENTINEL_MVP_ACCEPTANCE_REPORT.md](SENTINEL_MVP_ACCEPTANCE_REPORT.md).

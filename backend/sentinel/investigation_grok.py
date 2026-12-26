@@ -7,6 +7,6 @@ from .evaluation_cursor import (
 )
 
 
-def lab_grok_transport(model, timeout_s=CURSOR_TIMEOUT_S):
+def lab_grok_transport(model, timeout_s=CURSOR_TIMEOUT_S, instruction=None):
     resolve_sdk_api_key()
-    return CursorSdkTransport(live_sdk_prompt, model, [], timeout_s)
+    return CursorSdkTransport(live_sdk_prompt, model, [], timeout_s, instruction=instruction)

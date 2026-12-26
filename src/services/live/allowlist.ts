@@ -21,12 +21,28 @@ const GET_PATHS = [
   /^\/api\/v1\/alerts$/,
   /^\/api\/v1\/inventory$/,
   /^\/api\/v1\/clusters$/,
+  /^\/api\/v1\/copilot\/models$/,
+  /^\/api\/v1\/copilot\/conversations$/,
+  new RegExp(`^/api/v1/copilot/conversations/${UUID}$`),
+  /^\/api\/v1\/integrations\/jira$/,
+  /^\/api\/v1\/integrations\/jira\/projects$/,
+  /^\/api\/v1\/integrations\/jira\/issue-types$/,
+  new RegExp(`^/api/v1/incidents/${UUID}/jira$`),
 ];
 
 const POST_PATHS = [
   /^\/api\/v1\/analysis\/run$/,
   new RegExp(`^/api/v1/incidents/${UUID}/investigate$`),
   /^\/api\/v1\/datasources\/[a-z0-9_-]+\/test$/,
+  /^\/api\/v1\/copilot\/conversations$/,
+  new RegExp(`^/api/v1/copilot/conversations/${UUID}/messages$`),
+  new RegExp(`^/api/v1/copilot/conversations/${UUID}/archive$`),
+  new RegExp(`^/api/v1/copilot/conversations/${UUID}/delete$`),
+  /^\/api\/v1\/integrations\/jira\/test$/,
+  new RegExp(`^/api/v1/incidents/${UUID}/jira/preview$`),
+  new RegExp(`^/api/v1/incidents/${UUID}/jira/create$`),
+  new RegExp(`^/api/v1/incidents/${UUID}/jira/link$`),
+  new RegExp(`^/api/v1/incidents/${UUID}/jira/refresh$`),
 ];
 
 const LIST_QUERY_KEYS = new Set(["limit", "offset", "status", "cluster", "environment"]);

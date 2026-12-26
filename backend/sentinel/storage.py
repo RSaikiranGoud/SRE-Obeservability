@@ -39,6 +39,12 @@ class Store:
                 cursor.execute("CREATE INDEX IF NOT EXISTS sentinel_audit_incident ON sentinel_audit (incident_id, created_at)")
                 cursor.execute("CREATE TABLE IF NOT EXISTS sentinel_investigations (id TEXT PRIMARY KEY, incident_id TEXT NOT NULL, revision INTEGER NOT NULL, created_at DOUBLE PRECISION NOT NULL, status TEXT NOT NULL, supersedes TEXT, payload TEXT NOT NULL, UNIQUE(incident_id,revision))")
                 cursor.execute("CREATE INDEX IF NOT EXISTS sentinel_investigations_incident ON sentinel_investigations (incident_id,revision)")
+                cursor.execute("CREATE TABLE IF NOT EXISTS sentinel_conversations (id TEXT PRIMARY KEY, owner TEXT NOT NULL, title TEXT NOT NULL, status TEXT NOT NULL, incident_id TEXT, environment TEXT, cluster TEXT, model_id TEXT, created_at DOUBLE PRECISION NOT NULL, updated_at DOUBLE PRECISION NOT NULL)")
+                cursor.execute("CREATE INDEX IF NOT EXISTS sentinel_conversations_owner ON sentinel_conversations (owner, updated_at)")
+                cursor.execute("CREATE TABLE IF NOT EXISTS sentinel_conversation_messages (id TEXT PRIMARY KEY, conversation_id TEXT NOT NULL, role TEXT NOT NULL, created_at DOUBLE PRECISION NOT NULL, payload TEXT NOT NULL)")
+                cursor.execute("CREATE INDEX IF NOT EXISTS sentinel_conversation_messages_conversation ON sentinel_conversation_messages (conversation_id, created_at)")
+                cursor.execute("CREATE TABLE IF NOT EXISTS sentinel_jira_links (incident_id TEXT PRIMARY KEY, issue_key TEXT NOT NULL, issue_url TEXT NOT NULL, status TEXT, assignee TEXT, last_sync DOUBLE PRECISION, created_at DOUBLE PRECISION NOT NULL, updated_at DOUBLE PRECISION NOT NULL, failure TEXT, payload TEXT NOT NULL)")
+                cursor.execute("CREATE TABLE IF NOT EXISTS sentinel_jira_audit (id TEXT PRIMARY KEY, incident_id TEXT NOT NULL, created_at DOUBLE PRECISION NOT NULL, event TEXT NOT NULL, payload TEXT NOT NULL)")
 
     def sql(self, cursor, query, args=()):
         return cursor.execute(query.replace("?", "%s") if not self.sqlite else query, args)
@@ -235,3 +241,81 @@ class Store:
                 self.save(cursor, incident)
                 self.audit(cursor, incident_id, now, "investigated", {"revision": revision, "diagnosis": diagnosis})
         return self.investigation(incident_id)
+
+    def create_conversation(self, owner, title, incident_id, environment, cluster, model_id, now):
+        conversation_id = str(uuid.uuid4())
+        with self.lock, self.transaction():
+            with closing(self.connection.cursor()) as cursor:
+                self.sql(cursor, "INSERT INTO sentinel_conversations (id,owner,title,status,incident_id,environment,cluster,model_id,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?)", (conversation_id, owner, title, "open", incident_id, environment, cluster, model_id, now, now))
+        return self.conversation(conversation_id, owner, admin=False)
+
+    def list_conversations(self, owner, admin=False, include_archived=False):
+        with self.lock, self.transaction():
+            with closing(self.connection.cursor()) as cursor:
+                query = "SELECT id,owner,title,status,incident_id,environment,cluster,model_id,created_at,updated_at FROM sentinel_conversations"
+                args = []
+                clauses = []
+                if not admin:
+                    clauses.append("owner=?")
+                    args.append(owner)
+                if not include_archived:
+                    clauses.append("status=?")
+                    args.append("open")
+                if clauses:
+                    query += " WHERE " + " AND ".join(clauses)
+                query += " ORDER BY updated_at DESC LIMIT 100"
+                rows = self.sql(cursor, query, tuple(args)).fetchall()
+        return [{"id": row[0], "owner": row[1], "title": row[2], "status": row[3], "incident_id": row[4], "environment": row[5], "cluster": row[6], "model_id": row[7], "created_at": row[8], "updated_at": row[9]} for row in rows]
+
+    def conversation(self, conversation_id, owner, admin=False):
+        with self.lock, self.transaction():
+            with closing(self.connection.cursor()) as cursor:
+                row = self.sql(cursor, "SELECT id,owner,title,status,incident_id,environment,cluster,model_id,created_at,updated_at FROM sentinel_conversations WHERE id=?", (conversation_id,)).fetchone()
+                if not row or (not admin and row[1] != owner):
+                    return None
+                messages = self.sql(cursor, "SELECT id,role,created_at,payload FROM sentinel_conversation_messages WHERE conversation_id=? ORDER BY created_at ASC LIMIT 200", (conversation_id,)).fetchall()
+        return {"id": row[0], "owner": row[1], "title": row[2], "status": row[3], "incident_id": row[4], "environment": row[5], "cluster": row[6], "model_id": row[7], "created_at": row[8], "updated_at": row[9], "messages": [{"id": item[0], "role": item[1], "created_at": item[2], **json.loads(item[3])} for item in messages]}
+
+    def add_conversation_message(self, conversation_id, owner, role, payload, now, admin=False, title=None, model_id=None):
+        with self.lock, self.transaction():
+            with closing(self.connection.cursor()) as cursor:
+                row = self.sql(cursor, "SELECT owner,status FROM sentinel_conversations WHERE id=?", (conversation_id,)).fetchone()
+                if not row or (not admin and row[0] != owner) or row[1] != "open":
+                    return None
+                self.sql(cursor, "INSERT INTO sentinel_conversation_messages (id,conversation_id,role,created_at,payload) VALUES (?,?,?,?,?)", (str(uuid.uuid4()), conversation_id, role, now, json.dumps(payload, allow_nan=False)))
+                if title or model_id:
+                    self.sql(cursor, "UPDATE sentinel_conversations SET updated_at=?, title=COALESCE(?, title), model_id=COALESCE(?, model_id) WHERE id=?", (now, title, model_id, conversation_id))
+                else:
+                    self.sql(cursor, "UPDATE sentinel_conversations SET updated_at=? WHERE id=?", (now, conversation_id))
+        return self.conversation(conversation_id, owner, admin=admin)
+
+    def set_conversation_status(self, conversation_id, owner, status, now, admin=False):
+        with self.lock, self.transaction():
+            with closing(self.connection.cursor()) as cursor:
+                row = self.sql(cursor, "SELECT owner FROM sentinel_conversations WHERE id=?", (conversation_id,)).fetchone()
+                if not row or (not admin and row[0] != owner):
+                    return None
+                self.sql(cursor, "UPDATE sentinel_conversations SET status=?, updated_at=? WHERE id=?", (status, now, conversation_id))
+        return self.conversation(conversation_id, owner, admin=admin)
+
+    def jira_link(self, incident_id):
+        if not incident_id:
+            return None
+        with self.lock, self.transaction():
+            with closing(self.connection.cursor()) as cursor:
+                row = self.sql(cursor, "SELECT incident_id,issue_key,issue_url,status,assignee,last_sync,created_at,updated_at,failure,payload FROM sentinel_jira_links WHERE incident_id=?", (incident_id,)).fetchone()
+        if not row:
+            return None
+        return {"incident_id": row[0], "issue_key": row[1], "issue_url": row[2], "status": row[3], "assignee": row[4], "last_sync": row[5], "created_at": row[6], "updated_at": row[7], "failure": row[8], **json.loads(row[9])}
+
+    def save_jira_link(self, incident_id, link, now, event):
+        with self.lock, self.transaction():
+            with closing(self.connection.cursor()) as cursor:
+                existing = self.sql(cursor, "SELECT incident_id FROM sentinel_jira_links WHERE incident_id=?", (incident_id,)).fetchone()
+                payload = json.dumps({key: link.get(key) for key in ("summary",) if key in link}, allow_nan=False)
+                if existing:
+                    self.sql(cursor, "UPDATE sentinel_jira_links SET issue_key=?, issue_url=?, status=?, assignee=?, last_sync=?, updated_at=?, failure=?, payload=? WHERE incident_id=?", (link["issue_key"], link["issue_url"], link.get("status"), link.get("assignee"), link.get("last_sync") or now, now, link.get("failure"), payload, incident_id))
+                else:
+                    self.sql(cursor, "INSERT INTO sentinel_jira_links (incident_id,issue_key,issue_url,status,assignee,last_sync,created_at,updated_at,failure,payload) VALUES (?,?,?,?,?,?,?,?,?,?)", (incident_id, link["issue_key"], link["issue_url"], link.get("status"), link.get("assignee"), link.get("last_sync") or now, now, now, link.get("failure"), payload))
+                self.sql(cursor, "INSERT INTO sentinel_jira_audit (id,incident_id,created_at,event,payload) VALUES (?,?,?,?,?)", (str(uuid.uuid4()), incident_id, now, event, json.dumps(link, allow_nan=False)))
+        return self.jira_link(incident_id)

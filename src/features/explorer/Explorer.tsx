@@ -102,7 +102,6 @@ function DemoExplorer() {
         description="Run a query, inspect the series and keep the evidence for the investigation."
         actions={
           <>
-            {liveIncidentMode() && <Badge tone="purple">SIMULATED</Badge>}
             <Button
               variant="default"
               onClick={execute}

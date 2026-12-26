@@ -41,7 +41,7 @@ describe("live incident surfaces", () => {
   it("shows an unavailable Copilot investigation state without simulated RCA", () => {
     renderLive("/copilot");
     expect(
-      screen.getByRole("heading", { name: "Live investigations unavailable" }),
+      screen.getByRole("heading", { name: "Live Copilot unavailable" }),
     ).toBeVisible();
     expect(screen.queryByText("INC-2041")).not.toBeInTheDocument();
     expect(screen.queryByText("Root cause hypotheses")).not.toBeInTheDocument();
@@ -50,7 +50,7 @@ describe("live incident surfaces", () => {
   it("rejects a demonstration incident identifier on the live Copilot path", () => {
     renderLive("/copilot?incident=INC-2041");
     expect(
-      screen.getByRole("heading", { name: "Live investigations unavailable" }),
+      screen.getByRole("heading", { name: "Live Copilot unavailable" }),
     ).toBeVisible();
     expect(screen.queryByText("Loading stored investigation")).not.toBeInTheDocument();
     expect(screen.queryByText("Root cause hypotheses")).not.toBeInTheDocument();

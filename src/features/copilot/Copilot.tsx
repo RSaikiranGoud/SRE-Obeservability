@@ -78,13 +78,13 @@ export default function Copilot() {
           liveIncidentMode() && view === "anomalies"
             ? "Live backend anomalies. Copilot investigation reads stored RCA for a selected incident."
             : liveIncidentMode()
-              ? "Read-only stored RCA for live backend incidents. Simulated Copilot answers are not shown."
+              ? "Ask grounded infrastructure questions. Answers use live evidence and the selected model."
               : "Simulated investigation workspace. Review verified evidence before acting on hypotheses."
         }
         actions={
           <>
             <Badge tone={liveIncidentMode() ? "green" : "purple"}>
-              {liveIncidentMode() ? "LIVE BACKEND" : "SIMULATED · READ ONLY"}
+              {liveIncidentMode() ? "LIVE AI · READ ONLY" : "SIMULATED · READ ONLY"}
             </Badge>
             {!liveIncidentMode() && (
               <>

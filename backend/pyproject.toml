@@ -4,10 +4,14 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "aurowise-sentinel"
-version = "0.2.10"
+version = "0.2.14"
 description = "Read-only infrastructure anomaly detection and investigation"
 requires-python = ">=3.11"
 dependencies = ["fastapi>=0.115.12,<1", "uvicorn>=0.34.2,<1", "httpx>=0.28.1,<1", "psycopg[binary]>=3.2,<4", "python-tds>=1.16,<2", "kafka-python>=2.2,<3"]
+
+[project.optional-dependencies]
+eval = ["cursor-sdk"]
+grok = ["cursor-sdk"]
 
 [tool.setuptools.packages.find]
 include = ["sentinel*"]

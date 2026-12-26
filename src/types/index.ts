@@ -79,6 +79,7 @@ export interface PanelDisplay {
   showPoints?: boolean;
   legendPlacement?: "bottom" | "right" | "hidden";
   showThresholds?: boolean;
+  lowerIsWorse?: boolean;
   unitOnAxis?: boolean;
   overrides?: PanelOverride[];
   transforms?: PanelTransform[];

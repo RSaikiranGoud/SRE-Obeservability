@@ -22,6 +22,7 @@ describe("data source administration", () => {
     ]);
     expect(DATA_SOURCE_CATALOGUE.filter((item) => item.state === "planned")).toHaveLength(0);
     expect(JSON.stringify(DATA_SOURCE_CATALOGUE)).not.toMatch(/password|token|secret/i);
+    expect(JSON.stringify(DATA_SOURCE_CATALOGUE)).not.toMatch(/Query flags? stay disabled/i);
   });
 
   it("rejects credentialed endpoints and planned local records", () => {

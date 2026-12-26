@@ -31,7 +31,7 @@ describe("catalogue groups and dashboard origin", () => {
       panels: current.panels.map((panel) =>
         panel.id === "memory-trend"
           ? { ...panel, h: 4 }
-          : panel.id === "workloads-table"
+          : panel.id === "restarts-table"
             ? { ...panel, y: 11 }
             : panel,
       ),
@@ -40,11 +40,11 @@ describe("catalogue groups and dashboard origin", () => {
       (dashboard) => dashboard.id === "dash-1",
     )!;
     expect(upgraded.panels.find((panel) => panel.id === "memory-trend")?.h).toBe(
-      7,
+      6,
     );
     expect(
-      upgraded.panels.find((panel) => panel.id === "workloads-table")?.y,
-    ).toBe(11);
+      upgraded.panels.find((panel) => panel.id === "restarts-table")?.y,
+    ).toBe(16);
   });
   it("compacts bundled stat panels that still use the previous height", () => {
     const current = dashboards.find((dashboard) => dashboard.id === "dash-1")!;
@@ -68,7 +68,29 @@ describe("catalogue groups and dashboard origin", () => {
       upgraded.panels.find((panel) => panel.id === "memory-capacity")?.y,
     ).toBe(2);
     expect(
-      upgraded.panels.find((panel) => panel.id === "workloads-table")?.y,
-    ).toBe(11);
+      upgraded.panels.find((panel) => panel.id === "restarts-table")?.y,
+    ).toBe(16);
+  });
+  it("expands the saved platform-health dashboard with storage, network and restarts", () => {
+    const current = dashboards.find((dashboard) => dashboard.id === "dash-24")!;
+    const saved = {
+      ...current,
+      panels: current.panels.filter((panel) =>
+        [
+          "scrape-health",
+          "ready-nodes",
+          "pending-pods",
+          "nodes-not-ready",
+          "cpu-trend",
+          "memory-trend",
+        ].includes(panel.id),
+      ),
+    };
+    const upgraded = upgradeBundledDashboards([saved]).find(
+      (dashboard) => dashboard.id === "dash-24",
+    )!;
+    expect(upgraded.panels.map((panel) => panel.id)).toContain("disk-ranking");
+    expect(upgraded.panels.map((panel) => panel.id)).toContain("network-trend");
+    expect(upgraded.panels.map((panel) => panel.id)).toContain("restarts-table");
   });
 });

@@ -8,6 +8,7 @@ import {
   Database,
   Fingerprint,
   KeyRound,
+  Link2,
   LockKeyhole,
   Plus,
   ScrollText,
@@ -35,6 +36,7 @@ import {
   dataSourceStateLabel,
   validateDataSourceEndpoint,
 } from "../../services/administration/datasources";
+import { JiraIntegrations } from "./JiraIntegrations";
 
 const tiles = [
   {
@@ -78,6 +80,13 @@ const tiles = [
     icon: Bot,
     description: "Set intelligence providers and analysis policies.",
     detail: "Read-only simulated intelligence",
+  },
+  {
+    name: "Integrations",
+    slug: "integrations",
+    icon: Link2,
+    description: "Configure Jira Cloud and other outbound integrations.",
+    detail: "Jira Cloud",
   },
   {
     name: "Service accounts",
@@ -453,7 +462,7 @@ export default function Administration() {
             <>
             <Panel
               title="Supported integrations"
-              subtitle="Server-side configuration only. Secrets are never stored in the browser."
+              subtitle="Implemented adapters. This table is not the live connection state."
             >
               <DataTable>
                 <thead>
@@ -481,7 +490,7 @@ export default function Administration() {
             {liveIncidentMode() && (
             <Panel
               title="Registered data sources"
-              subtitle="Server-side catalogue. Credentials are never returned to the browser."
+              subtitle="Live configured, connected, unavailable and unconfigured states. Credentials are never returned to the browser."
             >
               {liveSources.length === 0 ? (
                 <Empty
@@ -506,7 +515,23 @@ export default function Administration() {
                       <tr key={item.id}>
                         <td>{item.id}</td>
                         <td>
-                          <Badge tone={item.configured ? "green" : "amber"}>{item.health}</Badge>
+                          <Badge
+                            tone={
+                              item.health === "connected" ||
+                              item.health === "configured" ||
+                              item.health === "ok"
+                                ? "green"
+                                : item.configured
+                                  ? "amber"
+                                  : "neutral"
+                            }
+                          >
+                            {item.configured
+                              ? item.health === "ok"
+                                ? "connected"
+                                : item.health
+                              : "unconfigured"}
+                          </Badge>
                         </td>
                         <td>{(item.capabilities || []).join(", ") || "None"}</td>
                         <td>{(item.dashboard_templates || []).join(", ") || "None"}</td>
@@ -849,6 +874,8 @@ export default function Administration() {
                 the future backend.
               </div>
             </Panel>
+          ) : section === "integrations" ? (
+            <JiraIntegrations />
           ) : (
             <Panel
               title={
@@ -941,8 +968,10 @@ export default function Administration() {
                 ))}
                 {section === "ai-configuration" && (
                   <div className="notice">
-                    <Bot size={18} /> Analysis is always simulated and read only
-                    in this release.
+                    <Bot size={18} />{" "}
+                    {liveIncidentMode()
+                      ? "Live Copilot uses validated server-side models. Infrastructure access remains read only."
+                      : "Analysis is simulated and read only in demonstration mode."}
                   </div>
                 )}
                 {section === "notification-channels" && (

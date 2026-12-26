@@ -18,6 +18,8 @@ export function seriesFor(
   const isRestart = /restart|status_phase|condition/.test(expression);
   const isLatency = /duration|latency/.test(expression);
   const isMemory = /memory|MemAvailable/.test(expression);
+  const isDisk = /filesystem|disk/.test(expression);
+  const isNetwork = /network_.*bytes/.test(expression);
   const isLag = /lag/.test(expression);
   const isSqlBlocking = /sqlserver_blocked_processes/.test(expression);
   const isPostgres = /pg_stat_activity_count/.test(expression);
@@ -74,10 +76,20 @@ export function seriesFor(
         4 * Math.cos(minutesAgo * 0.27);
       const pressure =
         s === 0 && isMemory ? Math.max(0, 1 - minutesAgo / 26) * 30 : 0;
-      const last = isMemory ? [92.8, 65.1, 48.4][s] : [64.2, 49.1, 34.6][s];
+      if (isNetwork)
+        return Math.round(
+          ([18400000, 9200000, 6100000][s] *
+            (0.72 + 0.28 * Math.sin(minutesAgo * 0.11 + s))) *
+            scale,
+        );
+      const last = isMemory
+        ? [92.8, 65.1, 48.4][s]
+        : isDisk
+          ? [81.2, 54.7, 49.1][s]
+          : [64.2, 49.1, 34.6][s];
       const value = Math.min(
         98,
-        (i === count - 1 ? last : normal + (isMemory ? 15 : 0) + pressure) *
+        (i === count - 1 ? last : normal + (isMemory || isDisk ? 15 : 0) + pressure) *
           scale,
       );
       return Number(

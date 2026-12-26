@@ -118,7 +118,7 @@ test("dashboard readability at both requested widths and themes", async ({
         await page.getByRole("button", { name: "Toggle theme" }).click();
       await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
       await expect(
-        page.getByRole("heading", { name: "Affected workloads" }),
+        page.getByRole("heading", { name: "Container restarts by pod" }),
       ).toBeVisible();
       await expect(
         page.locator(".headline-values strong").first(),

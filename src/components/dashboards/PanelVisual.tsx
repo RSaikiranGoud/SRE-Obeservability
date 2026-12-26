@@ -177,11 +177,17 @@ export function PanelVisual({
       ? "Missing"
       : stale
         ? "Stale"
-        : value >= panel.threshold
-          ? "Critical"
-          : value >= (display.warning ?? 70)
-            ? "Warning"
-            : "Normal";
+        : display.lowerIsWorse
+          ? value <= panel.threshold
+            ? "Critical"
+            : value <= (display.warning ?? 99)
+              ? "Warning"
+              : "Normal"
+          : value >= panel.threshold
+            ? "Critical"
+            : value >= (display.warning ?? 70)
+              ? "Warning"
+              : "Normal";
   const tone = (status: string) =>
     status === "Critical"
       ? "red"

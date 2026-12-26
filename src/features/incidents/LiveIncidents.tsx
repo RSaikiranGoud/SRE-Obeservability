@@ -30,6 +30,7 @@ import {
 import { mapStoredInvestigation } from "../../services/incidents/investigationView";
 import { StoredInvestigation } from "../../components/investigation/StoredInvestigation";
 import { InvestigateControls } from "../../components/investigation/InvestigateControls";
+import { JiraIncidentPanel } from "../../components/investigation/JiraIncidentPanel";
 import { LiveId, ResourceLabel } from "../../components/live/LiveLabels";
 import { LIVE_API_ENABLED } from "../../services/live/access";
 import { loadLiveInventory } from "../../services/inventory/live";
@@ -364,6 +365,7 @@ export default function LiveIncidents() {
             incidentStatus={incident.status}
             hasRevision={Boolean(investigation && investigation.status !== "not_investigated")}
           />
+          <JiraIncidentPanel incidentId={incident.id} />
           <Panel title="Related resources" subtitle="Read-only inventory relationships">
             {inventoryQuery.isLoading ? (
               <LoadingState label="Loading related resources" bars={false} />

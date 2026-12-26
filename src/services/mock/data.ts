@@ -206,23 +206,33 @@ function referencePanels(sql: boolean): DashboardPanel[] {
         }),
       ]
     : [
-        stat("ready-nodes", "Ready nodes", 0, "nodes"),
-        stat(
-          "unavailable-workloads",
-          "Unavailable workloads",
-          4,
-          "workloads",
-          4,
-          1,
-        ),
-        stat(
-          "window-restarts",
-          "Restarts in selected window",
-          8,
-          "restarts",
-          3,
-          1,
-        ),
+        { ...stat("ready-nodes", "Ready nodes", 0, "nodes"), w: 3 },
+        {
+          ...stat("running-pods", "Running pods", 3, "pods"),
+          w: 3,
+        },
+        {
+          ...stat(
+            "unavailable-workloads",
+            "Unavailable workloads",
+            6,
+            "workloads",
+            4,
+            1,
+          ),
+          w: 3,
+        },
+        {
+          ...stat(
+            "window-restarts",
+            "Restarts in selected window",
+            9,
+            "restarts",
+            3,
+            1,
+          ),
+          w: 3,
+        },
         panel(
           "memory-capacity",
           "Peak node memory utilization",
@@ -230,23 +240,29 @@ function referencePanels(sql: boolean): DashboardPanel[] {
           0,
           2,
           4,
-          2,
+          3,
           {
             fixture: "node-capacity",
             display: { min: 0, max: 100, warning: 75, peakOnly: true },
           },
         ),
+        panel("cpu-ranking", "CPU utilization by node", "Bar gauge", 4, 2, 4, 3, {
+          fixture: "node-cpu",
+          unit: "%",
+          display: { min: 0, max: 100, warning: 75, descending: true },
+        }),
         panel(
-          "memory-ranking",
-          "Memory utilization by node",
+          "disk-ranking",
+          "Filesystem utilization by node",
           "Bar gauge",
-          4,
-          2,
           8,
           2,
+          4,
+          3,
           {
-            fixture: "node-capacity",
-            display: { min: 0, max: 100, warning: 75, descending: true },
+            fixture: "node-disk",
+            unit: "%",
+            display: { min: 0, max: 100, warning: 80, descending: true },
           },
         ),
         panel(
@@ -254,14 +270,48 @@ function referencePanels(sql: boolean): DashboardPanel[] {
           "Memory pressure over time",
           "Time series",
           0,
-          4,
-          12,
-          7,
+          5,
+          6,
+          6,
           { display: { eventTime: "09:42" }, link: "/incidents/INC-2041" },
         ),
-        panel("workloads-table", "Affected workloads", "Table", 0, 11, 12, 4, {
+        panel("cpu-trend", "CPU utilization over time", "Time series", 6, 5, 6, 6, {
+          unit: "%",
+          query: '100 * (1 - avg by(instance)(rate(node_cpu_seconds_total{mode="idle"}[5m])))',
+        }),
+        panel(
+          "network-trend",
+          "Network throughput over time",
+          "Time series",
+          0,
+          11,
+          6,
+          5,
+          {
+            unit: "B/s",
+            query:
+              "sum by (instance) (rate(node_network_receive_bytes_total[5m]) + rate(node_network_transmit_bytes_total[5m]))",
+          },
+        ),
+        panel(
+          "disk-trend",
+          "Filesystem utilization over time",
+          "Time series",
+          6,
+          11,
+          6,
+          5,
+          {
+            unit: "%",
+            query:
+              "100 * (1 - node_filesystem_avail_bytes / node_filesystem_size_bytes)",
+          },
+        ),
+        panel("restarts-table", "Container restarts by pod", "Table", 0, 16, 12, 4, {
           fixture: "workloads-table",
           query: "",
+          unit: "restarts",
+          decimals: 0,
           link: "/incidents/INC-2041",
         }),
       ];
@@ -376,7 +426,13 @@ const bundledDashboards = originalDashboards.map((dashboard, index) => {
     return { ...dashboard, panels: referencePanels(index === 4) };
   if (index === 5) return { ...dashboard, panels: platformPanels("postgres") };
   if (index === 7)
-    return { ...dashboard, panels: platformPanels("elasticsearch") };
+    return {
+      ...dashboard,
+      title: "Elasticsearch / OpenSearch",
+      description:
+        "Demonstration panels use Elasticsearch naming. The lab search platform is OpenSearch.",
+      panels: platformPanels("elasticsearch"),
+    };
   if (index === 8) return { ...dashboard, panels: platformPanels("kafka") };
   if (index === 12)
     return {
@@ -608,7 +664,135 @@ const groupDashboards: Dashboard[] = [
     ],
   ),
 ];
-export const dashboards = [...bundledDashboards, ...groupDashboards];
+const platformHealthDashboard: Dashboard = {
+  id: "dash-24",
+  title: "Sentinel platform health",
+  description:
+    "Monitoring coverage, scrape health and Kubernetes capacity for the Sentinel estate.",
+  folder: "Platform engineering",
+  source: "Prometheus / prod",
+  owner: "Platform SRE",
+  tags: ["sentinel", "monitoring", "production"],
+  status: "Healthy",
+  modified: "01 Dec 2026, 09:42 UTC",
+  groupId: "system-metrics",
+  technologyTeam: "IT Operations",
+  panels: [
+    {
+      ...makePanel("scrape-health", "Healthy scrape targets"),
+      visualization: "Stat",
+      x: 0,
+      y: 0,
+      w: 3,
+      h: 2,
+      fixture: "scrape-health",
+      query: "",
+      unit: "%",
+      decimals: 1,
+      threshold: 95,
+      display: { warning: 99, lowerIsWorse: true, min: 0, max: 100 },
+    },
+    {
+      ...makePanel("ready-nodes", "Ready nodes"),
+      visualization: "Stat",
+      x: 3,
+      y: 0,
+      w: 3,
+      h: 2,
+      fixture: "ready-nodes",
+      query: "",
+      unit: "nodes",
+      decimals: 0,
+    },
+    {
+      ...makePanel("pending-pods", "Pending pods"),
+      visualization: "Stat",
+      x: 6,
+      y: 0,
+      w: 3,
+      h: 2,
+      fixture: "pending-pods",
+      query: "",
+      unit: "pods",
+      decimals: 0,
+      threshold: 5,
+      display: { warning: 1 },
+    },
+    {
+      ...makePanel("nodes-not-ready", "Nodes not ready"),
+      visualization: "Stat",
+      x: 9,
+      y: 0,
+      w: 3,
+      h: 2,
+      fixture: "nodes-not-ready",
+      query: "",
+      unit: "nodes",
+      decimals: 0,
+      threshold: 1,
+      display: { warning: 1 },
+    },
+    {
+      ...makePanel("cpu-trend", "CPU utilization over time"),
+      visualization: "Time series",
+      x: 0,
+      y: 2,
+      w: 6,
+      h: 6,
+      unit: "%",
+      query:
+        '100 * (1 - avg by(instance)(rate(node_cpu_seconds_total{mode="idle"}[5m])))',
+    },
+    {
+      ...makePanel("memory-trend", "Memory pressure over time"),
+      visualization: "Time series",
+      x: 6,
+      y: 2,
+      w: 6,
+      h: 6,
+      unit: "%",
+    },
+    {
+      ...makePanel("disk-ranking", "Filesystem utilization by node"),
+      visualization: "Bar gauge",
+      x: 0,
+      y: 8,
+      w: 6,
+      h: 4,
+      fixture: "node-disk",
+      query: "",
+      unit: "%",
+      display: { min: 0, max: 100, warning: 80, descending: true },
+    },
+    {
+      ...makePanel("network-trend", "Network throughput over time"),
+      visualization: "Time series",
+      x: 6,
+      y: 8,
+      w: 6,
+      h: 4,
+      unit: "B/s",
+      query:
+        "sum by (instance) (rate(node_network_receive_bytes_total[5m]) + rate(node_network_transmit_bytes_total[5m]))",
+    },
+    {
+      ...makePanel("restarts-table", "Container restarts by pod"),
+      visualization: "Table",
+      x: 0,
+      y: 12,
+      w: 12,
+      h: 4,
+      fixture: "workloads-table",
+      query: "",
+    },
+  ],
+  variables: [],
+};
+export const dashboards = [
+  ...bundledDashboards,
+  platformHealthDashboard,
+  ...groupDashboards,
+];
 export const bundledDashboardIds = new Set(
   dashboards.map((dashboard) => dashboard.id),
 );
@@ -640,6 +824,63 @@ export function upgradeBundledDashboards(saved: Dashboard[]) {
       dashboard.panels.length === genericTitles.length &&
       dashboard.panels.every((panel, index) => panel.title === genericTitles[index]) &&
       replacement.panels.some((panel) => !genericTitles.includes(panel.title))
+    )
+      return { ...dashboard, panels: replacement.panels };
+    const previousKubernetesIds = [
+      "ready-nodes",
+      "unavailable-workloads",
+      "window-restarts",
+      "memory-capacity",
+      "memory-ranking",
+      "memory-trend",
+      "workloads-table",
+    ];
+    if (
+      dashboard.id === "dash-1" &&
+      replacement &&
+      dashboard.panels.length === previousKubernetesIds.length &&
+      dashboard.panels.every(
+        (panel, index) => panel.id === previousKubernetesIds[index],
+      )
+    )
+      return { ...dashboard, panels: replacement.panels };
+    if (
+      dashboard.id === "dash-1" &&
+      replacement &&
+      dashboard.panels.some(
+        (panel) => panel.id === "restarts-table" && panel.unit === "%",
+      )
+    )
+      return { ...dashboard, panels: replacement.panels };
+    if (
+      dashboard.id === "dash-8" &&
+      replacement &&
+      dashboard.title === "Elasticsearch"
+    )
+      return {
+        ...dashboard,
+        title: replacement.title,
+        description: replacement.description,
+        panels:
+          dashboard.modified === original?.modified
+            ? replacement.panels
+            : dashboard.panels,
+      };
+    const previousPlatformHealthIds = [
+      "scrape-health",
+      "ready-nodes",
+      "pending-pods",
+      "nodes-not-ready",
+      "cpu-trend",
+      "memory-trend",
+    ];
+    if (
+      dashboard.id === "dash-24" &&
+      replacement &&
+      dashboard.panels.length === previousPlatformHealthIds.length &&
+      dashboard.panels.every(
+        (panel, index) => panel.id === previousPlatformHealthIds[index],
+      )
     )
       return { ...dashboard, panels: replacement.panels };
     if (

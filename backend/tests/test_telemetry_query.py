@@ -6,7 +6,7 @@ from sentinel.config import Settings
 from sentinel.main import create_app
 from sentinel.models import Collection
 from sentinel.prometheus import Prometheus
-from sentinel.telemetry_query import validate_request
+from sentinel.telemetry_query import CATALOGUE, validate_request
 
 
 class FakeCollector:
@@ -59,6 +59,14 @@ class TelemetryQueryTests(unittest.TestCase):
         self.assertNotIn("https://metrics.test", encoded)
         self.assertTrue(payload["enabled"])
         self.assertEqual(payload["environment"], "aurowise")
+        query_ids = {item["id"] for item in payload["queries"]}
+        self.assertTrue({"node-cpu", "node-memory", "node-disk", "node-network", "pod-restarts", "workload-unavailable"} <= query_ids)
+        self.assertEqual(payload["panel_map"]["cpu-trend"], "node-cpu")
+        self.assertEqual(payload["panel_map"]["restarts-table"], "pod-restarts")
+        self.assertEqual(
+            CATALOGUE["workload-unavailable"]["query"],
+            "sum(kube_deployment_status_replicas_unavailable)",
+        )
 
     def test_range_query_uses_server_catalogue(self):
         seen = []

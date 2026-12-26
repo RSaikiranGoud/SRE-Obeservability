@@ -17,7 +17,7 @@ helm upgrade --install sentinel charts/sentinel -n sentinel --create-namespace -
 
 The first backend activation keeps `detectorShadowEnabled=true` and `incidentPersistenceEnabled=false`. Enable persistence only after shadow acceptance. Keep `historicalReconciliationEnabled=false` and `labGrokEnabled=false`. Gateway probes use `/healthz`. Frontend and gateway live-proxy flags stay false until the customer OIDC issuer, client and public origin are configured.
 
-The authorised lab currently runs digest-pinned backend `0.2.10`, frontend `1.8.5` and gateway `0.1.5` with persistence enabled for new detections. That lab ConfigMap is not the chart default.
+The authorised lab currently runs digest-pinned backend `0.2.13`, frontend `1.8.9` and gateway `0.1.5` with persistence enabled for new detections. That lab ConfigMap is not the chart default.
 
 Value examples:
 

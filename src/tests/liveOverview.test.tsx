@@ -25,13 +25,14 @@ describe("live command centre", () => {
     expect(screen.getByText("What is the impact")).toBeVisible();
     expect(screen.getByText("What to do next")).toBeVisible();
     expect(screen.getByRole("heading", { name: "Estate summary" })).toBeVisible();
-    expect(screen.getByRole("heading", { name: "Priority incidents" })).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Current verified faults" })).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Historical review queue" })).toBeVisible();
     expect(screen.getByRole("heading", { name: "Firing alerts" })).toBeVisible();
     expect(screen.getByRole("heading", { name: "Current anomalies" })).toBeVisible();
     expect(screen.getByRole("heading", { name: "Latest investigation findings" })).toBeVisible();
     expect(screen.getByRole("heading", { name: "RCA evidence" })).toBeVisible();
     expect(screen.getByRole("heading", { name: "Recommended next actions" })).toBeVisible();
-    expect(await screen.findByRole("heading", { name: "Live incidents unavailable" })).toBeVisible();
+    expect(await screen.findAllByRole("heading", { name: "Live incidents unavailable" })).toHaveLength(2);
     expect(await screen.findByRole("heading", { name: "Live alerts unavailable" })).toBeVisible();
     expect(screen.queryByText("INC-2041")).not.toBeInTheDocument();
     expect(screen.queryByText("Memory pressure on worker-03")).not.toBeInTheDocument();

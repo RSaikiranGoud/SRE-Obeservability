@@ -41,3 +41,12 @@ class InvestigationModelCatalogueTests(unittest.TestCase):
         with patch.dict("os.environ", {"GROK_BUILD_API_KEY": "", "CURSOR_API_KEY": ""}, clear=False):
             with self.assertRaises(RuntimeError):
                 lab_grok_transport("grok-4.7")
+
+    def test_xai_key_does_not_mark_grok_available(self):
+        from sentinel.investigation_models import grok_credentials_present
+
+        with patch.dict("os.environ", {"GROK_BUILD_API_KEY": "", "CURSOR_API_KEY": "xai-not-accepted"}, clear=False):
+            self.assertFalse(grok_credentials_present())
+            settings = Settings(lab_grok_enabled=True, grok_model="grok-4.7")
+            grok = next(item for item in catalogue(settings)["models"] if item["id"] == "grok-4.7")
+            self.assertFalse(grok["available"])

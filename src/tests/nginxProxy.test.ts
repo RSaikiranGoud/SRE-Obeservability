@@ -42,5 +42,23 @@ describe("live API allowlist", () => {
     );
     expect(isAllowlistedLiveRequest("/health")).toBe(false);
     expect(isAllowlistedLiveRequest("/api/v1/analysis/run", "GET")).toBe(false);
+    expect(isAllowlistedLiveRequest("/api/v1/copilot/models")).toBe(true);
+    expect(isAllowlistedLiveRequest("/api/v1/copilot/conversations", "POST")).toBe(true);
+    expect(
+      isAllowlistedLiveRequest(
+        "/api/v1/copilot/conversations/3fa85f64-5717-4562-b3fc-2c963f66afa6/messages",
+        "POST",
+      ),
+    ).toBe(true);
+    expect(isAllowlistedLiveRequest("/api/v1/integrations/jira")).toBe(true);
+    expect(isAllowlistedLiveRequest("/api/v1/integrations/jira/projects")).toBe(true);
+    expect(isAllowlistedLiveRequest("/api/v1/integrations/jira/issue-types")).toBe(true);
+    expect(
+      isAllowlistedLiveRequest(
+        "/api/v1/incidents/3fa85f64-5717-4562-b3fc-2c963f66afa6/jira/create",
+        "POST",
+      ),
+    ).toBe(true);
+    expect(isAllowlistedLiveRequest("/api/v1/copilot/query?q=up")).toBe(false);
   });
 });

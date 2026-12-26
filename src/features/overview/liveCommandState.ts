@@ -15,6 +15,26 @@ export function priorityLiveIncidents(incidents: LiveIncidentView[]) {
     });
 }
 
+export function currentLiveFaults(
+  incidents: LiveIncidentView[],
+  anomalies: LiveAnomalyView[],
+) {
+  const fingerprints = new Set(anomalies.map((anomaly) => anomaly.fingerprint));
+  return priorityLiveIncidents(incidents).filter((incident) =>
+    fingerprints.has(incident.fingerprint),
+  );
+}
+
+export function historicalReviewIncidents(
+  incidents: LiveIncidentView[],
+  anomalies: LiveAnomalyView[],
+) {
+  const fingerprints = new Set(anomalies.map((anomaly) => anomaly.fingerprint));
+  return priorityLiveIncidents(incidents).filter(
+    (incident) => !fingerprints.has(incident.fingerprint),
+  );
+}
+
 export function liveCommandStatus(
   incidents: LiveIncidentView[],
   anomalies: LiveAnomalyView[],
@@ -41,7 +61,10 @@ export function affectedLiveResources(incidents: LiveIncidentView[]) {
   }));
 }
 
-export function liveNextAction(primary: LiveIncidentView | undefined) {
+export function liveNextAction(
+  primary: LiveIncidentView | undefined,
+  reviewCount = 0,
+) {
   if (primary) {
     return {
       label: "Open priority incident",
@@ -49,9 +72,16 @@ export function liveNextAction(primary: LiveIncidentView | undefined) {
       path: `/incidents/${primary.id}`,
     };
   }
+  if (reviewCount) {
+    return {
+      label: "Review historical incidents",
+      detail: `${reviewCount} open incident${reviewCount === 1 ? "" : "s"} remain for historical review.`,
+      path: "/incidents",
+    };
+  }
   return {
     label: "Review current anomalies",
-    detail: "No open incidents. Detector output remains available for review.",
+    detail: "No current verified faults. Detector output remains available for review.",
     path: "/copilot?view=anomalies",
   };
 }
