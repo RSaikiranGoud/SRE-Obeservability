@@ -29,7 +29,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: sentinel
-          image: harbor.k8s.ad.aurowise.com/sentinel/sentinel:0.2.8@sha256:PENDING_APPROVED_BUILD
+          image: harbor.k8s.ad.aurowise.com/sentinel/sentinel:0.2.8@sha256:392e0009432e2f343b52b39f01412904f54081b21ebcbfba8f5f9afa19aa8f24
           imagePullPolicy: IfNotPresent
           ports:
             - name: http

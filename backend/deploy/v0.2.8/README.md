@@ -1,8 +1,8 @@
 # Backend 0.2.8 prepared release
 
-**Status:** image built on the authorised jumpbox. Not published or deployed. Publish remains blocked without a valid project-scoped Harbor robot.  
+**Status:** image published, digest-pinned and shadow-validated. Persistence stays disabled. The lab later moved to backend `0.2.10`.
 **Do not reuse:** backend `0.2.7`  
-**Current lab rollback image:** `sentinel:0.2.6@sha256:db30cc7e6b42ecfc2a712146d45861993e60a11c32e48b0e59df6c6d0f30b4fe`
+**Current backend rollback image:** `sentinel:0.2.8@sha256:392e0009432e2f343b52b39f01412904f54081b21ebcbfba8f5f9afa19aa8f24`
 
 This package corrects the mixed-resolution telemetry-gap regression. The next authorised deploy must start with shadow validation and incident persistence disabled.
 
@@ -44,7 +44,7 @@ If a later authorised 0.2.8 deploy fails validation:
 
 ## Local build record
 
-The authorised jumpbox built `harbor.k8s.ad.aurowise.com/sentinel/sentinel:0.2.8` from `6fa4db1`. The local image ID is `sha256:392e0009432e2f343b52b39f01412904f54081b21ebcbfba8f5f9afa19aa8f24`. The digest in `deployment.yaml` stays `PENDING_APPROVED_BUILD` until a registry push succeeds.
+The authorised jumpbox built `harbor.k8s.ad.aurowise.com/sentinel/sentinel:0.2.8` from `6fa4db1`. The published digest is `sha256:392e0009432e2f343b52b39f01412904f54081b21ebcbfba8f5f9afa19aa8f24`.
 
 Shadow observation can use `scripts/shadow_observe_live.py` after a digest-pinned shadow deploy. Persistence, Grok, remediation and historical reconciliation stay disabled.
 
