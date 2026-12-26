@@ -2,7 +2,7 @@
 
 **Date:** 26 December 2026  
 **Approved checkpoint reviewed:** `9e91f2c`  
-**Current local source revision:** `ff47fdd`  
+**Current local source revision:** `8fc52c3`  
 **Lab deploy:** performed  
 **High availability:** not claimed  
 **Tenant isolation:** not claimed  
