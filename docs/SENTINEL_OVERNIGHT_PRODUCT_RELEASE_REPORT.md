@@ -3,6 +3,7 @@
 **Date:** 26 December 2026  
 **Programme:** Overnight deployment and product engineering  
 **Approved checkpoint reviewed:** `23451af`  
+**Current local source revision:** `e90d5e0`  
 **Lab deploy of overnight source:** performed  
 **High availability:** not claimed  
 **Tenant isolation:** not claimed  
@@ -55,6 +56,10 @@ Overnight local commits after `23451af`, not pushed to remote `main`:
 | `73effce` | Product documentation, demonstration screenshots and this report |
 | `9a69275` | Overnight report source-revision correction |
 | `b366ede` | Overnight report alignment with the latest local source revision |
+| `b692f88` | Published detector `0.2.8` digest pin after shadow validation |
+| `8ee88d9` | Incident list paging beyond the first store batch |
+| `b00a1be` | Consolidated lab image pins and authenticated API allowlist |
+| `e90d5e0` | Overnight lab release, rollback targets and remaining gated work |
 
 `origin/main` was not updated. Untracked leftovers were left uncommitted: `.cursor/mcp.json`, `backend/artifacts/evaluation/phase3b2-src-backup/`, `docs/SENTINEL_BACKEND_ARCHITECTURE_AUDIT.md`, `docs/SENTINEL_BACKEND_INTEGRATION_ASSESSMENT.md`.
 
