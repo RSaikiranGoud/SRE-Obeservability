@@ -1,0 +1,36 @@
+# Redirect HTTP to HTTPS before session cookies are issued.
+# Lab Traefik uses traefik.io/v1alpha1 Middleware. Shared Traefik itself is unchanged.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: sentinel-https-redirect
+  namespace: sentinel-ai-sre
+spec:
+  redirectScheme:
+    scheme: https
+    permanent: true
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: sentinel-frontend
+  namespace: sentinel-ai-sre
+  annotations:
+    traefik.ingress.kubernetes.io/router.middlewares: sentinel-ai-sre-sentinel-https-redirect@kubernetescrd
+spec:
+  ingressClassName: traefik
+  tls:
+    - hosts:
+        - sentinel.k8s.ad.aurowise.com
+      secretName: sentinel-frontend-tls
+  rules:
+    - host: sentinel.k8s.ad.aurowise.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: sentinel-frontend
+                port:
+                  name: http

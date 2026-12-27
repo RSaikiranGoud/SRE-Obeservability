@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" width="80" height="80" fill="none">
+  <defs>
+    <linearGradient id="sentinel-shield" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#00A868"/>
+      <stop offset="50%" stop-color="#00C47A"/>
+      <stop offset="100%" stop-color="#00E599"/>
+    </linearGradient>
+    <linearGradient id="sentinel-inner" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#009159"/>
+      <stop offset="100%" stop-color="#00C87E"/>
+    </linearGradient>
+  </defs>
+  <!-- Outer Shield Border -->
+  <path d="M 40 12 L 64 20 L 64 44 C 64 58 53 66 40 71 C 27 66 16 58 16 44 L 16 20 Z" 
+        stroke="url(#sentinel-shield)" stroke-width="5" stroke-linejoin="round" fill="none"/>
+  <!-- Inner Shield Fill -->
+  <path d="M 40 21 L 57 27 L 57 44 C 57 54 48 61 40 65 C 32 61 23 54 23 44 L 23 27 Z" 
+        fill="url(#sentinel-inner)"/>
+  <!-- Center Bullseye Ring (White) -->
+  <circle cx="40" cy="42" r="7.5" stroke="#FFFFFF" stroke-width="3.2" fill="none"/>
+  <!-- Center Dot (Green) -->
+  <circle cx="40" cy="42" r="3.5" fill="#00A868"/>
+</svg>

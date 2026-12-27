@@ -1,0 +1,549 @@
+# DEPLOYED sequentially for the approved fault-lab evaluation.
+# Apply one scenario at a time after the namespace controls exist.
+# Image is the Harbor mirror of busybox 1.36.1, pinned by digest.
+# All containers are non-root, drop ALL capabilities and use no host mounts.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: fault-lab-workload
+  namespace: sentinel-fault-lab
+  labels:
+    sentinel.aurowise.com/apply: "true"
+automountServiceAccountToken: false
+imagePullSecrets:
+  - name: fault-lab-registry
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: healthy-control
+  namespace: sentinel-fault-lab
+  labels:
+    sentinel.aurowise.com/apply: "true"
+    sentinel.aurowise.com/scenario: healthy-control
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: healthy-control
+  template:
+    metadata:
+      labels:
+        app: healthy-control
+        sentinel.aurowise.com/scenario: healthy-control
+    spec:
+      serviceAccountName: fault-lab-workload
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: app
+          image: harbor.k8s.ad.aurowise.com/sentinel/fault-lab-busybox:1.36@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f
+          imagePullPolicy: IfNotPresent
+          command: ["sh", "-c", "sleep 86400"]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              cpu: 50m
+              memory: 32Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: oomkilled
+  namespace: sentinel-fault-lab
+  labels:
+    sentinel.aurowise.com/apply: "true"
+    sentinel.aurowise.com/scenario: oomkilled
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: oomkilled
+  template:
+    metadata:
+      labels:
+        app: oomkilled
+        sentinel.aurowise.com/scenario: oomkilled
+    spec:
+      serviceAccountName: fault-lab-workload
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: app
+          image: harbor.k8s.ad.aurowise.com/sentinel/fault-lab-busybox:1.36@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f
+          imagePullPolicy: IfNotPresent
+          command: ["sh", "-c", "x=xxxxxxxx; while true; do x=$x$x$x$x; done"]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 8Mi
+            limits:
+              cpu: 50m
+              memory: 16Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: crashloop
+  namespace: sentinel-fault-lab
+  labels:
+    sentinel.aurowise.com/apply: "true"
+    sentinel.aurowise.com/scenario: crashloop
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: crashloop
+  template:
+    metadata:
+      labels:
+        app: crashloop
+        sentinel.aurowise.com/scenario: crashloop
+    spec:
+      serviceAccountName: fault-lab-workload
+      automountServiceAccountToken: false
+      restartPolicy: Always
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: app
+          image: harbor.k8s.ad.aurowise.com/sentinel/fault-lab-busybox:1.36@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f
+          imagePullPolicy: IfNotPresent
+          command: ["sh", "-c", "echo crashloop-demo-exit; exit 1"]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              cpu: 50m
+              memory: 32Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cpu-throttle
+  namespace: sentinel-fault-lab
+  labels:
+    sentinel.aurowise.com/apply: "true"
+    sentinel.aurowise.com/scenario: cpu-throttle
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: cpu-throttle
+  template:
+    metadata:
+      labels:
+        app: cpu-throttle
+        sentinel.aurowise.com/scenario: cpu-throttle
+    spec:
+      serviceAccountName: fault-lab-workload
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: app
+          image: harbor.k8s.ad.aurowise.com/sentinel/fault-lab-busybox:1.36@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f
+          imagePullPolicy: IfNotPresent
+          command: ["sh", "-c", "while true; do :; done"]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              cpu: 20m
+              memory: 32Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pending-unschedulable
+  namespace: sentinel-fault-lab
+  labels:
+    sentinel.aurowise.com/apply: "true"
+    sentinel.aurowise.com/scenario: pending
+    app: pending-unschedulable
+spec:
+  serviceAccountName: fault-lab-workload
+  automountServiceAccountToken: false
+  nodeSelector:
+    sentinel.aurowise.com/no-such-node: "true"
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 65534
+    runAsGroup: 65534
+    seccompProfile:
+      type: RuntimeDefault
+  containers:
+    - name: app
+      image: harbor.k8s.ad.aurowise.com/sentinel/fault-lab-busybox:1.36@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f
+      imagePullPolicy: IfNotPresent
+      command: ["sh", "-c", "sleep 3600"]
+      resources:
+        requests:
+          cpu: 10m
+          memory: 16Mi
+        limits:
+          cpu: 50m
+          memory: 32Mi
+      securityContext:
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: true
+        capabilities:
+          drop: ["ALL"]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: invalid-image
+  namespace: sentinel-fault-lab
+  labels:
+    sentinel.aurowise.com/apply: "true"
+    sentinel.aurowise.com/scenario: invalid-image
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: invalid-image
+  template:
+    metadata:
+      labels:
+        app: invalid-image
+        sentinel.aurowise.com/scenario: invalid-image
+    spec:
+      serviceAccountName: fault-lab-workload
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: app
+          image: harbor.k8s.ad.aurowise.com/sentinel/does-not-exist:invalid
+          imagePullPolicy: IfNotPresent
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              cpu: 50m
+              memory: 32Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: failed-readiness
+  namespace: sentinel-fault-lab
+  labels:
+    sentinel.aurowise.com/apply: "true"
+    sentinel.aurowise.com/scenario: failed-readiness
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: failed-readiness
+  template:
+    metadata:
+      labels:
+        app: failed-readiness
+        sentinel.aurowise.com/scenario: failed-readiness
+    spec:
+      serviceAccountName: fault-lab-workload
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: app
+          image: harbor.k8s.ad.aurowise.com/sentinel/fault-lab-busybox:1.36@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f
+          imagePullPolicy: IfNotPresent
+          command: ["sh", "-c", "sleep 86400"]
+          readinessProbe:
+            httpGet:
+              path: /ready
+              port: 8080
+            periodSeconds: 5
+            failureThreshold: 2
+          ports:
+            - name: http
+              containerPort: 8080
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              cpu: 50m
+              memory: 32Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: missing-dependency
+  namespace: sentinel-fault-lab
+  labels:
+    sentinel.aurowise.com/apply: "true"
+    sentinel.aurowise.com/scenario: missing-dependency
+spec:
+  selector:
+    app: missing-dependency-backend
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 8080
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: missing-dependency
+  namespace: sentinel-fault-lab
+  labels:
+    sentinel.aurowise.com/apply: "true"
+    sentinel.aurowise.com/scenario: missing-dependency
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: missing-dependency
+  template:
+    metadata:
+      labels:
+        app: missing-dependency
+        sentinel.aurowise.com/scenario: missing-dependency
+    spec:
+      serviceAccountName: fault-lab-workload
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: app
+          image: harbor.k8s.ad.aurowise.com/sentinel/fault-lab-busybox:1.36@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f
+          imagePullPolicy: IfNotPresent
+          command: ["sh", "-c", "echo connecting-to-missing-dependency; wget -T 2 -q -O - http://missing-dependency:8080/; exit 1"]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              cpu: 50m
+              memory: 32Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: application-latency
+  namespace: sentinel-fault-lab
+  labels:
+    sentinel.aurowise.com/apply: "true"
+    sentinel.aurowise.com/scenario: application-latency
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: application-latency
+  template:
+    metadata:
+      labels:
+        app: application-latency
+        sentinel.aurowise.com/scenario: application-latency
+    spec:
+      serviceAccountName: fault-lab-workload
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: app
+          image: harbor.k8s.ad.aurowise.com/sentinel/fault-lab-busybox:1.36@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f
+          imagePullPolicy: IfNotPresent
+          command: ["sh", "-c", "echo latency-scenario-no-http-listener; sleep 3600"]
+          readinessProbe:
+            exec:
+              command: ["sh", "-c", "sleep 8"]
+            periodSeconds: 10
+            timeoutSeconds: 2
+            failureThreshold: 2
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              cpu: 50m
+              memory: 32Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cascade-backend
+  namespace: sentinel-fault-lab
+  labels:
+    sentinel.aurowise.com/apply: "true"
+    sentinel.aurowise.com/scenario: cascade
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: cascade-backend
+  template:
+    metadata:
+      labels:
+        app: cascade-backend
+        sentinel.aurowise.com/scenario: cascade
+    spec:
+      serviceAccountName: fault-lab-workload
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: app
+          image: harbor.k8s.ad.aurowise.com/sentinel/fault-lab-busybox:1.36@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f
+          imagePullPolicy: IfNotPresent
+          command: ["sh", "-c", "echo cascade-backend-exit; exit 1"]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              cpu: 50m
+              memory: 32Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: cascade-backend
+  namespace: sentinel-fault-lab
+  labels:
+    sentinel.aurowise.com/apply: "true"
+    sentinel.aurowise.com/scenario: cascade
+spec:
+  selector:
+    app: cascade-backend
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 8080
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cascade-frontend
+  namespace: sentinel-fault-lab
+  labels:
+    sentinel.aurowise.com/apply: "true"
+    sentinel.aurowise.com/scenario: cascade
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: cascade-frontend
+  template:
+    metadata:
+      labels:
+        app: cascade-frontend
+        sentinel.aurowise.com/scenario: cascade
+    spec:
+      serviceAccountName: fault-lab-workload
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: app
+          image: harbor.k8s.ad.aurowise.com/sentinel/fault-lab-busybox:1.36@sha256:b7f3d86d6e84fc17718c48bcde1450807faa2d56704205c697b4bd5df7b9e29f
+          imagePullPolicy: IfNotPresent
+          command: ["sh", "-c", "echo cascade-frontend-calling-backend; wget -T 2 -q -O - http://cascade-backend:8080/ || echo backend-unavailable; sleep 3600"]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              cpu: 50m
+              memory: 32Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]

@@ -1,0 +1,60 @@
+{
+  "identity": "system:serviceaccount:sentinel-ai-sre:sentinel",
+  "checks": [
+    {
+      "verb": "get",
+      "resource": "pods",
+      "allowed": true,
+      "expected": true
+    },
+    {
+      "verb": "list",
+      "resource": "events",
+      "allowed": true,
+      "expected": true
+    },
+    {
+      "verb": "list",
+      "resource": "services",
+      "allowed": true,
+      "expected": true
+    },
+    {
+      "verb": "get",
+      "resource": "secrets",
+      "allowed": false,
+      "expected": false
+    },
+    {
+      "verb": "patch",
+      "resource": "deployments.apps",
+      "allowed": false,
+      "expected": false
+    },
+    {
+      "verb": "delete",
+      "resource": "pods",
+      "allowed": false,
+      "expected": false
+    },
+    {
+      "verb": "create",
+      "resource": "pods/exec",
+      "allowed": false,
+      "expected": false
+    },
+    {
+      "verb": "update",
+      "resource": "deployments.apps/scale",
+      "allowed": false,
+      "expected": false
+    },
+    {
+      "verb": "create",
+      "resource": "pods",
+      "allowed": false,
+      "expected": false
+    }
+  ],
+  "status": "passed"
+}

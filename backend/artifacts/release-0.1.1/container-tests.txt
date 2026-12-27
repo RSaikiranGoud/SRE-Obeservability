@@ -1,0 +1,169 @@
+docker : /usr/local/lib/python3.13/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` 
+with `starlette.testclient` is deprecated; install `httpx2` instead.
+At line:2 char:1
++ docker run --rm --network none --mount 'type=bind,source=C:\Users\gdi ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (/usr/local/lib/...ttpx2` instead.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+  from starlette.testclient import TestClient as TestClient  # noqa
+test_authenticated_scan_and_incident (test_application.ApiTests.test_authenticated_scan_and_incident) ... ok
+test_database_failure_not_ready (test_application.ApiTests.test_database_failure_not_ready) ... ok
+test_missing_auth_fails_closed (test_application.ApiTests.test_missing_auth_fails_closed) ... ok
+test_thresholds_and_auth (test_application.ConfigTests.test_thresholds_and_auth) ... ok
+test_url_credentials_rejected (test_application.ConfigTests.test_url_credentials_rejected) ... ok
+test_budget_deferred_investigation_runs_next_scan 
+(test_application.EngineTests.test_budget_deferred_investigation_runs_next_scan) ... ok
+test_llm_budget_and_recovery_guard (test_application.EngineTests.test_llm_budget_and_recovery_guard) ... ok
+test_model_failure_refresh_is_rate_limited (test_application.EngineTests.test_model_failure_refresh_is_rate_limited) 
+... ok
+test_overlap_rejected (test_application.EngineTests.test_overlap_rejected) ... ok
+test_repeatable_seven_day_pipeline (test_application.EngineTests.test_repeatable_seven_day_pipeline) ... ok
+test_scaled_away_pod_is_not_missing_telemetry 
+(test_application.EngineTests.test_scaled_away_pod_is_not_missing_telemetry) ... ok
+test_scheduler_runs_and_cancels (test_application.EngineTests.test_scheduler_runs_and_cancels) ... ok
+test_input_budget (test_application.InvestigationTests.test_input_budget) ... ok
+test_invented_evidence_rejected (test_application.InvestigationTests.test_invented_evidence_rejected) ... ok
+test_outage_preserves_diagnosis (test_application.InvestigationTests.test_outage_preserves_diagnosis) ... ok
+test_valid_structured_diagnosis_and_redaction 
+(test_application.InvestigationTests.test_valid_structured_diagnosis_and_redaction) ... ok
+test_postgres_storage (test_application.PostgresTests.test_postgres_storage) ... skipped 'requires dedicated 
+disposable PostgreSQL database'
+test_dedup_recovery_reopen_audit (test_application.StorageTests.test_dedup_recovery_reopen_audit) ... ok
+test_history_skips_unavailable_30d (test_boundaries.BoundaryTests.test_history_skips_unavailable_30d) ... ok
+test_history_uses_metric_specific_probe (test_boundaries.BoundaryTests.test_history_uses_metric_specific_probe) ... ok
+test_kubernetes_correlates_without_messages 
+(test_boundaries.BoundaryTests.test_kubernetes_correlates_without_messages) ... ok
+test_kubernetes_failure_is_explicit (test_boundaries.BoundaryTests.test_kubernetes_failure_is_explicit) ... ok
+test_no_retry_on_unauthorized (test_boundaries.BoundaryTests.test_no_retry_on_unauthorized) ... ok
+test_retry_transient_only (test_boundaries.BoundaryTests.test_retry_transient_only) ... ok
+test_total_cache_budget (test_boundaries.BoundaryTests.test_total_cache_budget) ... ok
+test_auth_and_no_redirect (test_collector.CollectorTests.test_auth_and_no_redirect) ... ok
+test_baseline_and_auxiliary_retention_budgets 
+(test_collector.CollectorTests.test_baseline_and_auxiliary_retention_budgets) ... ok
+test_body_limit (test_collector.CollectorTests.test_body_limit) ... ok
+test_concurrency_bound (test_collector.CollectorTests.test_concurrency_bound) ... ok
+test_counter_queries_use_reset_aware_functions 
+(test_collector.CollectorTests.test_counter_queries_use_reset_aware_functions) ... ok
+test_filter_existing_and_bare_selectors (test_collector.CollectorTests.test_filter_existing_and_bare_selectors) ... ok
+test_incremental_baseline (test_collector.CollectorTests.test_incremental_baseline) ... ok
+test_nan_is_gap_not_zero (test_collector.CollectorTests.test_nan_is_gap_not_zero) ... ok
+test_partial_response_rejected (test_collector.CollectorTests.test_partial_response_rejected) ... ok
+test_range_chunking_and_sorting (test_collector.CollectorTests.test_range_chunking_and_sorting) ... ok
+test_retention_not_assumed (test_collector.CollectorTests.test_retention_not_assumed) ... ok
+test_sample_limit (test_collector.CollectorTests.test_sample_limit) ... ok
+test_series_limit (test_collector.CollectorTests.test_series_limit) ... ok
+test_timeout_records_failure (test_collector.CollectorTests.test_timeout_records_failure) ... ok
+test_no_public_service_and_single_scheduler 
+(test_deployment.DeploymentSafetyTests.test_no_public_service_and_single_scheduler) ... ok
+test_no_secret_values_in_manifest (test_deployment.DeploymentSafetyTests.test_no_secret_values_in_manifest) ... ok
+test_rbac_only_read_verbs_and_no_control_subresources 
+(test_deployment.DeploymentSafetyTests.test_rbac_only_read_verbs_and_no_control_subresources) ... ok
+test_counter_reset_does_not_create_restart (test_detectors.DetectorTests.test_counter_reset_does_not_create_restart) 
+... ok
+test_cpu_capacity_requires_limit (test_detectors.DetectorTests.test_cpu_capacity_requires_limit) ... ok
+test_cpu_spike (test_detectors.DetectorTests.test_cpu_spike) ... ok
+test_disk_prediction (test_detectors.DetectorTests.test_disk_prediction) ... ok
+test_disk_stable (test_detectors.DetectorTests.test_disk_stable) ... ok
+test_gap_and_query_failure (test_detectors.DetectorTests.test_gap_and_query_failure) ... ok
+test_historical_oom_is_not_current (test_detectors.DetectorTests.test_historical_oom_is_not_current) ... ok
+test_identity_change_suppresses_growth (test_detectors.DetectorTests.test_identity_change_suppresses_growth) ... ok
+test_limits_require_same_resource_identity (test_detectors.DetectorTests.test_limits_require_same_resource_identity) 
+... ok
+test_memory_limit (test_detectors.DetectorTests.test_memory_limit) ... ok
+test_network_errors (test_detectors.DetectorTests.test_network_errors) ... ok
+test_network_low_traffic (test_detectors.DetectorTests.test_network_low_traffic) ... ok
+test_node_saturation (test_detectors.DetectorTests.test_node_saturation) ... ok
+test_normal_cache_growth (test_detectors.DetectorTests.test_normal_cache_growth) ... ok
+test_periodic_cpu_peaks (test_detectors.DetectorTests.test_periodic_cpu_peaks) ... ok
+test_persistent_memory_growth (test_detectors.DetectorTests.test_persistent_memory_growth) ... ok
+test_pod_errors_and_oom (test_detectors.DetectorTests.test_pod_errors_and_oom) ... ok
+test_postgres_availability (test_detectors.DetectorTests.test_postgres_availability) ... ok
+test_postgres_connections (test_detectors.DetectorTests.test_postgres_connections) ... ok
+test_restart_suppresses_growth (test_detectors.DetectorTests.test_restart_suppresses_growth) ... ok
+test_short_cpu_burst (test_detectors.DetectorTests.test_short_cpu_burst) ... ok
+test_sparse_data_does_not_confirm_saturation 
+(test_detectors.DetectorTests.test_sparse_data_does_not_confirm_saturation) ... ok
+test_stale_series_not_used (test_detectors.DetectorTests.test_stale_series_not_used) ... ok
+test_throttling_with_activity (test_detectors.DetectorTests.test_throttling_with_activity) ... ok
+test_active_calico_with_missing_samples_remains_failure 
+(test_network_telemetry.ClassificationTests.test_active_calico_with_missing_samples_remains_failure) ... ok
+test_calico_tunnels_not_treated_as_pod_endpoints 
+(test_network_telemetry.ClassificationTests.test_calico_tunnels_not_treated_as_pod_endpoints) ... ok
+test_current_other_calico_interfaces_are_not_suppressed 
+(test_network_telemetry.ClassificationTests.test_current_other_calico_interfaces_are_not_suppressed) ... ok
+test_failed_prometheus_scrape_blocks_retirement 
+(test_network_telemetry.ClassificationTests.test_failed_prometheus_scrape_blocks_retirement) ... ok
+test_historical_calico_removed_after_pod_termination 
+(test_network_telemetry.ClassificationTests.test_historical_calico_removed_after_pod_termination) ... ok
+test_inventory_cannot_retire_another_node 
+(test_network_telemetry.ClassificationTests.test_inventory_cannot_retire_another_node) ... ok
+test_lifecycle_unavailable_does_not_invent_pod_link 
+(test_network_telemetry.ClassificationTests.test_lifecycle_unavailable_does_not_invent_pod_link) ... ok
+test_missing_inventory_keeps_historical_gap 
+(test_network_telemetry.ClassificationTests.test_missing_inventory_keeps_historical_gap) ... ok
+test_old_incident_is_reevaluated_without_cached_series 
+(test_network_telemetry.ClassificationTests.test_old_incident_is_reevaluated_without_cached_series) ... ok
+test_physical_interface_loss_is_never_calico_retirement 
+(test_network_telemetry.ClassificationTests.test_physical_interface_loss_is_never_calico_retirement) ... ok
+test_unavailable_exporter_does_not_retire 
+(test_network_telemetry.ClassificationTests.test_unavailable_exporter_does_not_retire) ... ok
+test_untrusted_or_stale_inventory_never_retires 
+(test_network_telemetry.ClassificationTests.test_untrusted_or_stale_inventory_never_retires) ... ok
+test_all_eleven_legacy_incidents_retire_with_original_audit 
+(test_network_telemetry.GroupingTests.test_all_eleven_legacy_incidents_retire_with_original_audit) ... ok
+test_different_nodes_are_not_one_causal_group 
+(test_network_telemetry.GroupingTests.test_different_nodes_are_not_one_causal_group) ... ok
+test_eleven_related_gaps_use_one_investigation 
+(test_network_telemetry.GroupingTests.test_eleven_related_gaps_use_one_investigation) ... ok
+test_retired_interfaces_do_not_consume_model_budget 
+(test_network_telemetry.GroupingTests.test_retired_interfaces_do_not_consume_model_budget) ... ok
+test_disabled_and_filtered_collectors_are_not_trusted 
+(test_network_telemetry.InventoryParserTests.test_disabled_and_filtered_collectors_are_not_trusted) ... ok
+test_invalid_data_is_not_an_empty_inventory 
+(test_network_telemetry.InventoryParserTests.test_invalid_data_is_not_an_empty_inventory) ... ok
+test_valid_escaped_labels (test_network_telemetry.InventoryParserTests.test_valid_escaped_labels) ... ok
+test_discovery_truncation_is_not_complete 
+(test_network_telemetry.InventoryTests.test_discovery_truncation_is_not_complete) ... ok
+test_exporter_timeout_cannot_retire_an_interface 
+(test_network_telemetry.InventoryTests.test_exporter_timeout_cannot_retire_an_interface) ... ok
+test_exporter_timeout_or_503_is_unknown_inventory 
+(test_network_telemetry.InventoryTests.test_exporter_timeout_or_503_is_unknown_inventory) ... ok
+test_filtered_netclass_scope_is_not_complete_inventory 
+(test_network_telemetry.InventoryTests.test_filtered_netclass_scope_is_not_complete_inventory) ... ok
+test_fresh_host_inventory_not_prometheus_history 
+(test_network_telemetry.InventoryTests.test_fresh_host_inventory_not_prometheus_history) ... ok
+test_no_host_network_cannot_prove_host_inventory 
+(test_network_telemetry.InventoryTests.test_no_host_network_cannot_prove_host_inventory) ... ok
+test_partial_or_failed_netclass_response_is_unknown 
+(test_network_telemetry.InventoryTests.test_partial_or_failed_netclass_response_is_unknown) ... ok
+test_redirect_cannot_forward_credentials_or_prove_inventory 
+(test_network_telemetry.InventoryTests.test_redirect_cannot_forward_credentials_or_prove_inventory) ... ok
+test_response_budget_failure_cannot_prove_inventory 
+(test_network_telemetry.InventoryTests.test_response_budget_failure_cannot_prove_inventory) ... ok
+test_completed_pod_correlates_only_at_node_level 
+(test_network_telemetry.LifecycleCorrelationTests.test_completed_pod_correlates_only_at_node_level) ... ok
+test_deleted_pod_absence_does_not_prove_termination 
+(test_network_telemetry.MissingLifecycleTests.test_deleted_pod_absence_does_not_prove_termination) ... ok
+test_action_fields_do_not_trust_paraphrased_model_instructions 
+(test_network_telemetry.RecommendationTests.test_action_fields_do_not_trust_paraphrased_model_instructions) ... ok
+test_read_only_evidence_based_recommendation_is_accepted 
+(test_network_telemetry.RecommendationTests.test_read_only_evidence_based_recommendation_is_accepted) ... ok
+test_unsupported_exporter_restart_is_rejected 
+(test_network_telemetry.RecommendationTests.test_unsupported_exporter_restart_is_rejected) ... ok
+test_unsupported_network_policy_change_is_rejected 
+(test_network_telemetry.RecommendationTests.test_unsupported_network_policy_change_is_rejected) ... ok
+test_existing_incident_retires_and_is_not_in_open_api_results 
+(test_network_telemetry.RetirementApiTests.test_existing_incident_retires_and_is_not_in_open_api_results) ... ok
+test_missing_data_cannot_retire_or_resolve 
+(test_network_telemetry.RetirementStorageTests.test_missing_data_cannot_retire_or_resolve) ... ok
+test_retire_existing_incident_and_preserve_audit 
+(test_network_telemetry.RetirementStorageTests.test_retire_existing_incident_and_preserve_audit) ... ok
+test_retirement_is_idempotent (test_network_telemetry.RetirementStorageTests.test_retirement_is_idempotent) ... ok
+test_same_interface_reappearing_with_a_gap_reopens 
+(test_network_telemetry.RetirementStorageTests.test_same_interface_reappearing_with_a_gap_reopens) ... ok
+
+----------------------------------------------------------------------
+Ran 105 tests in 2.131s
+
+OK (skipped=1)

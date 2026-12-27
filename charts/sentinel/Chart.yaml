@@ -1,0 +1,6 @@
+apiVersion: v2
+name: sentinel
+description: Aurowise Sentinel portable AIOps console, gateway and read-only backend
+type: application
+version: 0.3.0
+appVersion: "0.2.17"

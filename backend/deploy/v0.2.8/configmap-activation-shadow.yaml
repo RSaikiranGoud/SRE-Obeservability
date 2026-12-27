@@ -1,0 +1,15 @@
+# Patch keys only. Do not apply backend/deploy/configmap.yaml wholesale.
+# Live SENTINEL_LLM_MAX_CALLS remains 1.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: sentinel-config
+  namespace: sentinel-ai-sre
+data:
+  SENTINEL_SCAN_INTERVAL: "300"
+  SENTINEL_CONDITION_SCAN_INTERVAL: "60"
+  SENTINEL_TELEMETRY_SCAN_INTERVAL: "180"
+  SENTINEL_HISTORICAL_RECONCILIATION_ENABLED: "false"
+  SENTINEL_DETECTOR_SHADOW_ENABLED: "true"
+  SENTINEL_INCIDENT_PERSISTENCE_ENABLED: "false"
+  SENTINEL_LAB_GROK_ENABLED: "false"

@@ -1,0 +1,9 @@
+{
+  "data_hash": "ad8e333d9746c37c9d77b14c39d73f4d01cb495e493cedadcd80939198f19ca2",
+  "scan_interval": "300",
+  "baseline_days": "7",
+  "secret_metadata": {
+    "uid": "c825b367-21c0-4899-b45d-0db8ab635d4e",
+    "resource_version": "49282868"
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "postgresql/postgresql-cluster": {
+    "uid": "277af376-fd3a-4bf8-92c3-acedb7232007",
+    "hash": "c31639ae8a352285daed6949a2342092021f8e3e102ed0864491b26986a1de3d"
+  },
+  "ai-platform/litellm": {
+    "uid": "e5f74400-ece6-4321-b856-e7fffcd2f66b",
+    "hash": "654da691c628c135d4f94ac9b75797020999e985763d7620e3ffa34f9198a9ec"
+  },
+  "fathom-ai/fathom-ai": {
+    "uid": "54ec163b-3672-4010-9c70-fc879ca5e7af",
+    "hash": "2ad90d2bcc6921d9f4fe894307c3f51d4770f967361331ef4b834038d31f8fa8"
+  },
+  "monitoring/monitoring-prometheus-node-exporter": {
+    "uid": "702f9c37-24ae-45b8-99fc-d701baa9066d",
+    "hash": "f721b4e67df11f7aede00f8b50f2b2d6befd1c7c110547bd66aeddb7f96535f8"
+  },
+  "monitoring/prometheus-monitoring-kube-prometheus-prometheus": {
+    "uid": "5f7fb9e1-3851-4b7b-8fde-20892c14acc4",
+    "hash": "189d64ddef63d14337ba7e8c3a80fb4f6f06baaef771306f766879979b2c22dd"
+  },
+  "sentinel-ai-sre/sentinel-config": {
+    "uid": "3e113d6d-b2e2-430b-b02b-f518c95d1d0e",
+    "hash": "92b1269671729eb1f2db4816e40b36eda40e1f58ea61de4812012fa9272e90db"
+  },
+  "sentinel-ai-sre/sentinel-db-ca": {
+    "uid": "baba54c9-5946-491e-843d-d63cd79ccb0d",
+    "hash": "92b40f6dbf7b07896e661174fac655e2ea248a3e1e4393ac1e0717b4fd56a6d0"
+  },
+  "sentinel-secrets": {
+    "uid": "c825b367-21c0-4899-b45d-0db8ab635d4e",
+    "version": "49282868"
+  }
+}

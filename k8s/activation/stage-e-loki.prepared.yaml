@@ -1,0 +1,130 @@
+# PREPARED ONLY. Do not apply until Stage E approval.
+# Adds the discovered Loki URL and egress to loki-0 only.
+# Loki canary, Alloy and Fluent Bit stay unreachable.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: sentinel-config
+  namespace: sentinel-ai-sre
+  labels:
+    sentinel.aurowise.com/apply: "false"
+    sentinel.aurowise.com/stage: "e"
+data:
+  SENTINEL_LOKI_URL: "http://loki.logging.svc:3100"
+  SENTINEL_LOKI_QUERY_ENABLED: "true"
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: sentinel-auth-gateway-config
+  namespace: sentinel-ai-sre
+  labels:
+    sentinel.aurowise.com/apply: "false"
+    sentinel.aurowise.com/stage: "e"
+data:
+  SENTINEL_LOKI_QUERY_ENABLED: "true"
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: sentinel-isolation
+  namespace: sentinel-ai-sre
+  labels:
+    sentinel.aurowise.com/apply: "false"
+    sentinel.aurowise.com/stage: "e"
+spec:
+  podSelector:
+    matchLabels:
+      app: sentinel
+  policyTypes: ["Ingress", "Egress"]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              sentinel-client: "true"
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: sentinel-auth-gateway
+      ports:
+        - protocol: TCP
+          port: 8000
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: prometheus
+      ports:
+        - protocol: TCP
+          port: 9090
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: alertmanager
+      ports:
+        - protocol: TCP
+          port: 9093
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: ai-platform
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: litellm
+      ports:
+        - protocol: TCP
+          port: 4000
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: postgresql
+          podSelector:
+            matchLabels:
+              cnpg.io/cluster: postgresql-cluster
+      ports:
+        - protocol: TCP
+          port: 5432
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: logging
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: loki
+              app.kubernetes.io/component: single-binary
+      ports:
+        - protocol: TCP
+          port: 3100
+    - to:
+        - ipBlock:
+            cidr: 10.96.0.1/32
+      ports:
+        - protocol: TCP
+          port: 443
+    - to:
+        - ipBlock:
+            cidr: 192.168.0.70/32
+        - ipBlock:
+            cidr: 192.168.0.71/32
+        - ipBlock:
+            cidr: 192.168.0.72/32
+      ports:
+        - protocol: TCP
+          port: 6443

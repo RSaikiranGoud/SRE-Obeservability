@@ -1,0 +1,411 @@
+# Shared Aurowise identity platform. Optimized image pinned by digest.
+# harbor.k8s.ad.aurowise.com/sentinel/keycloak:26.8.4-optimized@sha256:6c280185eed5183763d7fbfbafc2920d59bf2551ea62f4fa493beb180439e78f
+# Built from quay.io/keycloak/keycloak:26.8.4@sha256:d6fa62cdbf02f731d58ecc23d26dc90d3696a7bd839d6452189ad19b454bb165
+# Temporary edge TLS termination: Traefik has no AD CS CA mount, so verified
+# re-encrypt would require changing the shared ingress controller.
+apiVersion: v1
+kind: Service
+metadata:
+  name: keycloak
+  namespace: identity
+  labels:
+    app.kubernetes.io/name: keycloak
+    app.kubernetes.io/part-of: aurowise-identity
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: keycloak
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: keycloak-discovery
+  namespace: identity
+  labels:
+    app.kubernetes.io/name: keycloak
+spec:
+  clusterIP: None
+  selector:
+    app.kubernetes.io/name: keycloak
+  ports:
+    - name: jgroups
+      port: 7800
+      targetPort: jgroups
+    - name: jgroups-fd
+      port: 57800
+      targetPort: jgroups-fd
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: keycloak
+  namespace: identity
+  labels:
+    app.kubernetes.io/name: keycloak
+    app.kubernetes.io/part-of: aurowise-identity
+spec:
+  serviceName: keycloak-discovery
+  replicas: 2
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: keycloak
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: keycloak
+        app.kubernetes.io/part-of: aurowise-identity
+    spec:
+      automountServiceAccountToken: false
+      imagePullSecrets:
+        - name: keycloak-registry
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      affinity:
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - labelSelector:
+                matchLabels:
+                  app.kubernetes.io/name: keycloak
+              topologyKey: kubernetes.io/hostname
+      containers:
+        - name: keycloak
+          image: harbor.k8s.ad.aurowise.com/sentinel/keycloak:26.8.4-optimized@sha256:6c280185eed5183763d7fbfbafc2920d59bf2551ea62f4fa493beb180439e78f
+          imagePullPolicy: IfNotPresent
+          args:
+            - start
+            - --optimized
+            - --import-realm
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          ports:
+            - name: http
+              containerPort: 8080
+            - name: management
+              containerPort: 9000
+            - name: jgroups
+              containerPort: 7800
+            - name: jgroups-fd
+              containerPort: 57800
+          env:
+            - name: POD_IP
+              valueFrom:
+                fieldRef:
+                  fieldPath: status.podIP
+            - name: KC_BOOTSTRAP_ADMIN_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: keycloak-admin
+                  key: username
+            - name: KC_BOOTSTRAP_ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: keycloak-admin
+                  key: password
+            - name: KC_DB
+              value: postgres
+            - name: KC_DB_URL
+              value: jdbc:postgresql://postgresql-cluster-rw.postgresql.svc:5432/keycloak?sslmode=verify-full&sslrootcert=/etc/keycloak-db/ca.crt
+            - name: KC_DB_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: keycloak-db
+                  key: username
+            - name: KC_DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: keycloak-db
+                  key: password
+            - name: KC_HOSTNAME
+              value: https://keycloak.k8s.ad.aurowise.com
+            - name: KC_HOSTNAME_ADMIN
+              value: https://keycloak-admin.k8s.ad.aurowise.com
+            - name: KC_HOSTNAME_STRICT
+              value: "true"
+            - name: KC_HTTP_ENABLED
+              value: "true"
+            - name: KC_PROXY_HEADERS
+              value: xforwarded
+            - name: KC_PROXY_TRUSTED_ADDRESSES
+              value: 10.244.32.168,10.244.122.191,10.244.195.2
+            - name: KC_HEALTH_ENABLED
+              value: "true"
+            - name: KC_METRICS_ENABLED
+              value: "true"
+            - name: KC_CACHE
+              value: ispn
+            - name: KC_CACHE_STACK
+              value: jdbc-ping
+            - name: KC_CACHE_EMBEDDED_NETWORK_BIND_ADDRESS
+              value: $(POD_IP)
+            - name: KC_TRUSTSTORE_PATHS
+              value: /etc/keycloak-trust
+          resources:
+            requests:
+              cpu: 500m
+              memory: 1700Mi
+            limits:
+              cpu: "2"
+              memory: 2000Mi
+          startupProbe:
+            httpGet:
+              path: /health/started
+              port: 9000
+            periodSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            httpGet:
+              path: /health/ready
+              port: 9000
+            periodSeconds: 10
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /health/live
+              port: 9000
+            periodSeconds: 10
+            failureThreshold: 3
+          volumeMounts:
+            - name: data
+              mountPath: /opt/keycloak/data
+            - name: tmp
+              mountPath: /tmp
+            - name: realm-import
+              mountPath: /opt/keycloak/data/import
+              readOnly: true
+            - name: db-ca
+              mountPath: /etc/keycloak-db
+              readOnly: true
+            - name: trust
+              mountPath: /etc/keycloak-trust
+              readOnly: true
+      volumes:
+        - name: data
+          emptyDir: {}
+        - name: tmp
+          emptyDir: {}
+        - name: realm-import
+          configMap:
+            name: keycloak-realm-aurowise
+        - name: db-ca
+          configMap:
+            name: keycloak-db-ca
+        - name: trust
+          configMap:
+            name: keycloak-trust
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: keycloak-isolation
+  namespace: identity
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: keycloak
+  policyTypes: ["Ingress", "Egress"]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: traefik
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: traefik
+      ports:
+        - protocol: TCP
+          port: 8080
+    - from:
+        - ipBlock:
+            cidr: 192.168.0.64/32
+        - ipBlock:
+            cidr: 192.168.0.70/32
+        - ipBlock:
+            cidr: 192.168.0.71/32
+        - ipBlock:
+            cidr: 192.168.0.80/32
+        - ipBlock:
+            cidr: 192.168.0.81/32
+        - ipBlock:
+            cidr: 192.168.0.82/32
+      ports:
+        - protocol: TCP
+          port: 9000
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: keycloak
+      ports:
+        - protocol: TCP
+          port: 7800
+        - protocol: TCP
+          port: 57800
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: postgresql
+          podSelector:
+            matchLabels:
+              cnpg.io/cluster: postgresql-cluster
+      ports:
+        - protocol: TCP
+          port: 5432
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: keycloak
+      ports:
+        - protocol: TCP
+          port: 7800
+        - protocol: TCP
+          port: 57800
+    - to:
+        - ipBlock:
+            cidr: 192.168.0.10/32
+      ports:
+        - protocol: TCP
+          port: 636
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: keycloak-https-redirect
+  namespace: identity
+spec:
+  redirectScheme:
+    scheme: https
+    permanent: true
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: keycloak-admin-allowlist
+  namespace: identity
+spec:
+  ipAllowList:
+    sourceRange:
+      - 192.168.0.12/32
+      - 192.168.0.32/32
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: keycloak
+  namespace: identity
+  annotations:
+    traefik.ingress.kubernetes.io/router.middlewares: identity-keycloak-https-redirect@kubernetescrd
+  labels:
+    app.kubernetes.io/name: keycloak
+    app.kubernetes.io/part-of: aurowise-identity
+spec:
+  ingressClassName: traefik
+  tls:
+    - hosts:
+        - keycloak.k8s.ad.aurowise.com
+      secretName: keycloak-tls
+  rules:
+    - host: keycloak.k8s.ad.aurowise.com
+      http:
+        paths:
+          - path: /realms/aurowise
+            pathType: Prefix
+            backend:
+              service:
+                name: keycloak
+                port:
+                  name: http
+          - path: /resources
+            pathType: Prefix
+            backend:
+              service:
+                name: keycloak
+                port:
+                  name: http
+          - path: /js
+            pathType: Prefix
+            backend:
+              service:
+                name: keycloak
+                port:
+                  name: http
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: keycloak-admin
+  namespace: identity
+  annotations:
+    traefik.ingress.kubernetes.io/router.middlewares: identity-keycloak-https-redirect@kubernetescrd,identity-keycloak-admin-allowlist@kubernetescrd
+  labels:
+    app.kubernetes.io/name: keycloak
+    app.kubernetes.io/part-of: aurowise-identity
+spec:
+  ingressClassName: traefik
+  tls:
+    - hosts:
+        - keycloak-admin.k8s.ad.aurowise.com
+      secretName: keycloak-admin-tls
+  rules:
+    - host: keycloak-admin.k8s.ad.aurowise.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: keycloak
+                port:
+                  name: http
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: keycloak-tls
+  namespace: identity
+spec:
+  secretName: keycloak-tls
+  dnsNames:
+    - keycloak.k8s.ad.aurowise.com
+  issuerRef:
+    group: adcs.certmanager.csf.nokia.com
+    kind: ClusterAdcsIssuer
+    name: aurowise-adcs
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: keycloak-admin-tls
+  namespace: identity
+spec:
+  secretName: keycloak-admin-tls
+  dnsNames:
+    - keycloak-admin.k8s.ad.aurowise.com
+  issuerRef:
+    group: adcs.certmanager.csf.nokia.com
+    kind: ClusterAdcsIssuer
+    name: aurowise-adcs

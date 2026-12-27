@@ -1,0 +1,13 @@
+# PREPARED ONLY. Do not apply until Stage 2 Keycloak installation is approved.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: identity
+  annotations:
+    sentinel.aurowise.com/prepared: "true"
+    sentinel.aurowise.com/apply: "false"
+  labels:
+    app.kubernetes.io/part-of: aurowise-identity
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/audit: restricted
+    pod-security.kubernetes.io/warn: restricted

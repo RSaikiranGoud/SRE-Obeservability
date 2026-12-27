@@ -1,0 +1,93 @@
+{
+  "version": 2,
+  "canonicalPath": ".cursor/skills",
+  "skills": {
+    "pydantic": {
+      "commit": "4de843281f5c2799548c39162b248141db03d39d",
+      "skillPath": "skills/pydantic/SKILL.md",
+      "source": "pydantic/skills",
+      "sourceType": "github",
+      "license": "MIT",
+      "installPath": ".cursor/skills/pydantic"
+    },
+    "secret-serialization": {
+      "commit": "6bc9c0e69772c3511c424a063e78f396566927dd",
+      "skillPath": "skills/secret-serialization/SKILL.md",
+      "source": "getsentry/skills",
+      "sourceType": "github",
+      "license": "Apache-2.0",
+      "installPath": ".cursor/skills/secret-serialization"
+    },
+    "security-review": {
+      "commit": "6bc9c0e69772c3511c424a063e78f396566927dd",
+      "skillPath": "skills/security-review/SKILL.md",
+      "source": "getsentry/skills",
+      "sourceType": "github",
+      "license": "Apache-2.0",
+      "installPath": ".cursor/skills/security-review"
+    },
+    "sentinel-ai-evaluation": {
+      "source": "aurowise-sentinel",
+      "sourceType": "local",
+      "installPath": ".cursor/skills/sentinel-ai-evaluation"
+    },
+    "sentinel-ai-investigation": {
+      "source": "aurowise-sentinel",
+      "sourceType": "local",
+      "installPath": ".cursor/skills/sentinel-ai-investigation"
+    },
+    "sentinel-anomaly-detection": {
+      "source": "aurowise-sentinel",
+      "sourceType": "local",
+      "installPath": ".cursor/skills/sentinel-anomaly-detection"
+    },
+    "sentinel-architecture": {
+      "source": "aurowise-sentinel",
+      "sourceType": "local",
+      "installPath": ".cursor/skills/sentinel-architecture"
+    },
+    "sentinel-backend-development": {
+      "source": "aurowise-sentinel",
+      "sourceType": "local",
+      "installPath": ".cursor/skills/sentinel-backend-development"
+    },
+    "sentinel-database": {
+      "source": "aurowise-sentinel",
+      "sourceType": "local",
+      "installPath": ".cursor/skills/sentinel-database"
+    },
+    "sentinel-kubernetes": {
+      "source": "aurowise-sentinel",
+      "sourceType": "local",
+      "installPath": ".cursor/skills/sentinel-kubernetes"
+    },
+    "sentinel-observability": {
+      "source": "aurowise-sentinel",
+      "sourceType": "local",
+      "installPath": ".cursor/skills/sentinel-observability"
+    },
+    "sentinel-remediation": {
+      "source": "aurowise-sentinel",
+      "sourceType": "local",
+      "installPath": ".cursor/skills/sentinel-remediation"
+    },
+    "sentinel-security": {
+      "source": "aurowise-sentinel",
+      "sourceType": "local",
+      "installPath": ".cursor/skills/sentinel-security"
+    },
+    "sentinel-ui": {
+      "source": "aurowise-sentinel",
+      "sourceType": "local",
+      "installPath": ".cursor/skills/sentinel-ui"
+    },
+    "supabase-postgres-best-practices": {
+      "commit": "c9be0e931b7930f7d02126d04774d904c381e7d7",
+      "skillPath": "skills/supabase-postgres-best-practices/SKILL.md",
+      "source": "supabase/agent-skills",
+      "sourceType": "github",
+      "license": "MIT",
+      "installPath": ".cursor/skills/supabase-postgres-best-practices"
+    }
+  }
+}

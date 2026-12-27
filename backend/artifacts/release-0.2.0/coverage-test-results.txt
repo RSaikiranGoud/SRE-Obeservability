@@ -1,0 +1,39 @@
+python.exe : Executing <Task pending name='Task-31' coro=<EngineTests.test_repeatable_seven_day_pipeline() running at 
+C:\Users\gdivy\aurowise-sentinel\tests\test_application.py:185> wait_for=<Future pending 
+cb=[_chain_future.<locals>._call_check_cancel() at C:\Program Files\Python313\Lib\asyncio\futures.py:384, 
+Task.task_wakeup()] created at C:\Program Files\Python313\Lib\asyncio\base_events.py:459> cb=[_run_until_complete_cb() 
+at C:\Program Files\Python313\Lib\asyncio\base_events.py:181] created at C:\Program 
+Files\Python313\Lib\asyncio\runners.py:100> took 0.125 seconds
+At line:2 char:1
++ & 'C:\Users\gdivy\.venvs\fathom-stage10d\Scripts\python.exe' -m trace ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Executing <Task...k 0.125 seconds:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+----------------------------------------------------------------------
+Ran 149 tests in 7.098s
+
+OK (skipped=1)
+lines   cov%   module   (path)
+  117    97%   sentinel.detectors   (C:\Users\gdivy\aurowise-sentinel\sentinel\detectors.py)
+  224    82%   sentinel.engine   (C:\Users\gdivy\aurowise-sentinel\sentinel\engine.py)
+   38    65%   sentinel.history   (C:\Users\gdivy\aurowise-sentinel\sentinel\history.py)
+  159    87%   sentinel.investigation   (C:\Users\gdivy\aurowise-sentinel\sentinel\investigation.py)
+  209    67%   sentinel.kubernetes   (C:\Users\gdivy\aurowise-sentinel\sentinel\kubernetes.py)
+  159    93%   sentinel.network_inventory   (C:\Users\gdivy\aurowise-sentinel\sentinel\network_inventory.py)
+   76   100%   sentinel.network_telemetry   (C:\Users\gdivy\aurowise-sentinel\sentinel\network_telemetry.py)
+  233    87%   sentinel.prometheus   (C:\Users\gdivy\aurowise-sentinel\sentinel\prometheus.py)
+  122    86%   sentinel.rca   (C:\Users\gdivy\aurowise-sentinel\sentinel\rca.py)
+   46    93%   sentinel.redaction   (C:\Users\gdivy\aurowise-sentinel\sentinel\redaction.py)
+  346    89%   sentinel.resource_discovery   (C:\Users\gdivy\aurowise-sentinel\sentinel\resource_discovery.py)
+  194    88%   sentinel.scenario_collectors   (C:\Users\gdivy\aurowise-sentinel\sentinel\scenario_collectors.py)
+  142    97%   sentinel.storage   (C:\Users\gdivy\aurowise-sentinel\sentinel\storage.py)
+  112    97%   sentinel.workload_investigation   (C:\Users\gdivy\aurowise-sentinel\sentinel\workload_investigation.py)
+  213    96%   test_application   (C:\Users\gdivy\aurowise-sentinel\tests\test_application.py)
+   67   100%   test_boundaries   (C:\Users\gdivy\aurowise-sentinel\tests\test_boundaries.py)
+  116   100%   test_collector   (C:\Users\gdivy\aurowise-sentinel\tests\test_collector.py)
+   25   100%   test_deployment   (C:\Users\gdivy\aurowise-sentinel\tests\test_deployment.py)
+   73   100%   test_detectors   (C:\Users\gdivy\aurowise-sentinel\tests\test_detectors.py)
+  330   100%   test_network_telemetry   (C:\Users\gdivy\aurowise-sentinel\tests\test_network_telemetry.py)
+  333   100%   test_rca_scenarios   (C:\Users\gdivy\aurowise-sentinel\tests\test_rca_scenarios.py)
+  210   100%   test_workload_investigation   (C:\Users\gdivy\aurowise-sentinel\tests\test_workload_investigation.py)

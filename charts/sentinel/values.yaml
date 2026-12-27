@@ -1,0 +1,113 @@
+# Customer deployments override these values. No home-lab DNS, registry or issuer is required.
+nameOverride: sentinel
+namespace: sentinel
+
+image:
+  pullPolicy: IfNotPresent
+  pullSecrets: []
+  frontend:
+    repository: sentinel-frontend
+    tag: "1.8.11"
+    digest: ""
+  backend:
+    repository: sentinel
+    tag: "0.2.17"
+    digest: ""
+  gateway:
+    repository: sentinel-auth-gateway
+    tag: "0.1.6"
+    digest: ""
+
+frontend:
+  replicas: 2
+  servicePort: 80
+  containerPort: 8080
+  liveProxyEnabled: false
+  resources:
+    requests: { cpu: 50m, memory: 64Mi }
+    limits: { cpu: 250m, memory: 256Mi }
+
+backend:
+  # One replica until leader election and concurrent writers are validated.
+  replicas: 1
+  strategy: Recreate
+  servicePort: 8000
+  clusterName: default
+  environment: default
+  clusterRegistry: ""
+  sqlserverHost: ""
+  kafkaBootstrap: ""
+  kafkaSecurityProtocol: PLAINTEXT
+  prometheusUrl: ""
+  thanosUrl: ""
+  alertmanagerUrl: ""
+  lokiUrl: ""
+  elasticsearchUrl: ""
+  otlpUrl: ""
+  tracingUrl: ""
+  tracingProvider: jaeger
+  litellmUrl: ""
+  litellmModel: ""
+  litellmModels: ""
+  llmMaxCalls: 3
+  llmMaxTokens: 1200
+  llmCostCeilingUsd: 0
+  kubernetesUrl: https://kubernetes.default.svc
+  detectorShadowEnabled: true
+  incidentPersistenceEnabled: false
+  historicalReconciliationEnabled: false
+  labGrokEnabled: false
+  resources:
+    requests: { cpu: 250m, memory: 1Gi }
+    limits: { cpu: "1", memory: 3Gi }
+
+gateway:
+  enabled: true
+  replicas: 2
+  liveProxyEnabled: false
+  oidcIssuer: ""
+  oidcClientId: ""
+  oidcRedirectUrl: ""
+  publicOrigin: ""
+  resources:
+    requests: { cpu: 50m, memory: 64Mi }
+    limits: { cpu: 250m, memory: 256Mi }
+
+postgresql:
+  # Use an existing database. This chart does not install PostgreSQL.
+  external: true
+  existingSecret: sentinel-secrets
+  databaseUrlKey: SENTINEL_DATABASE_URL
+
+secrets:
+  existingSecret: sentinel-secrets
+  jiraSecret: sentinel-jira-credentials
+  grokSecret: sentinel-grok-lab
+
+ingress:
+  enabled: true
+  className: ""
+  host: sentinel.example.com
+  tlsSecretName: sentinel-tls
+  clusterIssuer: ""
+
+networkPolicy:
+  enabled: true
+  dnsNamespace: kube-system
+  postgresPort: 5432
+  prometheusPort: 9090
+  sqlserverPort: 1433
+  kafkaPort: 9092
+  elasticsearchPort: 9200
+  tracingPort: 16686
+  extraEgress: []
+
+serviceAccount:
+  create: true
+  name: sentinel
+
+rbac:
+  create: true
+
+migration:
+  enabled: true

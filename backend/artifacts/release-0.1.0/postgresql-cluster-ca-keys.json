@@ -1,0 +1,7 @@
+{
+  "name": "postgresql-cluster-ca",
+  "keys": [
+    "ca.crt",
+    "ca.key"
+  ]
+}

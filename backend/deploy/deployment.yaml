@@ -1,0 +1,102 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sentinel
+  namespace: sentinel-ai-sre
+spec:
+  replicas: 1 # One scheduler; do not horizontally scale this Phase 1 process.
+  strategy:
+    type: Recreate # Avoid overlapping schedulers during replacement.
+  selector:
+    matchLabels:
+      app: sentinel
+  template:
+    metadata:
+      labels:
+        app: sentinel
+    spec:
+      serviceAccountName: sentinel
+      imagePullSecrets:
+        - name: sentinel-registry
+      automountServiceAccountToken: true
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: sentinel
+          # Build/tag/digest and registry pull authorization require owner review.
+          image: harbor.k8s.ad.aurowise.com/sentinel/sentinel:0.2.17@sha256:ae1a0ca73a537746da436b83bf00d5b7909b648cbc337d09cf2364ac8b0a310e
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8000
+          envFrom:
+            - configMapRef:
+                name: sentinel-config
+            - secretRef:
+                name: sentinel-secrets # Existing Secret, provisioned separately after approval.
+            - secretRef:
+                name: sentinel-jira-credentials
+                optional: true
+            - secretRef:
+                name: sentinel-grok-lab
+                optional: true
+          env:
+            - name: HOME
+              value: /tmp
+            - name: TMPDIR
+              value: /tmp
+          resources:
+            requests:
+              cpu: 250m
+              memory: 1Gi
+            limits:
+              cpu: "1"
+              memory: 3Gi
+          volumeMounts:
+            - name: database-ca
+              mountPath: /etc/sentinel-db
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+          securityContext:
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 20
+          readinessProbe:
+            httpGet:
+              path: /ready
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 10
+      volumes:
+        - name: database-ca
+          configMap:
+            name: sentinel-db-ca
+        - name: tmp
+          emptyDir:
+            sizeLimit: 64Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: sentinel
+  namespace: sentinel-ai-sre
+spec:
+  type: ClusterIP
+  selector:
+    app: sentinel
+  ports:
+    - name: http
+      port: 8000
+      targetPort: http

@@ -1,0 +1,36 @@
+{
+  "status": "passed",
+  "health": {
+    "status": "alive",
+    "version": "0.2.0",
+    "mode": "read_only"
+  },
+  "ready": 200,
+  "manual_scan": {
+    "status": "completed",
+    "detected": 3,
+    "retired_resources": 13,
+    "failures": {},
+    "unavailable": [
+      "oom",
+      "pg_up",
+      "pg_max_connections",
+      "pg_deadlocks",
+      "pg_connections"
+    ],
+    "at": 1794990995.4782758
+  },
+  "existing_incidents_preserved": 21,
+  "retired_incidents_preserved": 18,
+  "audit_preserved": true,
+  "demo_incident_id": "a36c1b59-1cba-4d1d-8632-cd2d784c2778",
+  "demo_root_cause": "The container is deliberately terminating with exit code 1 because its startup command explicitly executes exit 1.",
+  "demo_recommendation": [
+    "Remove the deliberate failure from the workload command or remove the test workload after validation."
+  ],
+  "demo_revision": 2,
+  "supersession_verified": true,
+  "previous_logs": "disabled",
+  "rate_limit_status": 429,
+  "collection_failures": {}
+}

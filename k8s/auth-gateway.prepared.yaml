@@ -1,0 +1,117 @@
+# Secret values are referenced by name and must be created separately.
+# SENTINEL_LIVE_PROXY_ENABLED is true for Stage 4 read-only incident and anomaly retrieval.
+# SENTINEL_TELEMETRY_PROXY_ENABLED stays false.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sentinel-auth-gateway
+  namespace: sentinel-ai-sre
+  labels:
+    app.kubernetes.io/name: sentinel-auth-gateway
+    app.kubernetes.io/part-of: aurowise-sentinel
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: sentinel-auth-gateway
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: sentinel-auth-gateway
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10002
+        runAsGroup: 10002
+        seccompProfile:
+          type: RuntimeDefault
+      imagePullSecrets:
+        - name: sentinel-registry
+      containers:
+        - name: gateway
+          image: harbor.k8s.ad.aurowise.com/sentinel/sentinel-auth-gateway:0.1.6@sha256:76ee41779adc3be84e41078945b93472e1c7b1bac13c09e38f614c61ae55583b
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: SENTINEL_TLS_CA_FILE
+              value: /etc/sentinel-tls/ca.crt
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          ports:
+            - name: http
+              containerPort: 8081
+          envFrom:
+            - configMapRef:
+                name: sentinel-auth-gateway-config
+            - secretRef:
+                name: sentinel-auth-gateway-secrets
+          resources:
+            requests:
+              cpu: 25m
+              memory: 64Mi
+            limits:
+              cpu: 250m
+              memory: 256Mi
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            - name: tls-ca
+              mountPath: /etc/sentinel-tls
+              readOnly: true
+      volumes:
+        - name: tmp
+          emptyDir: {}
+        - name: tls-ca
+          configMap:
+            name: sentinel-lab-ca
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: sentinel-auth-gateway
+  namespace: sentinel-ai-sre
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: sentinel-auth-gateway
+  ports:
+    - name: http
+      port: 8081
+      targetPort: http
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: sentinel-auth-gateway-config
+  namespace: sentinel-ai-sre
+data:
+  SENTINEL_OIDC_ISSUER: "https://keycloak.k8s.ad.aurowise.com/realms/aurowise"
+  SENTINEL_OIDC_PROVIDER_NAME: "Aurowise Keycloak"
+  SENTINEL_OIDC_CLIENT_ID: "sentinel"
+  SENTINEL_OIDC_REDIRECT_URL: "https://sentinel.k8s.ad.aurowise.com/oauth2/callback"
+  SENTINEL_OIDC_SCOPES: "openid profile email groups"
+  SENTINEL_OIDC_GROUPS_CLAIM: "groups"
+  SENTINEL_ROLE_MAPPING: '{"sentinel-viewers":"Viewer","sentinel-operators":"Operator","sentinel-administrators":"Administrator"}'
+  SENTINEL_PUBLIC_ORIGIN: "https://sentinel.k8s.ad.aurowise.com"
+  SENTINEL_COOKIE_SECURE: "true"
+  SENTINEL_LIVE_PROXY_ENABLED: "true"
+  SENTINEL_TELEMETRY_PROXY_ENABLED: "false"
+  SENTINEL_TELEMETRY_QUERY_ENABLED: "true"
+  SENTINEL_ALERTMANAGER_QUERY_ENABLED: "true"
+  SENTINEL_INVENTORY_QUERY_ENABLED: "true"
+  SENTINEL_LOKI_QUERY_ENABLED: "true"
+  SENTINEL_LIVE_INVESTIGATE_ENABLED: "false"
+  SENTINEL_BACKEND_URL: "http://sentinel.sentinel-ai-sre.svc.cluster.local:8000"
+  SENTINEL_PROMETHEUS_URL: "http://monitoring-kube-prometheus-prometheus.monitoring.svc.cluster.local:9090"
+  SENTINEL_TLS_CA_FILE: "/etc/sentinel-tls/ca.crt"

@@ -1,0 +1,32 @@
+# Standard portable install with gateway, ingress TLS secret reference and NetworkPolicy.
+namespace: sentinel
+image:
+  pullPolicy: IfNotPresent
+frontend:
+  replicas: 2
+  liveProxyEnabled: false
+backend:
+  replicas: 1
+  clusterName: default
+  environment: default
+  detectorShadowEnabled: true
+  incidentPersistenceEnabled: false
+gateway:
+  enabled: true
+  replicas: 2
+  liveProxyEnabled: false
+  oidcIssuer: ""
+  oidcClientId: ""
+  oidcRedirectUrl: ""
+  publicOrigin: ""
+ingress:
+  enabled: true
+  className: ""
+  host: sentinel.example.com
+  tlsSecretName: sentinel-tls
+  clusterIssuer: ""
+networkPolicy:
+  enabled: true
+postgresql:
+  external: true
+  existingSecret: sentinel-secrets

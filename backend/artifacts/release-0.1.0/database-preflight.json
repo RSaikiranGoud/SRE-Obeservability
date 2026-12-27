@@ -1,0 +1,9 @@
+{
+  "ready_instances": 3,
+  "primary": "postgresql-cluster-2",
+  "superuser_enabled": true,
+  "superuser_secret_name": null,
+  "managed_role_names": [
+    "litellm_user"
+  ]
+}

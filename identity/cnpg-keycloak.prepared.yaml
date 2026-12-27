@@ -1,0 +1,61 @@
+# PREPARED ONLY. Do not apply until Stage 2 database changes are approved.
+# Creates a dedicated Keycloak database and least-privileged role on the existing
+# CNPG cluster. Does not alter sentinel, litellm, harbor, appdb or aurowise.
+# Secret values are created out of band and are not stored in Git.
+#
+# Apply order after approval:
+# 1. Create Secret postgresql/keycloak-db-credentials as kubernetes.io/basic-auth
+#    with username=keycloak_user and a generated password.
+# 2. Patch Cluster postgresql-cluster to add the managed role below.
+# 3. Apply Database keycloak-db.
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: keycloak-db
+  namespace: postgresql
+  annotations:
+    sentinel.aurowise.com/prepared: "true"
+    sentinel.aurowise.com/apply: "false"
+spec:
+  cluster:
+    name: postgresql-cluster
+  name: keycloak
+  owner: keycloak_user
+  ensure: present
+  databaseReclaimPolicy: retain
+---
+# Strategic merge patch for Cluster/postgresql-cluster.spec.managed.roles.
+# Existing role litellm_user must be preserved.
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: postgresql-cluster
+  namespace: postgresql
+  annotations:
+    sentinel.aurowise.com/prepared: "true"
+    sentinel.aurowise.com/apply: "false"
+spec:
+  managed:
+    roles:
+      - name: litellm_user
+        ensure: present
+        login: true
+        superuser: false
+        createdb: false
+        createrole: false
+        inherit: true
+        replication: false
+        connectionLimit: 20
+        passwordSecret:
+          name: litellm-db-credentials
+      - name: keycloak_user
+        ensure: present
+        login: true
+        superuser: false
+        createdb: false
+        createrole: false
+        inherit: true
+        replication: false
+        connectionLimit: 20
+        passwordSecret:
+          name: keycloak-db-credentials

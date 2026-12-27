@@ -1,0 +1,50 @@
+{
+  "name": "aurowise-ad",
+  "providerId": "ldap",
+  "providerType": "org.keycloak.storage.UserStorageProvider",
+  "config": {
+    "enabled": ["true"],
+    "vendor": ["ad"],
+    "editMode": ["READ_ONLY"],
+    "importEnabled": ["true"],
+    "syncRegistrations": ["false"],
+    "usernameLDAPAttribute": ["sAMAccountName"],
+    "rdnLDAPAttribute": ["cn"],
+    "uuidLDAPAttribute": ["objectGUID"],
+    "userObjectClasses": ["person, organizationalPerson, user"],
+    "connectionUrl": ["ldaps://dc01.ad.aurowise.com:636"],
+    "usersDn": ["DC=ad,DC=aurowise,DC=com"],
+    "authType": ["simple"],
+    "bindDn": ["CN=svc-keycloak-ldap,OU=Service Accounts,DC=ad,DC=aurowise,DC=com"],
+    "bindCredential": [""],
+    "useTruststoreSpi": ["always"],
+    "connectionPooling": ["true"],
+    "pagination": ["true"],
+    "batchSizeForSync": ["100"],
+    "fullSyncPeriod": ["86400"],
+    "changedSyncPeriod": ["300"]
+  },
+  "mappers": [
+    {
+      "name": "sentinel-groups",
+      "providerId": "group-ldap-mapper",
+      "providerType": "org.keycloak.storage.ldap.mappers.LDAPStorageMapper",
+      "config": {
+        "groups.dn": ["OU=Lab Groups,DC=ad,DC=aurowise,DC=com"],
+        "group.name.ldap.attribute": ["cn"],
+        "group.object.classes": ["group"],
+        "membership.ldap.attribute": ["member"],
+        "membership.attribute.type": ["DN"],
+        "membership.user.ldap.attribute": ["cn"],
+        "memberof.ldap.attribute": ["memberOf"],
+        "groups.ldap.filter": ["(|(cn=sentinel-viewers)(cn=sentinel-operators)(cn=sentinel-administrators))"],
+        "mode": ["READ_ONLY"],
+        "user.roles.retrieve.strategy": ["LOAD_GROUPS_BY_MEMBER_ATTRIBUTE"],
+        "drop.non.existing.groups.during.sync": ["false"],
+        "preserve.group.inheritance": ["false"],
+        "ignore.missing.groups": ["false"],
+        "groups.path": ["/"]
+      }
+    }
+  ]
+}

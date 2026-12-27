@@ -1,0 +1,19 @@
+{
+  "database": {
+    "role": "sentinel_app",
+    "database": "sentinel",
+    "tls": true,
+    "tls_version": "TLSv1.3",
+    "verification": "verify-full"
+  },
+  "postgresql_store_test": "passed_dedup_recovery_audit",
+  "test_schema_removed": true,
+  "litellm_investigation": {
+    "source": "deterministic",
+    "status": "model_unavailable_or_invalid",
+    "hypotheses": 0,
+    "recommendations": 1,
+    "executed_actions": []
+  },
+  "status": "model_fallback"
+}

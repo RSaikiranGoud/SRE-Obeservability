@@ -1,0 +1,25 @@
+# PREPARED ONLY. Do not apply until Stage F approval.
+# Enables manual deterministic and LiteLLM investigations.
+# Keep Grok disabled. Analysis writes stay blocked.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: sentinel-config
+  namespace: sentinel-ai-sre
+  labels:
+    sentinel.aurowise.com/apply: "false"
+    sentinel.aurowise.com/stage: "f"
+data:
+  SENTINEL_INVESTIGATION_PROVIDER: "litellm"
+  SENTINEL_LAB_GROK_ENABLED: "false"
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: sentinel-auth-gateway-config
+  namespace: sentinel-ai-sre
+  labels:
+    sentinel.aurowise.com/apply: "false"
+    sentinel.aurowise.com/stage: "f"
+data:
+  SENTINEL_LIVE_INVESTIGATE_ENABLED: "true"

@@ -1,0 +1,6 @@
+---
+description: Sentinel project context and engineering guidance
+alwaysApply: true
+---
+
+For this project, read @AGENTS.md for engineering guidance and @README.cursor.md for setup, the source map and current behaviour. Use @README.md for the feature overview and deployment details.

@@ -1,0 +1,660 @@
+{
+  "protected": {
+    "postgresql/cluster.postgresql.cnpg.io/postgresql-cluster": {
+      "uid": "277af376-fd3a-4bf8-92c3-acedb7232007",
+      "spec_hash": "af329de1b6a31dc875791931a4a1d576f3cc71bc90e569a95d750af40023ce08"
+    },
+    "ai-platform/deployment/litellm": {
+      "uid": "e5f74400-ece6-4321-b856-e7fffcd2f66b",
+      "spec_hash": "1a0988db9b5447365c1f41a235d179f8130de1f8c6473b59564561c0d32e9658"
+    },
+    "fathom-ai/deployment/fathom-ai": {
+      "uid": "54ec163b-3672-4010-9c70-fc879ca5e7af",
+      "spec_hash": "0c13222c6fb432119fd1348249c6bbc36861bff157857d66ac2711b5997d0bb2"
+    },
+    "monitoring/daemonset/monitoring-prometheus-node-exporter": {
+      "uid": "702f9c37-24ae-45b8-99fc-d701baa9066d",
+      "spec_hash": "e6b840ae2457f2adf804420e4c7dfe552ec2a642f30ef442b0b171b20374e0fa"
+    },
+    "monitoring/statefulset/prometheus-monitoring-kube-prometheus-prometheus": {
+      "uid": "5f7fb9e1-3851-4b7b-8fde-20892c14acc4",
+      "spec_hash": "5e897d5e5b984c8de1b6343c996af96c78c4ab5f37f898150ff85418a37c0828"
+    }
+  },
+  "config_hash": "ad8e333d9746c37c9d77b14c39d73f4d01cb495e493cedadcd80939198f19ca2",
+  "secret_uid": "c825b367-21c0-4899-b45d-0db8ab635d4e",
+  "secret_version": "49282868",
+  "image": "harbor.k8s.ad.aurowise.com/sentinel/sentinel:0.1.1@sha256:aeaa0ab14157b739742165c631f42ce3fdea630d8adf2367adf991208a364326",
+  "incidents": [
+    {
+      "id": "064d858d-7292-42e6-afe4-75d9e31d0e96",
+      "fingerprint": "f9d5782aec9e3d3f416a5d2afe94cf6ddd5accf80ec9c4d04f2ceb897a7ab823",
+      "first_detected": 1794988013.5086062,
+      "status": "open",
+      "category": "pod_error",
+      "resource": {
+        "__name__": "kube_pod_container_status_waiting_reason",
+        "container": "crashloop-demo",
+        "endpoint": "http",
+        "instance": "10.244.79.95:8080",
+        "job": "kube-state-metrics",
+        "namespace": "cert-manager",
+        "pod": "crashloop-demo",
+        "reason": "CrashLoopBackOff",
+        "service": "monitoring-kube-state-metrics",
+        "uid": "75d5b014-cba6-4fab-99e8-1afbf3722d9b",
+        "cluster": "aurowise"
+      },
+      "audit_hashes": [
+        "4d378880857c375096fa6bbdfc4af5e9d7bf4e3b7fe0af890dd9a07522699e95",
+        "cf273682bf0b64c7f6a62a6c7177577f54e60f33366d4c4d98fac79545338088",
+        "9a0f1c320798756c7b5539ec8abf7af035e19b085c7be647fb53391bfa08e99e",
+        "e3ad34a8942a18303b40cd12109845d46167cb460452e56bd49e0a4abce35a82",
+        "7019614364fbf304ac9e0187bd0cf217f4a07f6cadd3a2adaa2ef959cc63e9ca",
+        "ea68c96f808daee286eab12994ab86e7f0ddc4cad545f420573b3223f09b8809",
+        "55348f911fea47f478d45da8f3344c1b49b89f29be33fed717a01f2f31b066f6",
+        "d1ccd5f9fa4f6f36830fdbc50c645865f3c63f478eb781826f09ed4e7aa315c6",
+        "825996270b466efb3b34e2a696cb4815a1e41a9c8c36d2807da46c1c0bb5e368"
+      ]
+    },
+    {
+      "id": "a36c1b59-1cba-4d1d-8632-cd2d784c2778",
+      "fingerprint": "9a8e8d5ce647d9ba741e115d71d0b2911e3fa560211ef0769c751c2b17274d76",
+      "first_detected": 1794987356.0853827,
+      "status": "open",
+      "category": "pod_restarts",
+      "resource": {
+        "container": "crashloop-demo",
+        "namespace": "cert-manager",
+        "pod": "crashloop-demo",
+        "cluster": "aurowise"
+      },
+      "audit_hashes": [
+        "7f8b79841fc9d16fc47e1b562ec6b310ba3e21e648af332048893ccfab066f18",
+        "fd8ad1dedfe140b4496e6f2bb63b19110b2bb85210819a38d8cebd21cc97c784",
+        "ed2f2176dc7b33470d4ad04363a1419cac693e816c2761e15f643fa07322ecd9",
+        "35428ec0c8a277192ed6b0ad5a8de3c4f5be9623439c06ff497b21434cd93218",
+        "cca920dd57799a6effeb3cf66f1896cf7d50d1944513cc3f9ef47b26f93615b8",
+        "58802c6238e27ac5fe75dd143615645b4e6c75258b83278fb3c6d188f16c34be",
+        "6d2ea310ffed263b80b7db03826e8674ca2147283b6d8cf88cbea3e600e6d004",
+        "b6cbfcbb6ecece4f414d85545a7df4c16824faf56613939f7f23889053065a96",
+        "1dfee222f68b9bdf7f3b871b7d54afc3ae3249888a44033b1ad0039b8b3e67ea",
+        "213e0e81a73d37bced69933795410e8a2dc02578ca8c2f94192eba1daae3547e",
+        "e1370605c5b60f48fab6d7493b8e81dc9efe35933ddc4e3a362d54dead980961",
+        "9856361a93ab407471d4792777b7d3132cbb87864c723afc77422580628f7d23"
+      ]
+    },
+    {
+      "id": "acdfbdf2-8ea5-4a6e-affb-4965a454514e",
+      "fingerprint": "d675a0205969522c0d21e3b2afdd167d79d636144dfde4cd2dc677e85be8f475",
+      "first_detected": 1794988313.5090322,
+      "status": "open",
+      "category": "telemetry_gap",
+      "resource": {
+        "container": "crashloop-demo",
+        "container_id": "containerd://0dc7e9c410ba3a56a7db442c257696081ff2524b987fbc3054be9a259c64a4bb",
+        "namespace": "cert-manager",
+        "pod": "crashloop-demo",
+        "uid": "75d5b014-cba6-4fab-99e8-1afbf3722d9b",
+        "cluster": "aurowise",
+        "metric_category": "identity"
+      },
+      "audit_hashes": [
+        "3e2e582bd48d6a738938c38f8a8cb4de8a89191b7db1a1df98787d5c119232bc",
+        "b08ef0d12080a261a3d6e5fc673953af8c745823d17730ffa2e45a2333155424",
+        "f54a5d76f4318a3404735f44213251651b102505e30bab6f639a6e4f3bddd5e2",
+        "2731c7702e0dfc3b31b86a34d4891cd4d04c03a05d10c061e9868c27f74e2cd5",
+        "b1caf11f4d1fe1b5f6ab4bc938e0814bb4366f975074d9e984719ce24c6e2d63",
+        "e834efdab3424404376096c8607973585f5a9e8221d3417ddd48e2645be0bc7f",
+        "7771f508847af8ba6068b8af8c34840a26939c5ff0e6ebd9cbe1a90b39800668",
+        "e9b7b55eb5e09738433276f58a9ee8515f9b0ab2c0b687eadf7be65a87fb6af6"
+      ]
+    },
+    {
+      "id": "d3053ca2-62a4-4181-a570-ec637ef90a6e",
+      "fingerprint": "976bf2f3033d903017af345a4c20f96b91efba43250903bff766cfad29cb5f0d",
+      "first_detected": 1794981416.0887096,
+      "status": "retired",
+      "category": "telemetry_gap",
+      "resource": {
+        "device": "cali970bd948678",
+        "instance": "192.168.0.82:9100",
+        "cluster": "aurowise",
+        "metric_category": "network_traffic"
+      },
+      "audit_hashes": [
+        "b2f84b1e3b3a69ba19e60318bce0e9ed3a614423ee04b4f167604ea35c242f7d",
+        "a2f5a8fd5867cce9f4c15cf2e8fcd750c68d4bdb955c808cdc3999eb4902e74b",
+        "93409b94dd1fd8715aa103502f82ace8d5d597a2c09de37e73f813f00717d85c",
+        "8d5dcaac67a644039e4967c81553956b6b8242c6db681bba931167a5bd6dce96",
+        "769631afaee1718bc12428d23d2600b6c094a6cb3c87400b6ff707c39180bb2a",
+        "271c510f56e82a6e3a862fb609945648daa56df9f4ce134f7dac155641505f2a",
+        "e08599f6136e61a5fc176664c462a44c294fd89fb10e2a5319047369e379a9f3",
+        "e96f9fd7e8e98c43717d96d4c227170c3621b2875e269bc634b7b4149ec85897",
+        "4703da330311d21e6764ec67fc4db4bdf20fd4e08c1eb7e16d1db04f050a1045",
+        "e09214e7233bdaa2b6a2d948cf53273ad88072545149810bebc6af5243abb563",
+        "faa305f12d6dc9bd8e926cf9c0f8adebf1fbd5446a9ef11cc021e1adc1ab6194",
+        "72fe21deb45347b8eebcce90ecf3bbacc71f72b95bb8a9a8226e45447f9408a5",
+        "68c80043db719392fba7753d99fbcb6c114818374506e013c13de944e8d08366",
+        "6979593ae38fac7eb9861f7b130b932300c86bf227c7af04aa4b1521922205f2",
+        "edf65fdd86e2f60db008a77190cdfc05532427ef503d7ccf083672dfc160df66",
+        "c8ed647a4a9ee153c86de660e9f38537dd663ba85be9c968fa09254c070a450f",
+        "5281a8c9452fd851c44892a5e135a8a3e4fa04ee589c90cd4b87cf8468429ae9",
+        "7817d856a4fe094132e947523272a3286cff96682d6b13a24b26dffb2e0370c5",
+        "e2e3047bbedad68cae8c74c905497e7694057729bf0c975ad611aebab295e766",
+        "fd84940c0db23d6aa17b6ed76b41e44223285d2493d435699ea72f1b1a66ab17",
+        "47405d386171c9b9b57232e3ec98a019582a2cf939cdf7d541a85bc8c5f7af9e"
+      ]
+    },
+    {
+      "id": "b2b5f4aa-f8c5-4f80-af6c-2a9088ea751c",
+      "fingerprint": "256c6a442293fe0d9ba20560e9cf0a833b37f7749db9c0ca1ef09b4da3515248",
+      "first_detected": 1794981416.0887096,
+      "status": "retired",
+      "category": "telemetry_gap",
+      "resource": {
+        "device": "cali293f4b53979",
+        "instance": "192.168.0.82:9100",
+        "cluster": "aurowise",
+        "metric_category": "network_traffic"
+      },
+      "audit_hashes": [
+        "eba82d383be9cc7a24bf74ad13e1fd30e213cd200a66d7c72c1fcb7756ba3d3c",
+        "93f6287919b836fc34b2db2feaa138f1116a1e9c19e28f14c2d5624ace59b18e",
+        "cdc275ebcd6adcd9cd591c28977b78008bf120e9448381e37a80fc5e84d8d836",
+        "ec53aaf227ee23692f80412b9c8c2eb68eeabb25375e402337cd1f354558f61c",
+        "06b888d63c3d62999308c4fbf06ed1a718509cfd7986e57abbcf6908e95c42d0",
+        "c08341adfd35495fbab761cd4f82893bbccfd3c9b30ef6f0c2af19527cc68014",
+        "b9b9ab1b715d3103feb302527f4bf10d741704dfa47690d6e5cda0d859a91eef",
+        "e6a4cf7d19e6c6b81ba22c2e19666f19bec107bf6a1a25cb1fe55ad7bbdd0a0e",
+        "9f754bad9daae10a13983f99b1797bd7d4e1bf85228bb95955d7f3be8e987454",
+        "762555e96e529b3290cfd23994fb5a9f5dc4abdf638632fc565fcae7a20e9c6a",
+        "e4d42148ba629a87b9e188d5c8a0e499dd5de6ad9c7d345bdcc3764d9546cdbd",
+        "4e0bf96894450434e33056b9f11d4081e87f09df05fcf2ab2b3f6b2bc390645d",
+        "07b0f5e633000c6ae9d6370cd7791c74c0625747c027cff1dd0ac734f8ec4e44",
+        "bc80103d66104714bd5c7a70889e66cac2f24f8691ad5f96436af25b44d5480b",
+        "2ed452494e637df7a64cc09c2c5232efaab296c494756e9fc2be1c67106a6069",
+        "a8cc32df09b44251489ec6d56939017249778eef5ebc8c22438e3ad89e4b717d",
+        "f964596cb79f8ff93dc6fc3f0c2e77678fcb979140ea7d4edaf45c9ebea6a006",
+        "426807b7e7ace770e6344fab4f9dfb501a865c7c8626da0c96879f6d23cefc92",
+        "ef762e7effcc6bff01b4c20ee7b8ff4c680e0fa63050f96c92bdb708468d5f04",
+        "2489952db4fba3d20ce8489c16aecfa40863a9a00d6f3cf1f0530da05c84af90",
+        "ed2e67e441f3393952c571742b0be14d15b9de784fc0baf0a8fd20831c902f3b"
+      ]
+    },
+    {
+      "id": "e2e0ae33-1ea2-4bec-b2b2-57e5697d1c9c",
+      "fingerprint": "6921eca021612a39f131708746c6891e380dbc871cba17e37037ff7fb6377997",
+      "first_detected": 1794981416.0887096,
+      "status": "retired",
+      "category": "telemetry_gap",
+      "resource": {
+        "device": "cali61611a5f7f0",
+        "instance": "192.168.0.82:9100",
+        "cluster": "aurowise",
+        "metric_category": "network_traffic"
+      },
+      "audit_hashes": [
+        "6a6ed6027445253a76e733e51912004ea208a5172a41aee08b28246a61126486",
+        "47313b6ad21283f2de2ac5c7129a0f6c27b77f86d4ca65dcd97f2fc91a282fc1",
+        "cb751477d67740e21c0a1f7376465a348ca1f6072e3248f30a6393e522933b8a",
+        "878cc594d83759f398670c07549a70cf5bdd3131c4b43f43998ec57f333b6e9e",
+        "d7d3584d5b055c7b4339b932a5cc7d2d3f916dbd48d5a443330d9ce55d5c6671",
+        "3026df3c13b418f705abe9fe52eb672b25b87ef502cbbb86882867c0ccd94967",
+        "6a129f4d0b024d6fc26ef7ce2ce935c2ec112450c65678a6e6d1493c9f48b132",
+        "2728150ab2355f1997687ddc40c7706f34b580d0ed5d78e4c78acab054834d30",
+        "fd58bfc5539267b1b99e283420f7316db6566357032c53754da1d1199aae23ff",
+        "9e515a156c1344e5f823cdd295db56ffd6696d10c135c1f4b4b745e36e64ac31",
+        "dda1744df82e1957506a4269af40859911fc1cd8b6d2a953ede8610551695b86",
+        "494145f91ac65097c52ed76933fc17203c1d181e05f22b3b466cf3f20105a44b",
+        "e7f55e873eb4ae90e85639af6900eec73b6b848e7edb7ae7f52f4fbec08f6273",
+        "af2ed5c4dabc4b2a5ade899de49204c0fba2547fee2a42e7c65da6b6c6542262",
+        "c9ba6d3bc7db89cfbd0ac5533d80ed4f15ba64f8bc63f0d042dc58f1a8bd40fc",
+        "0b654d114ccd1ec321afafec3d24ab16d7403d8b80cb7bd1003afabef76d8bf8",
+        "98bd728753a04366780e33202f2953d3bcd4c721ed14a445499f28520a90999a",
+        "67059f6536bc6034fe9c84231f24549abdd3b79f3098da22397731cd2d75300e",
+        "87f3da9c98f0e4738879c545988a86ff99ba10e1bdeebefa381ed58573c5c8fd",
+        "1ae4929e3f7ca729bd266a70239ed25c5c8493a38ca56fa0c570a0a42335f523",
+        "1db5ec93250f6a7722d90772aaf7d3cec752bc4c353954f668f15efb2a3369f8"
+      ]
+    },
+    {
+      "id": "52c5b7f9-8d43-4542-8d50-07c6951826dd",
+      "fingerprint": "9ebc8112716c18560bea872ab0153f08859593bcf766f795de27823ee5e7fc40",
+      "first_detected": 1794983333.978657,
+      "status": "retired",
+      "category": "telemetry_gap",
+      "resource": {
+        "device": "cali92545a19f44",
+        "instance": "192.168.0.82:9100",
+        "cluster": "aurowise",
+        "metric_category": "network_traffic"
+      },
+      "audit_hashes": [
+        "755183a97138b06b4e5347b06743f08c1fd346e6cedc6ecf3c4f47db169b0487",
+        "98374ff263e4fa8c847bd5ff1aff0ed2d5413f4355b6e5e8cec0baae2d1eb65d",
+        "4e992dec576ed44c7109b7c0b015e47f01026709f53b1c9b059d5f969405aae8",
+        "ec469f7907f53bf7df6101c83233359a4d38b13cd8134b176004fb03ccb4df5c",
+        "7d3b26adea17e4b297e335f1f27b75fbfb54fe875c0031d43316ab2625e87996",
+        "3062d145a2be38a438dcba6fbf1cd9b751a85973a71a2e39f2eb5c16699a96fa",
+        "8d42fce7810b1ac313e2f99f080179899a6f72bbdafebbac8dc3742bcd66156d",
+        "35196815483abccde22c2369ac84f790a023145ef3cf9bda2fd22eeadb8f5e92",
+        "2e22a0bfb36f68da90bbc700a3dd813dd2aa248ec267d8790eec8e97a71111a3",
+        "d722c0a9fb0e64b913511fdbba5a39d4ad78efa900054b8e764a206e5a07491e",
+        "e5edd073bc14bda4f4f37c3a9e4c9231905ef41b28ef973ff27cb0168ea25e25"
+      ]
+    },
+    {
+      "id": "3fd75046-679a-40a5-9600-0d5548999d72",
+      "fingerprint": "e590af4d8a6f33c51f0435a7387f5ca5a82483d9153589882bc270ed7f03447e",
+      "first_detected": 1794982133.9754975,
+      "status": "retired",
+      "category": "telemetry_gap",
+      "resource": {
+        "device": "cali644fcc6a20b",
+        "instance": "192.168.0.82:9100",
+        "cluster": "aurowise",
+        "metric_category": "network_traffic"
+      },
+      "audit_hashes": [
+        "6195e143d2f94a313b02cd9f12c1481dc4f9b984c28b027035a4d535873caed4",
+        "52c3378155ae50dff1a18d8a9f06f71f560281520c14e85d4201f1c044175c16",
+        "da41d4b0424f1cad5d3144fc4edc01cb993a5bf67a12f744d6a253016139227a",
+        "385ca407fc851da5fe71c1ee6bdf33b43bb48d9684cc4138780688fbb74cfbb7",
+        "547b8c287db19c624a79256b9743c779403b15ca463f38c78dbef9e4a3785a52",
+        "625ffc5b97da15f081e4a16e32f7e132aaae92a7f02fd8e03dd4b0b102824364",
+        "1f89840d8d0a4e56df597bae7aa4695d15537d195a49ebc376e973bfd5c1aa4c",
+        "6a7a260dde137a03f8390a631ef19aafbc63b57d233bc80299138937e536e635",
+        "c3ccfd95c03ab644aec00cc09d48337d2556e05237da62ca3d08ab063d8f36c7",
+        "5798a9728631642506b545344e4c9c2da5d50b5303bceb3afc5e5ded4217eb36",
+        "c5250a26d79a8ea2203516e81cef9c2fec5d610617b8f4cacce1a5bfe2483373",
+        "c3b75546d548b728f2a47a8cabb457d49bf1c1aad8ca1717cf6c8805321091a5",
+        "b8b4a8e016b65dc5f8743fbbca1eb1082ed4ad7b91072d54a97ad27ce2382714",
+        "52818af5096332b4e9f283f07e487bbcb3f218267396da944919fc1b7fa9a28c",
+        "266d2eb8a9404ba1872bff2b30516b31bc68ea25963a36e1ecf1359cfe048a69",
+        "e304cdc197d63c5eeb4d10403c4c936642e004e46427cd50c978a79470bea44c",
+        "55370df93139eff2be7c9a392e6f41851b3acccd6d1d0acc9eeabde763e2bab8"
+      ]
+    },
+    {
+      "id": "419eefb6-a5a8-4fa1-afce-0d82ab0f5584",
+      "fingerprint": "c6cfb829985a18d324bef650ecebd8de3703132310462e3b50963530ad9aa5a4",
+      "first_detected": 1794981416.0887096,
+      "status": "retired",
+      "category": "telemetry_gap",
+      "resource": {
+        "device": "cali8feeaf3f2ee",
+        "instance": "192.168.0.82:9100",
+        "cluster": "aurowise",
+        "metric_category": "network_traffic"
+      },
+      "audit_hashes": [
+        "ed66eaabb87d52dff36790c8f6d358227cb1eaedf0dfbf25900b2309570d5ee9",
+        "651df980731c48918822e22b091aeedca5924708bd996c27c99af15322a6bb66",
+        "4db93e371ce794b968311b804d6e1439c88953036ff026baaa96233518b87d89",
+        "3cd3b872cdc586cb174c28f61df8aecee3c0db0c8107273c15456956b255cae4",
+        "8fa941d55056d8c1023803b98568d0d0b4f8d1e3fc663d8446e56edce112a285",
+        "3c3a9eebb8e9b07b50021e20a9f67cc8f073f23d1a5d57070d5ed17c5808fc88",
+        "8e1faf6ccc9a19192b58fb4303b3abd81967db79a710ae847e25750b36cf562c",
+        "6970b49f51db46b0d55fac97952c1ce71dc6cb600c74479b0f0e3fe51774d6f5",
+        "41d48a77c811e0a0597c8ebed45a6f6dc5d488b4c86c7992076493ad536287eb",
+        "450400ecfbc014d51af72761998e1520baa1503b1c8ce99a2cbef2b00a95c0d4",
+        "87c7ff28c9fd2a829ffff2dd31318c5e47b7a6887ac4a4fa5d8d41f0c53b4f7a",
+        "3b320ac2415464b1885746f94812474e0ab5f55f271d7970ea8b5b637f9ad01a",
+        "9b2b53dd349b3026e97e10ed8088fa5b1ab1a79516ed1167e0dad15e61c4c8ed",
+        "62f51384362bfa77eb9a7fb64743ab02dfd994c51830bde2df84d21936d64256",
+        "d479aa73e6a2c570599469f2b3e27eb3a55ad23f67903d79abe82f11c64867ad",
+        "b4af418fbfc53cb32404de542ee1c77b8ad59a783fe16ddb1db24588c1fa256c",
+        "4f90f19db99aa29e2901fd95c934478edae0ed4554eda5474acd5a1452b67678",
+        "9dff652ab7d38ed7446dd81ff7e3613107eec2d07be182c8aca5cd6eee92ce3a",
+        "398a2d509def4bb6ec998c6ed243cd755c0eee5d1b72495f0c67db7acf60556f",
+        "28d9d5adfd6d27423e3662c15a5541149600e25f18f14bcdff0ffbded86af57f",
+        "4e6437ed76257010af7d92aab33bc16033706099436306bf89f769cbb75e5882"
+      ]
+    },
+    {
+      "id": "7ed54748-d877-4885-a4da-1889811c1bab",
+      "fingerprint": "513543e43e315c49fd30414dcd9c1029b37d5d257818c8084f71d40bb2c4c80d",
+      "first_detected": 1794983333.978657,
+      "status": "retired",
+      "category": "telemetry_gap",
+      "resource": {
+        "device": "cali92545a19f44",
+        "instance": "192.168.0.82:9100",
+        "cluster": "aurowise",
+        "metric_category": "network_packets"
+      },
+      "audit_hashes": [
+        "c295613bf7d50ff029906a7fb32c1a233ffdd900561bd9d0880179ca2dfb9989",
+        "a011a0f885a2819a7d6168306d09eb74f597b0131fea56561c4767f0569655c7",
+        "5822cb77304cb21ba4c07784ab94a4c945ef7fd2de74016b47c8aad50b0c26ae",
+        "8b7995fd7b153217a832316e5a50ad08ab7549ad71377abc9eab979851810682",
+        "1421367d2cae61a6d1dafb4a41f36a24739ec52cdcd0bb2a41a2f399f2e4d165",
+        "0bb0c8476c8f59df3ab1c6f1dbda4454ff363ec30670aa431e164c46caa09d1c",
+        "b73465c7c3309fe020f23d1b8abe1eedb9e45429cd961e7c505532ab8391dc84",
+        "c32fefb8eaf3b7cfb74dd1c3ea071fedcf04ab774068fc4b95c8b0ab56fbcbdf",
+        "0a540ec2e691e3000aefac39b6f4623bc6045c5f8d6f26905fd669828ca8b65e",
+        "ce2d3f118b69cc954c4dd46611f6adb0de197d9f7470d123cd79af0572cb0033",
+        "1f1210acb302b1c29b76e807920641e5a7bc7995a2c82a335333cb80ee1c90f7"
+      ]
+    },
+    {
+      "id": "10f01782-4a52-420d-b66d-9264a6989610",
+      "fingerprint": "f4246b46977c663fc9974a2aeeb216fe214b6446581ee2e77442b91bb6e316b4",
+      "first_detected": 1794981416.0887096,
+      "status": "retired",
+      "category": "telemetry_gap",
+      "resource": {
+        "device": "cali2fbf2dc9b17",
+        "instance": "192.168.0.82:9100",
+        "cluster": "aurowise",
+        "metric_category": "network_traffic"
+      },
+      "audit_hashes": [
+        "8bd251272b97b81a2a21ce4ff269e2097b882bc11822f833fda59be050382643",
+        "1e5d25f79858c67ef08621f5cbd456d44ad82bb41216e9c16027fb3f6767fca7",
+        "b53487086f96961e2ea91396ad61e423b15f61a407110d8f4cec5b56ca0fcdac",
+        "195c653ecf06c363e610b7deaeacc5c7873835164871ab7179d2e0e42cfe9676",
+        "7d0bbbb81ba14edb4c4ff72ef15eb4fcc9c3a5f1f4ba999f5a48d3712c1a90a4",
+        "f239e887247129cb0377a8a9cc9eb8516861c168129b037532646297957639b8",
+        "81cb7d17c545b3edb912e8faa919b6375b95cc20465085e6a91606e00c7877f4",
+        "3c846da7b411c101a968c62c27c502ced72bdb53190067a381b9c47f4fa7df2b",
+        "e01d1dfc347723994ea95ad879fbf8329c1a484d90fecec844fb21c7945de170",
+        "a122781b11f3dc9b5ad79ead57744ee99d0c487e9b16c143a6a19d41f3eeb274",
+        "5c993d52715ccc687b6ca13602292cfa0bab0e3e8d598aa2dc3cd655e542ca3f",
+        "be09bb7b2f9431dd0e4a7da5fcdaceb168aa730587f7747aa4ddf0e0adcf0826",
+        "f6799823c8abbe5b82a03065eb9978f1525094dfbabbb1de31ab5b8e754c5f45",
+        "a3e758edc625cfc7d3e7d56ffb1b9dab5d17c43fdcecf794387e44958a446e25",
+        "aa7f52f7213c607173e5af8c053f35e2763f439a09935e6a698c0e7c3e8df2bc",
+        "939021bfaf92d6933f66c4907ef03a87865d71b9a4683a1a012b591b46012c08",
+        "6ca6626fe8ab08c6a3ed3264634366708250eab2ded3131bba64b1cb10b48a93",
+        "3778471fc433db2b2178274905dec5e06d572c1716d4a8846caa353b37bf3588",
+        "954772dcf99ae5fb1caca78d5656dd3abd0ec287aa0cd2f0c235165fe73b7eae",
+        "305e7b03ebaaefae91bca2ac79c5059897bc378d654ec9d033e849324a14915f",
+        "f0cdf81be7ba09429283be327cb4ab46eb8b3482fcf72a7e7b9c19c4ca0a49dd"
+      ]
+    },
+    {
+      "id": "c476e513-9933-4dac-82ef-e82c7d94d90f",
+      "fingerprint": "365777af3f226dbd828d4b7254974faf0d632b7831745a39d27fe4f8be0ae5b8",
+      "first_detected": 1794981416.0887096,
+      "status": "retired",
+      "category": "telemetry_gap",
+      "resource": {
+        "device": "cali2caa16bb892",
+        "instance": "192.168.0.82:9100",
+        "cluster": "aurowise",
+        "metric_category": "network_traffic"
+      },
+      "audit_hashes": [
+        "74cd350e6e8036f6f2efe249ed970f8a30b7ddf872618532e75f8f53195d2d72",
+        "265412073f4c6410b908771323b347794756280c6bf1bdf38e09905fc860ace4",
+        "7967c5f7eb39db9d72be3d99cae5c49decfcd8476ef4aa92c89214c85927d3ae",
+        "139df6253b269205d04ffaa6dc78f1fb92a5c7874fa424b77ae273daefddf97e",
+        "90d933c98875c0be66eba515a3e2540ba41c10f80a87f0c9958a7fb34893d643",
+        "aaefcdc79100b118f95b948f5738e84ac757a577cd689c2b80dd878480716bbb",
+        "bbb2d76469751d58304b24446b8b57d27a770752c84f3e607210efc4b90a4985",
+        "f2b31f4e367ff1774846aa3a45373d72979c9e19783dba371cbe4eda3dc476f6",
+        "6eb277e86c05ab7c8b94928bc6d092fc0a51a52bf88fb7123be8331e103c9b27",
+        "e1d50bc2f88c5eff3cdfb3bc06564b8edaced3712fcf8eb7bb5fbb9fcaa0c4dd",
+        "989f3bb8897e7c74b764811a1fec2b6ce01278fe86ee2be1f6321ff140a34221",
+        "254a2a52e338aa08df93e228421663f0605b8ec3533af20b22058f76a4cd3d2d",
+        "b864544579b9c3b296bc8c4a0fb0fbc13a9d52f9052d0d0ea6f4e1286a6d0c9d",
+        "d9b35ef107a2d4bd24811110003b7b9841aad6a60e4da9695dc943aca4460561",
+        "92162d24936056fe7aee618358c4ccf80696f3ae860fc89306a3b022c3ff6c35",
+        "1995387b79a5f7499808c600743fe3ac0978a17aed812800e21de1b9db27646a",
+        "bc6086cf7968b9d6ca6f1733838a921b7755def7ab49af6d5249a2a5c5d4a85b",
+        "2ad1d44454919dc036c9a032d7525a8c51415075f07366c24ce7f7fcb9797f73",
+        "973e85912707b8151174ff3200fb9a4b131c2c2a07d92290c33b014dc9d1f6ec",
+        "6cae7e5b394c2ce395407189b38c93afd3d0222e8a0731576ce2f2ea757f3b63",
+        "eee8e91b4731735b24325e64ab3c502b54925d8946f470354823bd81aa16a764"
+      ]
+    },
+    {
+      "id": "fd242f38-5bbb-4fb1-b9a5-5e925ed7991a",
+      "fingerprint": "dd9e290f4e6943c87760f4522bd41e8f77a58f0f8b1ab74ab9203ceed9474b45",
+      "first_detected": 1794981416.0887096,
+      "status": "retired",
+      "category": "telemetry_gap",
+      "resource": {
+        "device": "cali3f910c6c293",
+        "instance": "192.168.0.82:9100",
+        "cluster": "aurowise",
+        "metric_category": "network_traffic"
+      },
+      "audit_hashes": [
+        "9da2c542d2743a5305e0096b17e02328e377150be12a0912b73648b318ce9a72",
+        "45f0c5fbf3dded8202331f52efe69f7fc3c23e52cdc812801d5ca5bc10318375",
+        "ef37ba082f7eb305a615c0bdaba4a5b0ae42cdc60a32417a21041c5b16a0b67d",
+        "559d8e6774cbaf64ce489a33d0d259d981e3e392aed29f001bfb67242e3848d8",
+        "621a5de7cd671c30dad630f68d448ad41a415ecd7845205f4cd9a6fa99a8571e",
+        "5db8626913376afdb92c4173be118ee5fe7a6029077f223357d00d3ac7d2848f",
+        "742b2c78acf6533531fa7485bdafe288276df1802b94a15c7b26edaf5192fdb2",
+        "5fc768f55ca6905383fefd7e1918a38d9685bdb1b897ae1e025a4de782c2033a",
+        "cba820fc602366d4c07c1a84db611323cde113940e5b0e0e6f4ae87232cd5588",
+        "fba25a9d7f09db4e5b935bb1224b6cf34120e5eebad2dae189155c1c7928cb89",
+        "bc82b1342f223f57403f4d10e1caef339460429dae80b0480d6464cb3290bd2c",
+        "7096a5d6c932f7cdffec1f9f65fb576158493476fb2b9cf1b6eba18013c705db",
+        "45b1c0434fd640cf1112e8c0ec0891fd71fdb0922fa8831ee0fb87192628fd23",
+        "005b056032e87d8328c884db2cdd8f76672708f63eb0323f0184724618a0f852",
+        "1d43a9f519ae7973eb2d9802304ed4d32a01c2d08a1c778916bbc02992066cef",
+        "3ea85d6b9a83eac8fe3204c981660f31b45a325a0af8415afe8ea2cf26d8fcb3",
+        "32e769b481479122e7116e4a6c477811b80da642310cf107212fab68abc5914a",
+        "2a4971b5da9053701d052edbdc978c6e603135bc03e29add92aa1f8fb73248a9",
+        "d2f32704301b6faee0aeda3a467498b1d23f5a4502bd94127363552a50fd928f",
+        "188e4261bf0c42c77c9f595505d943aa215e27cd42226111e592d211e6a91645",
+        "e59951a183b3fa724bea391a07dd43cd679879470d863cdca6cc236e1ac5c3a1"
+      ]
+    },
+    {
+      "id": "b70248af-d6eb-4c95-8717-929f222571d3",
+      "fingerprint": "f6fbee2494c39557321c30515dd3f575ee82414eb4423367c16e4f2bc0d2a69e",
+      "first_detected": 1794982133.9754975,
+      "status": "retired",
+      "category": "telemetry_gap",
+      "resource": {
+        "device": "cali831f373c219",
+        "instance": "192.168.0.82:9100",
+        "cluster": "aurowise",
+        "metric_category": "network_traffic"
+      },
+      "audit_hashes": [
+        "173d6c797635ffadc48cd2f8caadb366c4eb99f3ecb9ef89cc8929915bddb3a3",
+        "1a27e3dad07cfd6a90cb0e5f15ce906478b18446b0c33f7135bcc54612991552",
+        "b68772ec08a7adc5663ec7a240ecb270595bd710dbd5c1b2f060a5612875140d",
+        "aed311ccdbf6df84f2e5ab5b4e713da04d4fdf38c45469b60835aec8351a8e49",
+        "c9c48c14a0bf8a2b9ce9bd1a53cd5766b1ea52ac4d474dddeff356e4cf0d34a3",
+        "841a200403c83b7f77a4611015a91732c53d47238497a104fd9877fe204f1e1b",
+        "b0012be0cdc2a43dc8939d81e5464850f829c9718e911a0e0671e6221dee5722",
+        "24855a8a5795f0f0b01225f02dbdb28acaa767c1020770097f9559fa12dbaf4b",
+        "2406bcaefcbb13145a10736e3b54d6f3847d4a024989a1b1e538ccdf9460448b",
+        "faa91bb5e41cabd71362c05c189a311d16facae2cec2b1a8f57463355e0f3cca",
+        "79a56080fed76de282ab5be1fbfc3116b69a6fe84f89e026444530714e8b9561",
+        "3b9c524edb47b32cf59f090339a7bdb65cc28fe52471ce43bb56abccf49f47cf",
+        "0d219dad1c3f922babb48734b996f7ca035ca9189455ec7e6f839964a651aae5",
+        "75be4f02a7a51ece9e5421eba48112baf36ddc68a7577545d4d4f6f9326fa8c1",
+        "761fe53022dccd504f6dbd0d3f47d1f47f8526519a873e0f3f851c65a4b8cbf9",
+        "cb8d51c5a576fa59edd038bf9365d0911ad37400475196ff6761b74159f3ff33",
+        "3a111b23630951bc2be49e2ece78b42bf7f9e1016cba2e512b8d8a1db29b890e"
+      ]
+    },
+    {
+      "id": "499c1ee3-c9d8-411c-bd4c-d785b7baaf41",
+      "fingerprint": "72e8e6f3e09291cdbc718e0473a8af03923a80ee95037333a0201a4f1a563c1d",
+      "first_detected": 1794981416.0887096,
+      "status": "retired",
+      "category": "telemetry_gap",
+      "resource": {
+        "device": "cali87df554a1da",
+        "instance": "192.168.0.82:9100",
+        "cluster": "aurowise",
+        "metric_category": "network_traffic"
+      },
+      "audit_hashes": [
+        "324df811e3827ad6efdb9d513317e65b63a1ff7c5347a6d7a32c742306bbc41d",
+        "51791f3e5eda44388ea52bf958e8f9bc91fc37230a2a17181b67aba132b39f26",
+        "29086b90b6ec838f5457ebc4aba5230c9f1cf46bd17a153327d804d4376db9fd",
+        "d818b4dfdfdbd746658515589f7e571d79cedcc886f510925cf099a860f2349c",
+        "482bc16fbf45b99cf32a65147d086cf2a55b768e50ef1d639896871b150927cd",
+        "1447a2de47e95561dc1bde19c5c90e77e73cdc95c0ff697c625f2b8d651b7c17",
+        "37b2342b1594aae45f6756cbb4799dee5ef0d6f867eee58f58faa0902ed52eb2",
+        "a782969afa3f04d33cc37d84ed92b0d069d5c30a95d8a2c445896c91ab61ba64",
+        "1d1d6e57d08717e7b5e02bb850544768e2774cf4f72186b38d334405a6048280",
+        "fc23dcb6064deb09e92fb820de3c0414ac1555c5c4237d2d13a231d6ed9fd93d",
+        "a45dc3d5115342e9988743f46b086ccf9273516d053028939fd3f5b5c1682b1e",
+        "a3970ca558a7839373af7538912f2c0352f0bce7ac7c10591f30b7a59837c9c2",
+        "aacee50d4a3692fc59e3a6d4d40190a59a2afd2a0ae937c4ab949c79444da164",
+        "1c2a2b5b6b6dcc690afdafcf24a60d92be80b97ed849d326df6bd8a77723cb7a",
+        "faec436367adaf2c714ed5155299d4ca0a5e47378e07f45829d16c80fe26286b",
+        "01333ad69a64a90674c8d607fdcb69ffc697570f27d5a6ef48bd413f67f12e73",
+        "c3694fb4b146bf51a36b2b06b5cceec140142bcc7be7a08e4fd0387d18af01c8",
+        "3bec88335835d1377dab808463ca4e508a08061b766c3ccc4986247278dfea96",
+        "f2d7e3ec323be0b50b4f74052c74e1256e8368cc52119c9052c8c57f0d7c41e0",
+        "bca2b824a88cb3982878aad4e62be41a200599c91bb64f7889ff7590103de8df",
+        "8b03c5321c1b6bac2e40ddbc43b1e677e0ca9946e6a6bc04c3cf7ad683d66ef4"
+      ]
+    },
+    {
+      "id": "0637d39e-5619-49ac-9d24-110295e639e3",
+      "fingerprint": "287c33a754bfae97909ab9a060d1fca73c8062f15fd43fccee0b863ed988e5d7",
+      "first_detected": 1794983333.978657,
+      "status": "retired",
+      "category": "telemetry_gap",
+      "resource": {
+        "device": "cali92545a19f44",
+        "instance": "192.168.0.82:9100",
+        "cluster": "aurowise",
+        "metric_category": "network_errors"
+      },
+      "audit_hashes": [
+        "98e9db59f6a02fc4f4f64e19574cf90e7e1205d6233e90402a4820eff65a0a04",
+        "b006afc07e0090793ac34f55337c4f5051d4c3141c9c4a622a1cec3f9a5b9860",
+        "730769310eff4fffc067b0cb34591fc8b63002092b66796d807e0431165de387",
+        "ec312603d1e88e66b4ee690a1552ff18388488a07ef74829459401081ad7c2df",
+        "1bbe2fad015333310736b97921fd05a4b716ce1e5f1c7d342cea3dcfabaf8e6b",
+        "517910450c242758996850ebf23e37dcf700377847fd5ec324fd989fad079de0",
+        "3956be640180c37d149b46cbd15ce918514b842b6ceb1a95de86e5f19fa8ae47",
+        "feb2dc2b9d6c0401605acf234c75163d22f65819f5c70d3b1400292272fa1e41",
+        "dfb7b562990bb46099afa7844ab45501fca3a659185ce423a1193f49397141ae",
+        "bac5ac8b023ec19793904d6b9e6cfcc0aff51c5f18b27748856dbbb46c716672",
+        "d8e76a12c67ad0600031f6c2eeb90f606f55fcd9ad975fc5111df950430ca5e4"
+      ]
+    },
+    {
+      "id": "e5f7800b-5349-4871-995b-860934ba7abc",
+      "fingerprint": "5cd7f1c1b50d253d761a538ea22f00ad63e7ca1a473b1e3c12fe32b44c8265c5",
+      "first_detected": 1794981416.0887096,
+      "status": "retired",
+      "category": "telemetry_gap",
+      "resource": {
+        "device": "cali01ffa0e1796",
+        "instance": "192.168.0.82:9100",
+        "cluster": "aurowise",
+        "metric_category": "network_traffic"
+      },
+      "audit_hashes": [
+        "3c25168ce03f0c95ec1af1a64cfd023faf667e0c88a9d9bcfc186e110541d318",
+        "fb0e133e22de6326390ff500bb270a8e0ebe249b9d16123d08d8ecb5d2d4c57a",
+        "de176111559a388677726162f8175b5feb53aef4d5b145c2de071c9f842e679b",
+        "72c6a8ee1f39b69cb758e4bf01d3fc72d79753a9eae75a69415704f7892a8dc4",
+        "2e3cf13d9d07a5cd9d3799ec7428a3112406d927748c9b05fc46572c609e196c",
+        "f24edb78c101c949444d82095f992ce21c40dba8664ba94cf65c484a366ee3a2",
+        "7066a9d60111322d77a92d80f722423a254ff7221b341db4b87649cf8e339444",
+        "73fb2afb50d50e19a4f684b4929cd36e3b639f5a57d73033b747c4f05be58a9b",
+        "cbb2db1cdfc1f8827f947b0bd3320dbd5b0cf98e1492fa541c6ced3e416456d5",
+        "b8f08185edbd72ca439f02c1e86134195bbdb2ebf5228af02bf2f81c572a4f1f",
+        "5ed4d68a926b24033ec5f83a190a612e6498dd39d21187ce1ef1dd4ddf70894f",
+        "c0533f246950a2648acfdbbaca6ea0f3d2d5473cb4644ff5433dc5c40eb06f94",
+        "33b031849b8939f152f7ba5e281bba338c3d08f3f5cdafd1108294397c9cbe68",
+        "e40f330e3804829fb3e9ae49191169ce73c2f3cfa4fe193cd017df26523d4b33",
+        "fc899e8787493154ea552defde80b981718fcdece7efe557b93ba85fc9df6797",
+        "6674177bbab16c59539fd7e6695bbbcae6868f3def91dd5b8e071cd77aa85188",
+        "0c312381339880935101c9f71b6725c83799dbe375687075f469e8813814079b",
+        "5eb20c8d02d064801481f12054b903548099248968ec5002d777f24cf17be77b",
+        "4a1f72b8b2352eb304fb3e4ab4027bc167766350923c07f26453119f4ec4c51c",
+        "f596efd0ad0cea3072ad7892ef67898115fa96c0376fff39db789172acd4a751",
+        "2ada6a4258cfca592f431acc0f352765719f8e8fb09c6f4280065b7830ea32ed"
+      ]
+    },
+    {
+      "id": "e578e727-844d-410d-96f9-c21e2a0ca3cd",
+      "fingerprint": "9267f54169a62012c89fa47e2bb38e6b2eaaced34173f7d6c3a34f44e2a89630",
+      "first_detected": 1794981416.0887096,
+      "status": "retired",
+      "category": "telemetry_gap",
+      "resource": {
+        "device": "calif332bbebc23",
+        "instance": "192.168.0.82:9100",
+        "cluster": "aurowise",
+        "metric_category": "network_traffic"
+      },
+      "audit_hashes": [
+        "fa631298c71db326678eb3a9b0d87d8f50a203c3064159480a0a37e0beb101a6",
+        "c42689cd67a4623cb95fe6484063fa99549e40832fbe09ed7d7eecbe0749be51",
+        "1b4e00e083f78beacd66ac5fe8a886146e08c1e68f9a31f57ce8b6719b3ab7c4",
+        "f5f745ab61054d294632d4f2c9246983548dcc1080d540616b49b8971dff2bb4",
+        "c94f82a35d9bad5fda2d8a57bcf93b0bb2d2ed3b7ce147a6f9cc9a2f4b698259"
+      ]
+    },
+    {
+      "id": "a7201f93-04fb-4d78-b474-70acf7777fb6",
+      "fingerprint": "dd9dbaa36f6683a6f989e88cc252307ada9ac33c50cb1c4cfbb6d9344d7499aa",
+      "first_detected": 1794981416.0887096,
+      "status": "retired",
+      "category": "telemetry_gap",
+      "resource": {
+        "device": "cali06a773d5fbb",
+        "instance": "192.168.0.82:9100",
+        "cluster": "aurowise",
+        "metric_category": "network_traffic"
+      },
+      "audit_hashes": [
+        "6c0684d2164bab677c589733c279456acbe5c78645acc41d167edb4d580228d7",
+        "65c3e74dfea5a8ec51d18e716e451f8f1778ed89b7d33f6463ccc27c67ecacf7",
+        "a7f6da792fb48e2727d05eeecf0ee8e608a3366df10e58c8e17cedf414807a71",
+        "c656576cfa75d329544fb9c796920de37a19174ff3c1dfd5143e8cb820c527fa",
+        "47905a0871824b168d60d19390c4cdbbc5669d0d056aae85cc9bb91ea643bdf6"
+      ]
+    },
+    {
+      "id": "b004df0f-dbf8-4695-ad58-c4f888672bcc",
+      "fingerprint": "606fb0cdbbcce7800cf94c921849461a1f8c1652fbf838bfd767fc4535609586",
+      "first_detected": 1794981416.0887096,
+      "status": "retired",
+      "category": "telemetry_gap",
+      "resource": {
+        "device": "cali6fbbb4dd229",
+        "instance": "192.168.0.81:9100",
+        "cluster": "aurowise",
+        "metric_category": "network_traffic"
+      },
+      "audit_hashes": [
+        "73ecb459d4ce9d18a7e2f9ceb1ef8469b7b242693cd2357a9f9f7a8e43f08f6c",
+        "f5fa373217a1fcb3319fb3f05db40c5463078a343d64e5b0a29fbe4d45fa5af7",
+        "55c13bdb9345e5fcaaa709408f5b8fe466985081b37511d081a2170b6aaf5516",
+        "413c37aa27f356efd85f36e817247268ccca5bccbe1954bcc3809cbab059aac7",
+        "fecc02ff738a6e111bf7b88c35916ef17a1407cd9f3ba83e8e0e5ff1bdc18d4c"
+      ]
+    },
+    {
+      "id": "e91e3532-c7a6-434e-b8b0-1a0b68507cb6",
+      "fingerprint": "9cfcd94ec7919a029037bba292d36d522ca6f904c60782fc4a412293099e0f0d",
+      "first_detected": 1794981416.0887096,
+      "status": "retired",
+      "category": "telemetry_gap",
+      "resource": {
+        "device": "cali0ab1ddfb070",
+        "instance": "192.168.0.82:9100",
+        "cluster": "aurowise",
+        "metric_category": "network_traffic"
+      },
+      "audit_hashes": [
+        "5072c2bd6d1faf89a9851a14125b8ee69a92e46a8e484df63351ddfb79db869b",
+        "a1a72841d3ad2b7961b751265605879889e222c136a410826a28962dce719ae3",
+        "051b5aadd2d8cdd3b4b036a7a064485be1177a67499cb151010a003b1fc17de3",
+        "5e116725ebc1b4a2634840e3ef8e03d9222184d11bd66465837dae3f97cb0bda",
+        "65a6964cb7543fb03d3588a95116992103ac90167411a0694f8f8367e8e82c33"
+      ]
+    }
+  ]
+}

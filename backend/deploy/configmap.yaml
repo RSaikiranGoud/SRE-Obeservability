@@ -1,0 +1,27 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: sentinel-config
+  namespace: sentinel-ai-sre
+data:
+  SENTINEL_CLUSTER: aurowise
+  SENTINEL_PROMETHEUS_URL: http://monitoring-kube-prometheus-prometheus.monitoring.svc:9090
+  SENTINEL_ALERTMANAGER_URL: http://monitoring-kube-prometheus-alertmanager.monitoring.svc:9093
+  SENTINEL_ALERTMANAGER_QUERY_ENABLED: "true"
+  SENTINEL_TELEMETRY_QUERY_ENABLED: "true"
+  SENTINEL_INVENTORY_QUERY_ENABLED: "true"
+  SENTINEL_LOKI_URL: http://loki.logging.svc:3100
+  SENTINEL_LOKI_QUERY_ENABLED: "true"
+  SENTINEL_LAB_GROK_ENABLED: "false"
+  SENTINEL_INVESTIGATION_PROVIDER: litellm
+  SENTINEL_LITELLM_URL: http://litellm.ai-platform.svc:4000/v1
+  SENTINEL_LITELLM_MODEL: gemini/gemini-3.5-flash-lite
+  SENTINEL_KUBERNETES_URL: https://kubernetes.default.svc
+  SENTINEL_SCAN_INTERVAL: "300"
+  SENTINEL_BASELINE_DAYS: "7"
+  SENTINEL_RESOLUTION: "300"
+  SENTINEL_BASELINE_RESOLUTION: "1800"
+  SENTINEL_MAX_CACHE_SAMPLES: "1000000"
+  SENTINEL_LLM_MAX_CALLS: "2"
+  SENTINEL_QUERY_TIMEOUT: "30"
+  SENTINEL_COLLECT_LOG_SIGNALS: "false"

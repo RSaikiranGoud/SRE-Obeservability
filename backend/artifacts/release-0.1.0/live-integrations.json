@@ -1,0 +1,33 @@
+{
+  "database": {
+    "role": "sentinel_app",
+    "database": "sentinel",
+    "tls": true,
+    "tls_version": "TLSv1.3",
+    "verification": "verify-full"
+  },
+  "postgresql_store_test": "passed_dedup_recovery_audit",
+  "test_schema_removed": true,
+  "history_boundary_probes": {
+    "cpu_7d_series": 178,
+    "memory_7d_series": 178
+  },
+  "kubernetes_evidence": {
+    "ready_containers": 1,
+    "restarts": 0,
+    "event_counts_last_hour": {},
+    "events_truncated": false
+  },
+  "outbound_probes": {
+    "1.1.1.1": "blocked_or_unreachable",
+    "fathom-ai.fathom-ai.svc": "blocked_or_unreachable"
+  },
+  "litellm_investigation": {
+    "source": "model",
+    "status": "unverified_advisory",
+    "hypotheses": 2,
+    "recommendations": 3,
+    "executed_actions": []
+  },
+  "status": "passed"
+}

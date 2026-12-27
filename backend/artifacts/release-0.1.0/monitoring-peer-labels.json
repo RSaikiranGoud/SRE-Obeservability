@@ -1,0 +1,79 @@
+[
+  {
+    "name": "alertmanager-monitoring-kube-prometheus-alertmanager-0",
+    "labels": {
+      "app.kubernetes.io/instance": "monitoring-kube-prometheus-alertmanager",
+      "app.kubernetes.io/name": "alertmanager"
+    }
+  },
+  {
+    "name": "monitoring-grafana-74c9f546cd-jsqbh",
+    "labels": {
+      "app.kubernetes.io/instance": "monitoring",
+      "app.kubernetes.io/name": "grafana"
+    }
+  },
+  {
+    "name": "monitoring-kube-prometheus-operator-76bd877889-tdlh8",
+    "labels": {
+      "app.kubernetes.io/instance": "monitoring",
+      "app.kubernetes.io/name": "kube-prometheus-stack-prometheus-operator"
+    }
+  },
+  {
+    "name": "monitoring-kube-state-metrics-6cbbf66fff-srb8c",
+    "labels": {
+      "app.kubernetes.io/instance": "monitoring",
+      "app.kubernetes.io/name": "kube-state-metrics"
+    }
+  },
+  {
+    "name": "monitoring-prometheus-node-exporter-22v6l",
+    "labels": {
+      "app.kubernetes.io/instance": "monitoring",
+      "app.kubernetes.io/name": "prometheus-node-exporter"
+    }
+  },
+  {
+    "name": "monitoring-prometheus-node-exporter-2fjfn",
+    "labels": {
+      "app.kubernetes.io/instance": "monitoring",
+      "app.kubernetes.io/name": "prometheus-node-exporter"
+    }
+  },
+  {
+    "name": "monitoring-prometheus-node-exporter-bxlvk",
+    "labels": {
+      "app.kubernetes.io/instance": "monitoring",
+      "app.kubernetes.io/name": "prometheus-node-exporter"
+    }
+  },
+  {
+    "name": "monitoring-prometheus-node-exporter-fks6x",
+    "labels": {
+      "app.kubernetes.io/instance": "monitoring",
+      "app.kubernetes.io/name": "prometheus-node-exporter"
+    }
+  },
+  {
+    "name": "monitoring-prometheus-node-exporter-gzl9k",
+    "labels": {
+      "app.kubernetes.io/instance": "monitoring",
+      "app.kubernetes.io/name": "prometheus-node-exporter"
+    }
+  },
+  {
+    "name": "monitoring-prometheus-node-exporter-kx6rl",
+    "labels": {
+      "app.kubernetes.io/instance": "monitoring",
+      "app.kubernetes.io/name": "prometheus-node-exporter"
+    }
+  },
+  {
+    "name": "prometheus-monitoring-kube-prometheus-prometheus-0",
+    "labels": {
+      "app.kubernetes.io/instance": "monitoring-kube-prometheus-prometheus",
+      "app.kubernetes.io/name": "prometheus"
+    }
+  }
+]

@@ -1,0 +1,18 @@
+{
+  "database_role": "sentinel_app",
+  "database": "sentinel",
+  "tls": true,
+  "tls_version": "TLSv1.3",
+  "revision_table": "sentinel_investigations",
+  "revision_counts": {
+    "confirmed": 2,
+    "superseded": 1
+  },
+  "previous_logs_enabled": false,
+  "application_logs_enabled": false,
+  "current_log_signals_enabled": false,
+  "scan_interval": 300,
+  "baseline_days": 7,
+  "llm_model": "gemini/gemini-3.5-flash-lite",
+  "llm_max_calls": 2
+}

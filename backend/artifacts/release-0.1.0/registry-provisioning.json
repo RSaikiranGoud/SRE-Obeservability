@@ -1,0 +1,8 @@
+{
+  "project": "sentinel",
+  "private": true,
+  "pull_secret": "sentinel-registry",
+  "pull_robot_permissions": [
+    "repository:pull"
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "health": {
+    "status": "alive",
+    "version": "0.1.0",
+    "mode": "read_only"
+  },
+  "ready_status": 200,
+  "unauthenticated_read": 401,
+  "unauthenticated_trigger": 401,
+  "last_scan": 1794982133.9754975,
+  "collection_failures": {},
+  "unavailable_categories": [
+    "pod_error",
+    "oom",
+    "pg_up",
+    "pg_connections",
+    "pg_max_connections",
+    "pg_deadlocks"
+  ],
+  "gap_count": 11,
+  "incident_count": 15,
+  "categories": [
+    "telemetry_gap"
+  ],
+  "diagnosis_sources": [
+    "deterministic",
+    "model"
+  ],
+  "manual_analysis": {
+    "status": "completed",
+    "detected": 11,
+    "failures": {},
+    "unavailable": [
+      "pod_error",
+      "oom",
+      "pg_up",
+      "pg_connections",
+      "pg_max_connections",
+      "pg_deadlocks"
+    ],
+    "at": 1794982175.259715
+  },
+  "pod": "sentinel-64f64d995-5rlgb",
+  "image_id": "harbor.k8s.ad.aurowise.com/sentinel/sentinel@sha256:632ebe1848b6fddb81ef9b7335bde83e2870d650a4b6afc9b968435e145a9006",
+  "ready_replicas": 1,
+  "service_type": "ClusterIP"
+}

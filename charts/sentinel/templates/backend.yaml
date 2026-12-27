@@ -1,0 +1,124 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "sentinel.name" . }}-config
+  namespace: {{ .Values.namespace }}
+data:
+  SENTINEL_CLUSTER: {{ .Values.backend.clusterName | quote }}
+  SENTINEL_ENVIRONMENT: {{ .Values.backend.environment | default "default" | quote }}
+  SENTINEL_CLUSTER_REGISTRY: {{ .Values.backend.clusterRegistry | default "" | quote }}
+  SENTINEL_SQLSERVER_HOST: {{ .Values.backend.sqlserverHost | default "" | quote }}
+  SENTINEL_KAFKA_BOOTSTRAP: {{ .Values.backend.kafkaBootstrap | default "" | quote }}
+  SENTINEL_KAFKA_SECURITY_PROTOCOL: {{ .Values.backend.kafkaSecurityProtocol | default "PLAINTEXT" | quote }}
+  SENTINEL_PROMETHEUS_URL: {{ .Values.backend.prometheusUrl | quote }}
+  SENTINEL_THANOS_URL: {{ .Values.backend.thanosUrl | quote }}
+  SENTINEL_ALERTMANAGER_URL: {{ .Values.backend.alertmanagerUrl | quote }}
+  SENTINEL_LOKI_URL: {{ .Values.backend.lokiUrl | quote }}
+  SENTINEL_ELASTICSEARCH_URL: {{ .Values.backend.elasticsearchUrl | quote }}
+  SENTINEL_OTLP_URL: {{ .Values.backend.otlpUrl | quote }}
+  SENTINEL_TRACING_URL: {{ .Values.backend.tracingUrl | default "" | quote }}
+  SENTINEL_TRACING_PROVIDER: {{ .Values.backend.tracingProvider | default "jaeger" | quote }}
+  SENTINEL_LITELLM_URL: {{ .Values.backend.litellmUrl | quote }}
+  SENTINEL_LITELLM_MODEL: {{ .Values.backend.litellmModel | quote }}
+  SENTINEL_LITELLM_MODELS: {{ .Values.backend.litellmModels | default "" | quote }}
+  SENTINEL_LLM_MAX_CALLS: {{ .Values.backend.llmMaxCalls | default 3 | quote }}
+  SENTINEL_LLM_MAX_TOKENS: {{ .Values.backend.llmMaxTokens | default 1200 | quote }}
+  SENTINEL_LLM_COST_CEILING_USD: {{ .Values.backend.llmCostCeilingUsd | default 0 | quote }}
+  SENTINEL_KUBERNETES_URL: {{ .Values.backend.kubernetesUrl | quote }}
+  SENTINEL_DETECTOR_SHADOW_ENABLED: {{ .Values.backend.detectorShadowEnabled | quote }}
+  SENTINEL_INCIDENT_PERSISTENCE_ENABLED: {{ .Values.backend.incidentPersistenceEnabled | quote }}
+  SENTINEL_HISTORICAL_RECONCILIATION_ENABLED: {{ .Values.backend.historicalReconciliationEnabled | quote }}
+  SENTINEL_LAB_GROK_ENABLED: {{ .Values.backend.labGrokEnabled | quote }}
+  SENTINEL_SCAN_INTERVAL: "300"
+  SENTINEL_CONDITION_SCAN_INTERVAL: "60"
+  SENTINEL_TELEMETRY_SCAN_INTERVAL: "180"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "sentinel.name" . }}
+  namespace: {{ .Values.namespace }}
+spec:
+  replicas: {{ .Values.backend.replicas }}
+  strategy:
+    type: {{ .Values.backend.strategy }}
+  selector:
+    matchLabels:
+      app: {{ include "sentinel.name" . }}
+  template:
+    metadata:
+      labels:
+        app: {{ include "sentinel.name" . }}
+        sentinel-client: "true"
+    spec:
+      serviceAccountName: {{ .Values.serviceAccount.name }}
+      automountServiceAccountToken: true
+      {{- with .Values.image.pullSecrets }}
+      imagePullSecrets:
+        {{- range . }}
+        - name: {{ . }}
+        {{- end }}
+      {{- end }}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: backend
+          image: {{ include "sentinel.image" (dict "image" .Values.image.backend) }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.backend.servicePort }}
+          envFrom:
+            - configMapRef:
+                name: {{ include "sentinel.name" . }}-config
+            - secretRef:
+                name: {{ .Values.secrets.existingSecret }}
+            - secretRef:
+                name: {{ .Values.secrets.jiraSecret | default "sentinel-jira-credentials" }}
+                optional: true
+            - secretRef:
+                name: {{ .Values.secrets.grokSecret | default "sentinel-grok-lab" }}
+                optional: true
+          env:
+            - name: HOME
+              value: /tmp
+            - name: TMPDIR
+              value: /tmp
+          resources:
+            {{- toYaml .Values.backend.resources | nindent 12 }}
+          securityContext:
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+          livenessProbe:
+            httpGet: { path: /health, port: http }
+          readinessProbe:
+            httpGet: { path: /ready, port: http }
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 64Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "sentinel.name" . }}
+  namespace: {{ .Values.namespace }}
+  annotations:
+    prometheus.io/scrape: "true"
+    prometheus.io/path: /metrics
+    prometheus.io/port: {{ .Values.backend.servicePort | quote }}
+spec:
+  selector:
+    app: {{ include "sentinel.name" . }}
+  ports:
+    - name: http
+      port: {{ .Values.backend.servicePort }}
+      targetPort: http

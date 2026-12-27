@@ -1,0 +1,29 @@
+[
+  {
+    "name": "postgresql-cluster-1",
+    "labels": {
+      "app.kubernetes.io/instance": "postgresql-cluster",
+      "app.kubernetes.io/name": "postgresql",
+      "cnpg.io/cluster": "postgresql-cluster",
+      "cnpg.io/instanceRole": "replica"
+    }
+  },
+  {
+    "name": "postgresql-cluster-2",
+    "labels": {
+      "app.kubernetes.io/instance": "postgresql-cluster",
+      "app.kubernetes.io/name": "postgresql",
+      "cnpg.io/cluster": "postgresql-cluster",
+      "cnpg.io/instanceRole": "primary"
+    }
+  },
+  {
+    "name": "postgresql-cluster-3",
+    "labels": {
+      "app.kubernetes.io/instance": "postgresql-cluster",
+      "app.kubernetes.io/name": "postgresql",
+      "cnpg.io/cluster": "postgresql-cluster",
+      "cnpg.io/instanceRole": "replica"
+    }
+  }
+]

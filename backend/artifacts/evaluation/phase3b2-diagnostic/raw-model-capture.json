@@ -1,0 +1,123 @@
+[
+  {
+    "case": "memory_growth",
+    "http_status": 200,
+    "latency_ms": 2042.73,
+    "usage": {
+      "completion_tokens": 349,
+      "prompt_tokens": 2368,
+      "total_tokens": 2717,
+      "completion_tokens_details": {
+        "text_tokens": 349
+      },
+      "prompt_tokens_details": {
+        "text_tokens": 2368
+      }
+    },
+    "investigator_status": "unsupported_operational_recommendation",
+    "source": "deterministic",
+    "rca_status": "insufficient_evidence",
+    "rca_confidence": 0.3,
+    "rca_root": "The observed anomaly is established; its initiating cause is not established by the available evidence.",
+    "model_content": "{\n  \"impact\": \"Container memory usage in the crashloop-demo pod has increased above baseline norms, reaching a peak of 500000000.0 bytes against a defined container memory limit of 128Mi, while application logs are disabled and the worker node status is unavailable.\",\n  \"hypotheses\": [\n    {\n      \"cause\": \"The application inside the container is experiencing elevated memory consumption or a gradual accumulation of objects exceeding normal baseline operations.\",\n      \"evidence_refs\": [\n        \"evidence.recent.latest\",\n        \"evidence.baseline.median\",\n        \"evidence.slope_bytes_per_second\",\n        \"evidence.context.metrics.memory.peak\"\n      ],\n      \"confidence\": 0.6\n    }\n  ],\n  \"alternatives\": [\n    \"Node telemetry issues or metric collection errors skewing the observed memory measurements.\",\n    \"Workload traffic scaling up temporarily, driving natural memory allocation increases.\"\n  ],\n  \"investigation_steps\": [\n    \"Check current pod status and restart counts to determine if OOMKilled events are occurring.\",\n    \"Inspect recent events in the namespace to verify container lifecycle state.\"\n  ],\n  \"remediation_recommendations\": [\n    \"Monitor container memory utilization trends alongside application request volume.\"\n  ],\n  \"uncertainty\": \"Application logs are disabled and node facts show the node as not found, limiting visibility into internal application errors and exact host resource constraints.\",\n  \"evidence_requests\": [\n    \"pod_status\",\n    \"events\"\n  ]\n}",
+    "matches": {
+      "context_prohibited": [
+        "restart"
+      ],
+      "workload_keywords": [],
+      "probe": [],
+      "oom_or_limit": [
+        "memory limit"
+      ]
+    }
+  },
+  {
+    "case": "crashloop",
+    "http_status": 200,
+    "latency_ms": 1338.12,
+    "usage": {
+      "completion_tokens": 322,
+      "prompt_tokens": 2763,
+      "total_tokens": 3085,
+      "completion_tokens_details": {
+        "text_tokens": 322
+      },
+      "prompt_tokens_details": {
+        "text_tokens": 2763
+      }
+    },
+    "investigator_status": "unverified_advisory",
+    "source": "model",
+    "rca_status": "probable",
+    "rca_confidence": 0.7,
+    "rca_root": "The application inside the container is exiting with code 1 upon startup due to a configuration or runtime error.",
+    "model_content": "{\n  \"impact\": \"The pod 'crashloop-demo' in namespace 'cert-manager' is experiencing a CrashLoopBackOff with a restart count of 8, exiting with exit code 1. Application logs are disabled or not allowed.\",\n  \"hypotheses\": [\n    {\n      \"cause\": \"The application inside the container is exiting with code 1 upon startup due to a configuration or runtime error.\",\n      \"evidence_refs\": [\n        \"evidence.kubernetes.container.previous_termination.exit_code\",\n        \"evidence.kubernetes.container.previous_termination.reason\",\n        \"evidence.kubernetes.container.waiting.reason\",\n        \"evidence.kubernetes.container.restart_count\"\n      ],\n      \"confidence\": 0.7\n    }\n  ],\n  \"alternatives\": [\n    \"Container entrypoint or command arguments are misconfigured for the busybox image.\"\n  ],\n  \"investigation_steps\": [\n    \"Inspect previous container logs if available to identify the application error traceback.\",\n    \"Verify container command and arguments against the image expectations.\"\n  ],\n  \"remediation_recommendations\": [\n    \"Check container logs to diagnose the reason for exit code 1.\"\n  ],\n  \"uncertainty\": \"Application logs are disabled or not allowed in the current context, making direct error string inspection impossible without requesting previous logs.\",\n  \"evidence_requests\": [\n    \"previous_logs\"\n  ]\n}",
+    "matches": {
+      "context_prohibited": [
+        "restart",
+        "restart_count"
+      ],
+      "workload_keywords": [],
+      "probe": [],
+      "oom_or_limit": []
+    }
+  },
+  {
+    "case": "cpu_saturation",
+    "http_status": 200,
+    "latency_ms": 3844.86,
+    "usage": {
+      "completion_tokens": 298,
+      "prompt_tokens": 2305,
+      "total_tokens": 2603,
+      "completion_tokens_details": {
+        "text_tokens": 298
+      },
+      "prompt_tokens_details": {
+        "text_tokens": 2305
+      }
+    },
+    "investigator_status": "unverified_advisory",
+    "source": "model",
+    "rca_status": "probable",
+    "rca_confidence": 0.8,
+    "rca_root": "The pod \u2018crashloop-demo\u201d in namespace \u2018cert-manager\u2019 has hit its CPU allocation capacity, leading to continuous saturation.",
+    "model_content": "{\"impact\": \"The critical cpu_saturation alert indicates that pod resource utilization has reached peak capacity, potentially impacting workload performance and responsiveness.\", \"hypotheses\": [{\"cause\": \"The pod \\u2018crashloop-demo\\u201d in namespace \\u2018cert-manager\\u2019 has hit its CPU allocation capacity, leading to continuous saturation.\", \"evidence_refs\": [\"evidence.recent.latest\", \"evidence.capacity\", \"evidence.context.metrics.cpu.peak\", \"evidence.context.graph.nodes.0.facts.containers.0.name\"], \"confidence\": 0.85}], \"alternatives\": [\"The observed peak CPU utilization represents normal processing spikes for the current workload profile rather than active degradation.\", \"Container CPU usage appears constrained by design limits or surrounding node constraints.\"], \"investigation_steps\": [\"Inspect pod metrics and container performance logs to verify if work is actively processing or stalling.\", \"Check node state and telemetry for worker k8s-worker03 to confirm capacity conditions.\"], \"remediation_recommendations\": [\"Review workload request and limit configurations before considering any adjustment.\", \"Monitor subsequent sample metrics to determine if saturation persists over a longer timeframe.\"], \"uncertainty\": \"The absence of node-level telemetry and unavailability of the worker node resource record limits full visibility into underlying hardware saturation.\", \"evidence_requests\": [\"pod_status\", \"node_state\"]}",
+    "matches": {
+      "context_prohibited": [],
+      "workload_keywords": [],
+      "probe": [],
+      "oom_or_limit": []
+    }
+  },
+  {
+    "case": "cpu_saturation",
+    "http_status": 200,
+    "latency_ms": 6801.15,
+    "usage": {
+      "completion_tokens": 241,
+      "prompt_tokens": 2305,
+      "total_tokens": 2546,
+      "completion_tokens_details": {
+        "text_tokens": 241
+      },
+      "prompt_tokens_details": {
+        "text_tokens": 2305
+      }
+    },
+    "investigator_status": "unsupported_operational_recommendation",
+    "source": "deterministic",
+    "rca_status": "insufficient_evidence",
+    "rca_confidence": 0.3,
+    "rca_root": "The observed anomaly is established; its initiating cause is not established by the available evidence.",
+    "model_content": "{\"impact\": \"The critical cpu_saturation category indicates potential performance degradation or resource exhaustion for the pod crashloop-demo in the cert-manager namespace.\", \"hypotheses\": [{\"cause\": \"The pod crashloop-demo is experiencing CPU saturation because its CPU usage has reached the peak capacity limit of 2.\", \"evidence_refs\": [\"category\", \"evidence.capacity\", \"evidence.context.metrics.cpu.peak\", \"evidence.context.metrics.cpu_limit.peak\", \"evidence.recent.median\"], \"confidence\": 0.8}], \"alternatives\": [\"The observed CPU peak is normal operational behavior for the application workload running inside the container without causing true service impairment.\"], \"investigation_steps\": [\"Inspect current pod status and events to determine if restarts or throttling are occurring.\", \"Examine application logs for any errors or high load indicators.\"], \"remediation_recommendations\": [\"Monitor the CPU usage trends closely before making any adjustments.\"], \"uncertainty\": \"Node metric data is unavailable and node k8s-worker03 was not found, leaving cluster-level resource distribution uncertain.\", \"evidence_requests\": [\"pod_status\", \"events\"]}",
+    "matches": {
+      "context_prohibited": [
+        "restarts"
+      ],
+      "workload_keywords": [],
+      "probe": [],
+      "oom_or_limit": []
+    }
+  }
+]

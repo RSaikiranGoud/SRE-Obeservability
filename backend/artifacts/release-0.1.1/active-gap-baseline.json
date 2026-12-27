@@ -1,0 +1,20 @@
+{
+  "active_gap_count": 14,
+  "active_incident_ids": [
+    "c476e513-9933-4dac-82ef-e82c7d94d90f",
+    "e2e0ae33-1ea2-4bec-b2b2-57e5697d1c9c",
+    "52c5b7f9-8d43-4542-8d50-07c6951826dd",
+    "10f01782-4a52-420d-b66d-9264a6989610",
+    "0637d39e-5619-49ac-9d24-110295e639e3",
+    "e5f7800b-5349-4871-995b-860934ba7abc",
+    "b2b5f4aa-f8c5-4f80-af6c-2a9088ea751c",
+    "fd242f38-5bbb-4fb1-b9a5-5e925ed7991a",
+    "d3053ca2-62a4-4181-a570-ec637ef90a6e",
+    "3fd75046-679a-40a5-9600-0d5548999d72",
+    "b70248af-d6eb-4c95-8717-929f222571d3",
+    "419eefb6-a5a8-4fa1-afce-0d82ab0f5584",
+    "499c1ee3-c9d8-411c-bd4c-d785b7baaf41",
+    "7ed54748-d877-4885-a4da-1889811c1bab"
+  ],
+  "persisted_open_calico_incidents": 18
+}

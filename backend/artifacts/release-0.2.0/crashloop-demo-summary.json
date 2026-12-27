@@ -1,0 +1,23 @@
+{
+  "status": "passed",
+  "validation_mode": "read_only_live_replay_local_store",
+  "detected_incidents": 3,
+  "confirmed_intentional_exit_investigations": 2,
+  "root_cause": "The container is deliberately terminating with exit code 1 because its startup command explicitly executes exit 1.",
+  "recommendation": [
+    "Remove the deliberate failure from the workload command or remove the test workload after validation."
+  ],
+  "waiting_reason": "CrashLoopBackOff",
+  "previous_exit_code": 1,
+  "image": "busybox:1.36.1",
+  "previous_logs": "disabled",
+  "metrics": {
+    "available": false,
+    "window_start": 1794989217.0,
+    "window_end": 1794990371.8751755,
+    "failure_time_known": true,
+    "pod_identity_verified": false
+  },
+  "live_database_writes": 0,
+  "deployed_service_changed": false
+}

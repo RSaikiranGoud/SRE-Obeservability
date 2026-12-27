@@ -1,0 +1,8 @@
+{
+  "protected_resources_unchanged": true,
+  "changed_resources": [],
+  "sentinel_config_unchanged": true,
+  "sentinel_secret_unchanged": true,
+  "scan_interval": "300",
+  "baseline_days": "7"
+}

@@ -1,0 +1,16 @@
+{
+  "name": "postgresql-cluster-superuser",
+  "keys": [
+    "dbname",
+    "fqdn-jdbc-uri",
+    "fqdn-uri",
+    "host",
+    "jdbc-uri",
+    "password",
+    "pgpass",
+    "port",
+    "uri",
+    "user",
+    "username"
+  ]
+}
