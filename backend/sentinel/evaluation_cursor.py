@@ -120,10 +120,19 @@ def verify_isolation(options, cwd):
     elif any(path.iterdir()):
         reasons.append("working directory is not empty")
     resolved = path.resolve()
-    repo = Path(__file__).resolve().parents[2]
-    if resolved == repo or repo in resolved.parents:
+    repo = _source_repository()
+    if repo and (resolved == repo or repo in resolved.parents):
         reasons.append("working directory is inside the Sentinel repository")
     return {"ok": not reasons, "reasons": reasons, "cwd": str(path), "tools": options.get("tools"), "disallowed_tools": options.get("disallowed_tools")}
+
+
+def _source_repository():
+    here = Path(__file__).resolve()
+    backend = here.parents[1]
+    repo = here.parents[2]
+    if backend.name == "backend" and (repo / "AGENTS.md").is_file() and (backend / "sentinel").is_dir():
+        return repo
+    return None
 
 
 def extract_diagnosis_json(text):

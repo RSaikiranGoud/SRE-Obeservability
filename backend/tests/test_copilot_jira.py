@@ -6,7 +6,7 @@ from fastapi.testclient import TestClient
 
 from sentinel.config import Settings
 from sentinel.copilot_tools import plan_tools as planned
-from sentinel.jira import configured, preview_ticket, test_connection
+from sentinel.jira import api_base, configured, preview_ticket, test_connection
 from sentinel.main import create_app
 from sentinel.models import Collection, Series
 from sentinel.storage import Store
@@ -93,6 +93,42 @@ class CopilotJiraTests(unittest.TestCase):
         self.assertFalse(result["ok"])
         self.assertEqual(result["status"], "not_configured")
 
+    def test_scoped_token_routes_through_atlassian_api_gateway(self):
+        settings = Settings(
+            jira_url="https://lednexora.atlassian.net",
+            jira_email="operator@example.test",
+            jira_token="scoped-token",
+            jira_cloud_id="dbac9222-049a-4c2d-abe5-55ca02a1ea21",
+            jira_project="AS",
+            jira_issue_type="Task",
+        )
+        seen = []
+
+        def handler(request):
+            seen.append(str(request.url))
+            path = request.url.path
+            if path.endswith("/myself"):
+                return httpx.Response(200, json={"displayName": "Sentinel Operator"})
+            if path.endswith("/project/search"):
+                return httpx.Response(200, json={"values": [{"id": "10100", "key": "AS", "name": "Aurowise-Sentinal"}]})
+            if path.endswith("/issuetypes"):
+                return httpx.Response(200, json={"issueTypes": [{"id": "10001", "name": "Task"}]})
+            if path.endswith("/mypermissions"):
+                return httpx.Response(200, json={"permissions": {"BROWSE_PROJECTS": {"havePermission": True}, "CREATE_ISSUES": {"havePermission": True}}})
+            return httpx.Response(404, json={"error": "unexpected"})
+
+        transport = httpx.MockTransport(handler)
+        self.assertEqual(api_base(settings, transport), "https://api.atlassian.com/ex/jira/dbac9222-049a-4c2d-abe5-55ca02a1ea21")
+        result = test_connection(settings, transport)
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["api_routing"], "scoped_token")
+        self.assertTrue(result["project_found"])
+        self.assertTrue(result["issue_type_found"])
+        self.assertTrue(result["permissions"]["CREATE_ISSUES"])
+        self.assertTrue(all("api.atlassian.com/ex/jira/dbac9222-049a-4c2d-abe5-55ca02a1ea21" in url for url in seen))
+        self.assertFalse(any("lednexora.atlassian.net/rest/" in url for url in seen))
+        self.assertNotIn("scoped-token", json.dumps(result))
+
     def test_preview_uses_incident_fields(self):
         preview = preview_ticket(
             self.settings,
@@ -100,7 +136,11 @@ class CopilotJiraTests(unittest.TestCase):
             {"rca": {"most_likely_root_cause": "missing consumers", "diagnosis_status": "confirmed", "confidence": 0.86, "recommended_actions": ["Inspect consumer group"]} },
         )
         self.assertIn("3fa85f64-5717-4562-b3fc-2c963f66afa6", preview["description"])
+        self.assertIn("Executive summary", preview["description"])
+        self.assertEqual(preview["description_adf"]["type"], "doc")
+        self.assertTrue(any(item.get("type") == "heading" for item in preview["description_adf"]["content"]))
         self.assertTrue(preview["requires_confirmation"])
+        self.assertTrue(preview["editable"])
         self.assertFalse(preview["auto_create"])
 
     def test_catalogue_keeps_deterministic_and_configured_models_visible(self):
@@ -110,5 +150,6 @@ class CopilotJiraTests(unittest.TestCase):
         self.assertIn("grok-4.7", ids)
         grok = next(item for item in models["models"] if item["id"] == "grok-4.7")
         self.assertFalse(grok["available"])
+        self.assertFalse(grok["selectable"])
         deterministic = next(item for item in models["models"] if item["id"] == "deterministic")
         self.assertTrue(deterministic["available"])

@@ -21,6 +21,11 @@ class DeploymentSafetyTests(unittest.TestCase):
         self.assertIn("type: Recreate", text)
         self.assertIn("type: ClusterIP", text)
         self.assertIn("readOnlyRootFilesystem: true", text)
+        self.assertIn("name: sentinel-grok-lab", text)
+        self.assertIn("optional: true", text)
+        self.assertIn("mountPath: /tmp", text)
+        self.assertIn("sizeLimit: 64Mi", text)
+        self.assertNotIn("GROK_BUILD_API_KEY:", text)
         self.assertNotIn("LoadBalancer", text)
         self.assertNotIn("NodePort", text)
 

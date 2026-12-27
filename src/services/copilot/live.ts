@@ -13,6 +13,8 @@ export type CopilotModel = {
   restrictions?: string;
   default?: boolean;
   availability?: string;
+  selectable?: boolean;
+  configuration?: string | null;
 };
 
 export type CopilotCatalogue = {
@@ -144,14 +146,21 @@ export async function previewIncidentJira(incidentId: string) {
   );
 }
 
-export async function createIncidentJira(incidentId: string) {
+export async function createIncidentJira(
+  incidentId: string,
+  edits?: { summary?: string; description?: string },
+) {
   const session = await requireLiveSession();
   return liveRequest(
     `/api/v1/incidents/${incidentId}/jira/create`,
     {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ confirm: true }),
+      body: JSON.stringify({
+        confirm: true,
+        ...(edits?.summary ? { summary: edits.summary } : {}),
+        ...(edits?.description ? { description: edits.description } : {}),
+      }),
     },
     session,
   );

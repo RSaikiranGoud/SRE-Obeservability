@@ -165,7 +165,7 @@ async function mockLiveCommandCentre(page: Page) {
     models: [
       { id: "deterministic", provider: "deterministic", model: null, available: true, label: "Deterministic playbooks", display_name: "Deterministic playbooks", default: false },
       { id: "litellm", provider: "litellm", model: "gemini/gemini-3.5-flash-lite", available: true, label: "gemini/gemini-3.5-flash-lite", display_name: "Gemini 3.5 Flash-Lite", default: true },
-      { id: "grok-4.7", provider: "grok", model: "grok-4.7", available: false, label: "Grok 4.7", display_name: "Grok 4.7", availability: "unavailable" },
+      { id: "grok-4.7", provider: "grok", model: "grok-4.7", available: false, selectable: false, label: "Grok 4.7", display_name: "Grok 4.7", availability: "unavailable", configuration: "Grok 4.7 is approved for operator-selected lab use, but the official SDK runtime is not ready. Gemini 3.5 Flash-Lite remains the live default." },
     ],
   };
   await page.route("**/api/v1/investigation/models", async (route) => {
@@ -313,7 +313,8 @@ test.describe("command centre visual baseline", () => {
     await expect(page.getByText("LIVE AI · READ ONLY")).toBeVisible();
     await expect(page.getByLabel("AI model")).toBeVisible();
     await expect(page.getByLabel("AI model")).toHaveValue("Gemini 3.5 Flash-Lite");
-    await expect(page.getByLabel("AI model").locator("option", { hasText: "Grok 4.7" })).toHaveCount(1);
+    await expect(page.getByLabel("AI model").locator("option", { hasText: "Grok 4.7" })).toHaveCount(0);
+    await expect(page.getByText("Grok 4.7 is approved for operator-selected lab use, but the official SDK runtime is not ready.")).toBeVisible();
     await expect(page.getByText("Root cause hypotheses")).toHaveCount(0);
     await expect(page.getByText("INC-2041")).toHaveCount(0);
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

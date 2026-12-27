@@ -13,6 +13,8 @@ class InvestigationModelCatalogueTests(unittest.TestCase):
         self.assertEqual(ids, ["deterministic", "litellm", "grok-4.7"])
         grok = next(item for item in payload["models"] if item["id"] == "grok-4.7")
         self.assertFalse(grok["available"])
+        self.assertFalse(grok["selectable"])
+        self.assertIn("SDK runtime is not ready", grok["configuration"])
         self.assertFalse(payload["lab_grok_enabled"])
         self.assertFalse(payload["cursor_subscription_required"])
         self.assertEqual(payload["fallback"], "deterministic")

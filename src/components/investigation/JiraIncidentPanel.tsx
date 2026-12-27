@@ -20,6 +20,8 @@ export function JiraIncidentPanel({ incidentId }: { incidentId: string }) {
     description?: string;
     project?: string | null;
   } | null>(null);
+  const [summary, setSummary] = useState("");
+  const [description, setDescription] = useState("");
   const [confirm, setConfirm] = useState(false);
   const [error, setError] = useState("");
   const status = useQuery({
@@ -34,7 +36,7 @@ export function JiraIncidentPanel({ incidentId }: { incidentId: string }) {
   };
 
   return (
-    <Panel title="Jira" subtitle="Ticket creation requires confirmation">
+    <Panel title="Jira" subtitle="Review and edit the ticket before confirmation">
       <Badge tone={payload.configured ? "green" : "amber"}>
         {payload.configured ? "CONFIGURED" : "NOT CONFIGURED"}
       </Badge>
@@ -53,7 +55,12 @@ export function JiraIncidentPanel({ incidentId }: { incidentId: string }) {
         <Button
           onClick={() => {
             void previewIncidentJira(incidentId)
-              .then((result) => setPreview(result as typeof preview))
+              .then((result) => {
+                const next = result as typeof preview;
+                setPreview(next);
+                setSummary(next?.summary ?? "");
+                setDescription(next?.description ?? "");
+              })
               .catch((caught) =>
                 setError(caught instanceof LiveApiError ? caught.message : "Preview failed"),
               );
@@ -64,7 +71,7 @@ export function JiraIncidentPanel({ incidentId }: { incidentId: string }) {
         {canCreate(auth.session?.role) && (
           <Button
             variant="default"
-            disabled={!payload.configured || Boolean(payload.link)}
+            disabled={!payload.configured || Boolean(payload.link) || !preview}
             onClick={() => setConfirm(true)}
           >
             Create Jira ticket
@@ -72,9 +79,26 @@ export function JiraIncidentPanel({ incidentId }: { incidentId: string }) {
         )}
       </div>
       {preview && (
-        <div>
-          <strong>{preview.summary}</strong>
-          <pre className="fine-print">{preview.description}</pre>
+        <div className="jira-preview">
+          <label>
+            Ticket summary
+            <input
+              value={summary}
+              onChange={(event) => setSummary(event.target.value)}
+              maxLength={240}
+            />
+          </label>
+          <label>
+            Ticket description
+            <textarea
+              value={description}
+              onChange={(event) => setDescription(event.target.value)}
+              rows={16}
+            />
+          </label>
+          <p className="fine-print">
+            The submitted ticket uses this edited text. Headings, bullets and links are converted to Jira rich text.
+          </p>
         </div>
       )}
       {confirm && (
@@ -83,7 +107,7 @@ export function JiraIncidentPanel({ incidentId }: { incidentId: string }) {
           <Button
             variant="default"
             onClick={() => {
-              void createIncidentJira(incidentId)
+              void createIncidentJira(incidentId, { summary, description })
                 .then(() => status.refetch())
                 .catch((caught) =>
                   setError(

@@ -54,6 +54,8 @@ class CopilotMessage(BaseModel):
 class JiraCreateRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     confirm: bool = False
+    summary: str | None = Field(default=None, max_length=240)
+    description: str | None = Field(default=None, max_length=30000)
 
 
 class JiraLinkRequest(BaseModel):
@@ -396,7 +398,11 @@ def create_app(settings=None, collector=None, store=None, investigator=None, ale
             if primary_link:
                 return {"status": "correlated", "link": primary_link, "primary_incident_id": primary}
         investigation = await asyncio.to_thread(db.investigation, incident_id)
-        preview = jira_adapter.preview_ticket(s, incident, investigation, None)
+        preview = jira_adapter.apply_preview_edits(
+            jira_adapter.preview_ticket(s, incident, investigation, None),
+            payload.summary,
+            payload.description,
+        )
         try:
             created = await asyncio.to_thread(jira_adapter.create_issue, s, preview)
         except PermissionError:

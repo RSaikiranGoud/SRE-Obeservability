@@ -77,11 +77,12 @@ export default function LiveCopilot() {
     retry: false,
   });
   const models = modelsQuery.data?.models ?? [];
+  const selectableModels = models.filter((item) => item.selectable !== false && item.available);
+  const grok = models.find((item) => item.provider === "grok");
   const chosen =
-    models.find((item) => modelLabel(item) === selectedModel) ??
-    models.find((item) => item.available && item.default) ??
-    models.find((item) => item.available) ??
-    models[0];
+    selectableModels.find((item) => modelLabel(item) === selectedModel) ??
+    selectableModels.find((item) => item.default) ??
+    selectableModels[0];
   const messages = conversationQuery.data?.messages ?? [];
   const latestAnswer = useMemo(() => {
     const assistant = [...messages].reverse().find((item) => item.role === "assistant");
@@ -154,7 +155,7 @@ export default function LiveCopilot() {
   }
 
   return (
-    <div className="copilot-layout">
+    <div className="copilot-layout live-copilot">
       <Panel className="conversation-history" title="Conversations">
         <Button
           variant="default"
@@ -211,12 +212,19 @@ export default function LiveCopilot() {
             </div>
           }
         >
-          <Select
-            label="AI model"
-            value={chosen ? modelLabel(chosen) : ""}
-            onChange={setSelectedModel}
-            options={models.map(modelLabel)}
-          />
+          <div className="copilot-model-row">
+            <Select
+              label="AI model"
+              value={chosen ? modelLabel(chosen) : ""}
+              onChange={setSelectedModel}
+              options={selectableModels.map(modelLabel)}
+            />
+            {chosen && (
+              <Badge tone={chosen.available ? "green" : "amber"}>
+                {chosen.available ? "AVAILABLE" : "UNAVAILABLE"}
+              </Badge>
+            )}
+          </div>
           {chosen && (
             <p className="fine-print">
               {chosen.provider} · {chosen.available ? "available" : chosen.availability || "unavailable"}
@@ -225,27 +233,43 @@ export default function LiveCopilot() {
               {chosen.restrictions ? ` · ${chosen.restrictions}` : ""}
             </p>
           )}
-          {chosen && !chosen.available && (
-            <p role="status">MODEL UNAVAILABLE. The selected model will not be substituted.</p>
+          {grok && (grok.selectable === false || !grok.available) && (
+            <p role="status" className="fine-print">
+              {grok.configuration ||
+                "Grok 4.7 is not configured for server-side use. It is not selectable."}
+            </p>
           )}
-          <div className="toolbar">
+          <div className="suggested-questions live-suggested-questions">
             {QUESTIONS.map((item) => (
-              <Button key={item} onClick={() => void ask(item)}>
+              <button key={item} type="button" onClick={() => void ask(item)}>
                 {item}
-              </Button>
+              </button>
             ))}
           </div>
-          <label>
-            Ask a question
-            <textarea
-              value={question}
-              onChange={(event) => setQuestion(event.target.value)}
-              rows={3}
-            />
-          </label>
-          <Button variant="default" disabled={busy} onClick={() => void ask(question)}>
-            {busy ? "Collecting evidence" : "Send"}
-          </Button>
+          <div className="copilot-composer">
+            <label>
+              Ask a question
+              <textarea
+                value={question}
+                onChange={(event) => setQuestion(event.target.value)}
+                rows={3}
+              />
+            </label>
+            <div className="toolbar">
+              <Button variant="default" disabled={busy || !question.trim()} onClick={() => void ask(question)}>
+                {busy ? "Collecting evidence" : "Send"}
+              </Button>
+              <Button
+                disabled={!question && !busy}
+                onClick={() => {
+                  setQuestion("");
+                  setError("");
+                }}
+              >
+                Cancel
+              </Button>
+            </div>
+          </div>
           {busy && <p role="status">Collecting evidence and requesting the selected model.</p>}
           {error && <p role="alert">{error}</p>}
         </Panel>
@@ -352,7 +376,7 @@ function AnswerView({ answer }: { answer: CopilotAnswer }) {
       {answer.jira_preview && (
         <Panel title="Jira ticket preview">
           <p>{answer.jira_preview.summary}</p>
-          <pre className="fine-print">{answer.jira_preview.description}</pre>
+          <pre className="jira-preview-text">{answer.jira_preview.description}</pre>
           <p className="fine-print">Review and confirm on the incident page before a ticket is created.</p>
         </Panel>
       )}

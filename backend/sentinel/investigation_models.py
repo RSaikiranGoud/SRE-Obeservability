@@ -45,6 +45,7 @@ def model_metadata(provider, model, available, default_provider, default_model):
             "default": default_provider == "deterministic",
             "suitability": "Confirmed detector findings and stored evidence",
             "restrictions": "No generative reasoning",
+            "selectable": True,
         }
     if provider == "grok":
         return {
@@ -54,6 +55,8 @@ def model_metadata(provider, model, available, default_provider, default_model):
             "default": False,
             "suitability": "Lab investigation only",
             "restrictions": "Experimental until a validated server-side integration is enabled",
+            "selectable": available,
+            "configuration": None if available else "Grok 4.7 is approved for operator-selected lab use, but the official SDK runtime is not ready. Gemini 3.5 Flash-Lite remains the live default.",
         }
     return {
         "display_name": display_name(provider, model),
@@ -62,6 +65,7 @@ def model_metadata(provider, model, available, default_provider, default_model):
         "default": default_provider == "litellm" and (not default_model or model == default_model),
         "suitability": "Grounded Copilot answers and incident investigation",
         "restrictions": "Token, call and evidence budgets apply",
+        "selectable": available,
     }
 
 

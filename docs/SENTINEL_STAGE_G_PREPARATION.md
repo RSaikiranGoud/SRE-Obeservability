@@ -1,11 +1,11 @@
 # Sentinel Stage G preparation
 
-**Date:** 25 December 2026  
-**Status:** Stage F is approved and closed at checkpoint `240140e`. Stage G is prepared and not activated.  
+**Date:** 26 December 2026  
+**Status:** Stage F is approved and closed at checkpoint `240140e`. Stage G operator-selected lab Grok is activated.  
 **Lab console:** `https://sentinel.k8s.ad.aurowise.com`  
-**Images unchanged:** frontend `1.8.10`, gateway `0.1.6`, backend `0.2.14`. Grok remains unactivated.
+**Images:** frontend `1.8.11`, gateway `0.1.6`, backend `0.2.17`.
 
-Grok 4.7 remains the preferred experimental lab investigation model. Deterministic investigation and LiteLLM stay available. Grok stays disabled until the outstanding usage, billing and data-handling prerequisites are confirmed. No unofficial proxy or personal editor credential was used.
+Grok 4.7 is the experimental lab investigation model. Deterministic investigation and LiteLLM stay available. LiteLLM remains the default provider. Operator-triggered server-side use was approved. The official SDK key is mounted from Secret `sentinel-grok-lab`. No unofficial proxy or editor credential was used.
 
 ## Official SDK authentication
 
@@ -34,12 +34,12 @@ Current lab state:
 
 | Check | Result |
 | --- | --- |
-| `SENTINEL_LAB_GROK_ENABLED` | `false` |
+| `SENTINEL_LAB_GROK_ENABLED` | `true` |
 | Backend secret keys | `SENTINEL_API_TOKEN`, `SENTINEL_DATABASE_URL`, `SENTINEL_LITELLM_KEY` |
-| Grok key mounted | no |
-| `cursor-sdk` in backend `0.2.14` | no |
-| Writable `/tmp` on the backend | no; root filesystem is read-only |
-| SDK HTTPS egress | not present on `sentinel-isolation` |
+| Grok key mounted | yes, Secret `sentinel-grok-lab` |
+| `cursor-sdk` in backend `0.2.17` | yes |
+| Writable `/tmp` on the backend | yes, 64Mi emptyDir |
+| SDK HTTPS egress | destination CIDRs resolved on 26 December 2026; unrestricted HTTPS is not open |
 | Investigation provider | `litellm` |
 | `SENTINEL_LLM_MAX_CALLS` | `1` |
 
@@ -93,4 +93,4 @@ Deleted resources and unavailable historical telemetry are not used as the prima
 
 ## Stop
 
-Stage G remains disabled. Do not mount a Grok key, enable `SENTINEL_LAB_GROK_ENABLED`, deploy `sentinel-fault-lab` or inject faults until separately approved.
+Operator-selected lab Grok is enabled. Do not deploy `sentinel-fault-lab` or inject faults until separately approved. Scheduled or unattended Grok investigations stay disabled.

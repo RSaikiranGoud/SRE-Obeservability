@@ -1,40 +1,40 @@
 # Sentinel demonstration readiness report
 
 **Date:** 26 December 2026  
-**Verdict:** DEPLOYED. Live Copilot verified. Authenticated UI rehearsal outstanding.  
+**Verdict:** DEPLOYED. Live Gemini and Grok Copilot, structured Jira `AS-1`, and operator-selected Grok 4.7 verified. Authenticated UI rehearsal outstanding.  
 **Lab console:** `https://sentinel.k8s.ad.aurowise.com`  
 **High availability:** not claimed  
 **Tenant isolation:** not claimed  
-**Grok:** selectable, unavailable, lab flag `false`  
+**Grok:** selectable, available, lab flag `true`. Default provider remains LiteLLM  
 **Remediation:** disabled  
-**Jira:** Not configured  
+**Jira:** configured for Aurowise-Sentinal (`AS` / `10100`). Automatic creation and closure disabled  
 **Historical reconciliation flag:** remains `false` after the approved apply
 
-The genuine Copilot and Jira release is deployed. Live Copilot answers come from LiteLLM Gemini 3.5 Flash-Lite and real infrastructure evidence. Simulated Copilot answers are not used in live mode. Jira Cloud is deployed for `https://lednexora.atlassian.net` and stays Not configured until an authorised credential and target project are provided. Ticket creation is not simulated.
+The genuine Copilot and Jira release is deployed. Live Copilot answers come from LiteLLM Gemini 3.5 Flash-Lite by default, and from Grok 4.7 when an operator selects it. Simulated Copilot answers are not used in live mode. Jira Cloud is configured for `https://lednexora.atlassian.net`, project **Aurowise-Sentinal**, key `AS`, ID `10100`, issue type `Task`. One authorised integration ticket, `AS-1`, was created from Kafka incident `7040778f-b02b-496d-8599-30fd75722c47` and later updated in place with a structured ADF report. Ticket creation is not simulated.
 
-Authenticated browser rehearsal of Command Centre, dashboards, investigation, Copilot and Jira preview could not be completed in this session: the previous SSO session had expired and Keycloak required a username and password. Unauthenticated Copilot and Jira APIs return 401.
+Authenticated browser rehearsal of Command Centre, dashboards, investigation, Copilot, incident detail and the Jira ticket could not be completed in this session: Sentinel redirected to `/login?error=unauthenticated`, and Jira redirected to the Atlassian login page. Unauthenticated Copilot and Jira APIs return 401.
 
 ## Exact deployed versions
 
 | Component | Image |
 | --- | --- |
-| Backend | `harbor.k8s.ad.aurowise.com/sentinel/sentinel:0.2.14@sha256:1e1b42cde7ccce5fe42c41332798cc589995327a7e011b466d47961a66e2142a` |
-| Frontend | `harbor.k8s.ad.aurowise.com/sentinel/sentinel-frontend:1.8.10@sha256:4c19027b2c8c8abee9bc2a0f5a777ff49f1769eed7815eb5eff2d2846d0013d5` |
+| Backend | `harbor.k8s.ad.aurowise.com/sentinel/sentinel:0.2.17@sha256:ae1a0ca73a537746da436b83bf00d5b7909b648cbc337d09cf2364ac8b0a310e` |
+| Frontend | `harbor.k8s.ad.aurowise.com/sentinel/sentinel-frontend:1.8.11@sha256:212daa6eb0deea047f62a01ec7c9061d849f2fc8b6cd9bf09d5f538532651ff7` |
 | Gateway | `harbor.k8s.ad.aurowise.com/sentinel/sentinel-auth-gateway:0.1.6@sha256:76ee41779adc3be84e41078945b93472e1c7b1bac13c09e38f614c61ae55583b` |
 
-Source checkpoint: `8e8e8c9`. ReplicaSets: backend `sentinel-ccfcc9645`, frontend `sentinel-frontend-69c76b9f94`, gateway `sentinel-auth-gateway-844bc64f77`.
+ReplicaSets: backend `sentinel-98b6b6fdf`, frontend `sentinel-frontend-5c9cbb7446`, gateway `sentinel-auth-gateway-844bc64f77`.
 
 Rollback:
 
 | Component | Image |
 | --- | --- |
-| Backend | `0.2.13@sha256:f87dd1707fc1aa0c984e9aa7f3897b08048455505f18de897fef64a86b8567a6` |
-| Frontend | `1.8.9@sha256:016bdeb2d9557165b634a642a3c09a827e425652d8df3d2ad4c91a44cd36a0a6` |
+| Backend | `0.2.15@sha256:ab2642710daee8372facae13a66c3349dfbe22477719e6bd6cbe7f9063a947b5` |
+| Frontend | `1.8.10@sha256:4c19027b2c8c8abee9bc2a0f5a777ff49f1769eed7815eb5eff2d2846d0013d5` |
 | Gateway | `0.1.5@sha256:23f4e80ea7e003f6bdaf1e8ef8d21215b964d6e7c1d21ac3916dd9e12f0b3409` |
 
 Rollback YAML is retained at `C:\Users\rkiran\AppData\Local\Temp\3\sentinel-rollback-189\`.
 
-Backend health: `0.2.14` alive, read-only, ready. Restart count 0. After Copilot load, RSS about 343 MiB, `VmHWM` about 383 MiB, `kubectl top` 312Mi. CNPG `postgresql-cluster` is 3/3 healthy. Kafka bootstrap remains `kafka-kafka-bootstrap.kafka.svc:9092`. Gateway `SENTINEL_LIVE_INVESTIGATE_ENABLED=true`. Analysis POST remains disabled.
+Backend health: `0.2.17` alive, read-only, ready. CNPG `postgresql-cluster` is 3/3 healthy. Kafka bootstrap remains `kafka-kafka-bootstrap.kafka.svc:9092`. Gateway `SENTINEL_LIVE_INVESTIGATE_ENABLED=true`. Analysis POST remains disabled.
 
 ## Configured models
 
@@ -42,13 +42,13 @@ Backend health: `0.2.14` alive, read-only, ready. Restart count 0. After Copilot
 | --- | --- |
 | Deterministic playbooks | available |
 | Gemini 3.5 Flash-Lite (`gemini/gemini-3.5-flash-lite`) | available, default, LiteLLM probe healthy |
-| Grok 4.7 | selectable, unavailable. `SENTINEL_LAB_GROK_ENABLED=false`. Selecting it returns MODEL UNAVAILABLE and does not substitute another model |
+| Grok 4.7 | selectable, available. `SENTINEL_LAB_GROK_ENABLED=true`. Operator-selected answers report provider `grok` and model `grok-4.7`. Gemini is not substituted |
 
 LiteLLM currently serves only Gemini 3.5 Flash-Lite.
 
 ## Copilot and Jira live verification
 
-In-cluster checks against backend `0.2.14` used the pod identity and did not print secrets.
+In-cluster checks against backend `0.2.17` used the pod identity and did not print secrets. Earlier Gemini checks on `0.2.15` remain recorded below where noted.
 
 - Catalogue listed Deterministic, Gemini 3.5 Flash-Lite and Grok 4.7.
 - Six demonstration questions returned **LIVE AI**, provider `litellm`, model `gemini/gemini-3.5-flash-lite`.
@@ -56,27 +56,24 @@ In-cluster checks against backend `0.2.14` used the pod identity and did not pri
 - Follow-up **What evidence supports that conclusion?** returned LIVE AI with incident citations.
 - Conversation `343d3ec4-bde8-4ed9-94fd-959608f19cda` persisted 16 messages, environment `default`, cluster `aurowise`, incident context set.
 - Token usage was recorded on Gemini answers. `executed_actions` stayed empty.
-- Grok 4.7 returned MODEL UNAVAILABLE with observed evidence and `lab_grok_disabled`.
-- Jira status: `not_configured`, site `https://lednexora.atlassian.net`, project unset, no token field.
-- Connection test returned `jira_unconfigured`. Project discovery returned an empty list.
-- Incident preview required confirmation, included the incident UUID, and did not create a ticket.
-- Create without configuration returned 503 `jira_unconfigured`.
+- Grok 4.7 returned **LIVE AI**, provider `grok`, model `grok-4.7` for estate health, Kafka investigation, evidence follow-up, Jira preview and historical RCA. Gemini was not substituted. `executed_actions` stayed empty.
+- Jira connection test: authenticated as Saikiran, scoped-token routing, project `AS` found, Task available, Browse Projects and Create Issues granted.
+- Previous project configuration was removed. Live ConfigMap now sets `SENTINEL_JIRA_PROJECT=AS` and `SENTINEL_JIRA_PROJECT_ID=10100`.
+- Authorised ticket `AS-1` was created from Kafka incident `7040778f-b02b-496d-8599-30fd75722c47`. URL `https://lednexora.atlassian.net/browse/AS-1`. Project `AS`, issue type Task, status `To Do`, label `sentinel-integration-test`.
+- Ticket `AS-1` was updated in place. The ADF description now includes Executive summary, incident details, affected resources, evidence, timeline, confirmed findings, diagnostic actions, recovery criteria and the Sentinel incident link. Issue key, URL, PostgreSQL mapping and earlier audit rows were preserved. Audit events: `created`, `refreshed`, `description_updated`.
+- Incident Jira API returns the `AS-1` link. PostgreSQL `sentinel_jira_links` stores the incident UUID and `AS-1`.
+- Copilot retrieved the associated `AS-1` link for the selected incident.
+- A second create returned `exists` and did not open another issue.
+- Jira status refresh updated `last_sync` and kept status `To Do`.
+- Automatic ticket creation and automatic ticket closure remain `false`.
 - Live telemetry query `node-cpu` returned 7 node series. Instant `ready-nodes` returned 6.
-- Kafka snapshot: 3/3 brokers, 51 partitions, 0 consumers.
+- Kafka snapshot: 3/3 brokers online, 51 partitions, 0 consumer groups, lag 0, 0 offline partitions.
 
 ## Grok runtime
 
-Local isolated evaluation authenticated the official Grok Build SDK key and listed `grok-4.7`. Kubernetes activation remains blocked.
+Operator-triggered server-side Grok use is approved. The official SDK key is stored in Secret `sentinel-grok-lab` and is not in Git, the frontend or the gateway. Backend `0.2.17` includes `cursor-sdk`, mounts the Secret, and uses a writable `/tmp`. `sentinel-isolation` allows HTTPS only to the SDK destinations resolved on 26 December 2026. Those addresses can change. Unrestricted HTTPS was not opened.
 
-Outstanding confirmations:
-
-1. Operator-triggered server-side usage. Official documentation treats a personal key as the member's own SDK credential. Service-account keys are the documented choice for shared automation.
-2. Subscription billing and a spend cap. SDK runs bill to the plan attached to the key. Local billed-cost lookup remains account-gated.
-3. Data handling. Privacy Mode and zero-data-retention guarantees do not cover requests sent with a user's own API keys.
-
-Runtime still unprepared in the cluster: production image has no `cursor-sdk`, backend `/tmp` is not writable, no `sentinel-grok-lab` Secret is mounted, and `sentinel-isolation` has no SDK egress. Prepared Stage G files remain unapplied. Scheduled or unattended Grok investigations stay disabled. The SDK key is not in Git, the frontend or the gateway.
-
-LiteLLM Copilot was deployed without waiting for Grok activation.
+Live catalogue: Grok 4.7 available and selectable. Default provider remains LiteLLM. Scheduled or unattended Grok investigations stay disabled. Privacy Mode and zero-data-retention guarantees do not cover requests sent with a user's own API keys. The key was pasted in chat and should be rotated.
 
 ## Dashboard completion status
 
@@ -107,14 +104,14 @@ Local demonstration dashboards remain available only in the labelled local conso
 | Thanos | unconfigured |
 | Tracing | unconfigured |
 | LiteLLM Copilot | configured. Gemini 3.5 Flash-Lite |
-| Grok 4.7 | unavailable |
-| Jira Cloud | Not configured. Site URL set. Credential and project outstanding |
+| Grok 4.7 | available, operator-selected |
+| Jira Cloud | configured. Site `https://lednexora.atlassian.net`, project `AS` / `10100`, issue type Task. Linked issue `AS-1`. Automatic creation and closure disabled |
 
 ## Authenticated rehearsal
 
-The deployed login page was captured after the `1.8.10` rollout. An authorised SSO session was not available: `/overview` redirected to `/login?error=unauthenticated`, and **Sign in with SSO** opened the Keycloak username and password form. Credential files for Playwright live specs are absent. No password was entered.
+An authorised SSO session was not available after the `1.8.11` rollout: the incident page redirected to `/login?error=unauthenticated`. Credential files for Playwright live specs are absent. No password was entered.
 
-The previous authenticated rehearsal remains recorded against `1.8.9` / `0.2.13`. It is not evidence for the `1.8.10` Copilot and Jira screens.
+The previous authenticated rehearsal remains recorded against `1.8.9` / `0.2.13`. It is not evidence for the `1.8.11` Copilot and Jira screens.
 
 Playwright live specs stayed skipped. Local Playwright logged `LiveApiError` 503 because the demo web server has no live backend. Those tests still passed.
 
@@ -124,13 +121,13 @@ Playwright live specs stayed skipped. Local Playwright logged `LiveApiError` 503
 | --- | --- |
 | Login `1.8.10` | `release-1810-login-dark-1440.png` |
 
-Authenticated Command Centre, Kubernetes, Kafka, investigation, Copilot, model selection, follow-up and Jira preview screenshots for this release remain outstanding until an authorised SSO session is available.
+Authenticated Command Centre, Kubernetes, Kafka, investigation, Copilot, incident detail and Jira ticket screenshots remain outstanding until an authorised Sentinel SSO session and an Atlassian login are available.
 
 Earlier `1.8.9` / `0.2.13` images remain in [screenshots/demo-readiness](screenshots/demo-readiness/).
 
 ## Regression test results
 
-- Backend unittest: 361 OK, 8 skipped
+- Backend unittest: 363 OK, 8 skipped
 - `npm run build` passed
 - Vitest 36 files / 117 tests passed
 - Gateway unittest 15 OK
@@ -150,9 +147,9 @@ Kafka currently has no consumer groups. That is a genuine live finding and a use
 
 ## Remaining blockers
 
-1. Authenticated SSO rehearsal and `1.8.10` product screenshots.
-2. Grok Kubernetes activation, pending usage, billing and data-handling confirmation plus runtime preparation.
-3. Jira credential and target project.
+1. Authenticated SSO rehearsal and `1.8.11` product screenshots.
+2. Authenticated screenshots of incident detail and Jira issue `AS-1`.
+3. Rotate the Grok SDK key that was pasted in chat.
 4. PostgreSQL monitor remains unconfigured until a dedicated read-only DSN is provided.
 5. OpenSearch remains unconfigured until a dedicated read-only credential is provided.
 6. SQL Server and tracing are absent from the lab.
@@ -167,18 +164,18 @@ Follow the 15-minute live path in [SENTINEL_PRODUCT_DEMONSTRATION.md](SENTINEL_P
 1. Sign in with SSO and open Command Centre.
 2. Show the current Kafka fault, impact, next action and stored RCA.
 3. Open Kubernetes Operations and the Kafka dashboard.
-4. Open the current Kafka incident and the Jira Not configured preview.
-5. Open Copilot, keep Gemini selected, ask the six demonstration questions and one follow-up.
-6. Select Grok 4.7 and show MODEL UNAVAILABLE.
-7. Open Administration integrations and confirm Jira Not configured.
+4. Open the current Kafka incident and show linked Jira issue `AS-1`.
+5. Open Copilot, keep Gemini selected, ask the six demonstration questions and one follow-up. Ask which Jira ticket is linked to the Kafka incident.
+6. Select Grok 4.7 and show a LIVE AI answer with provider `grok` and model `grok-4.7`.
+7. Open Administration integrations and confirm Jira configured for project `AS`, with automatic creation disabled. Open `AS-1` in Jira. Do not create a second ticket.
 8. Show unconfigured platform dashboards, Explorer, empty alerts and Kafka `connected`.
 
 If the live estate later has no current verified faults, keep live pages honest and use the labelled local demonstration scenario.
 
 ## Evening acceptance checklist
 
-- [x] Backend `0.2.14` is Ready, restart count 0, RSS well below 3Gi
-- [x] Frontend `1.8.10` replicas are Ready
+- [x] Backend `0.2.17` is Ready
+- [x] Frontend `1.8.11` replicas are Ready
 - [x] Gateway `0.1.6` replicas are Ready
 - [ ] SSO reaches `/overview`
 - [ ] Command Centre shows current faults separately from historical review
@@ -187,12 +184,13 @@ If the live estate later has no current verified faults, keep live pages honest 
 - [ ] Kafka dashboard shows 3 brokers and the current consumer findings
 - [x] Live Copilot returns Gemini answers with evidence citations
 - [x] Follow-up questions persist in the conversation
-- [x] Grok 4.7 is selectable and unavailable without substitution
-- [x] Jira remains Not configured and does not simulate ticket creation
-- [ ] Authenticated Jira ticket preview is shown in the console
+- [x] Grok 4.7 is selectable and returns LIVE AI without substituting Gemini
+- [x] Jira is configured for project `AS` and does not simulate ticket creation
+- [x] Authorised ticket `AS-1` is linked to the Kafka incident
+- [ ] Authenticated incident detail and Jira ticket screenshots are captured
 - [ ] SQL Server, PostgreSQL and OpenSearch dashboards stay unconfigured
 - [ ] Current Kafka RCA and historical crashloop RCA both open
 - [ ] Browser console has no unexpected errors
 - [x] CNPG cluster remains healthy
-- [x] Rollback images `0.2.13` and `1.8.9` remain available
+- [x] Rollback images `0.2.15` and `1.8.10` remain available
 - [x] Unattended Grok and remediation remain disabled

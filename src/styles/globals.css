@@ -1615,8 +1615,18 @@ td small { display: block; margin-top: 3px; font-size: 12px; }
 .detail-grid dt { color: var(--muted); }
 .detail-grid dd { margin: 0; color: var(--ink); }
 
-.copilot-layout { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 12px; }
-.conversation-history { align-self: start; min-height: 680px; }
+.copilot-layout { display: grid; grid-template-columns: minmax(180px, 230px) minmax(0, 1fr); gap: 12px; max-width: 100%; overflow-x: hidden; }
+.live-copilot, .live-copilot .panel, .conversation-workspace, .conversation-history { min-width: 0; max-width: 100%; }
+.conversation-history { align-self: start; min-height: 0; max-height: calc(100vh - 180px); overflow: auto; }
+.conversation-item span { overflow-wrap: anywhere; }
+.copilot-model-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
+.copilot-model-row select { min-width: min(100%, 240px); max-width: 100%; }
+.live-suggested-questions { margin: 12px 0; }
+.live-suggested-questions > button { min-height: 56px; white-space: normal; overflow-wrap: anywhere; }
+.jira-preview, .jira-preview label, .copilot-composer label { display: grid; gap: 6px; }
+.jira-preview textarea, .jira-preview input, .copilot-composer textarea { width: 100%; max-width: 100%; }
+.jira-preview-text { white-space: pre-wrap; overflow-wrap: anywhere; font-family: "IBM Plex Sans", "Segoe UI", sans-serif; }
+.investigation-result, .live-copilot .panel { overflow-wrap: anywhere; }
 .conversation-history > .btn { width: 100%; }
 .conversation-history .eyebrow { margin: 20px 0 10px; }
 .conversation-item {
@@ -1920,7 +1930,7 @@ main:focus, main:focus-visible { outline: none; }
   .admin-layout { grid-template-columns: 188px minmax(0, 1fr); }
   .studio-layout.editing { grid-template-columns: minmax(0, 1fr) 280px; }
   .explorer-layout { grid-template-columns: 200px minmax(0, 1fr); }
-  .copilot-layout { grid-template-columns: 190px minmax(0, 1fr); }
+  .copilot-layout { grid-template-columns: minmax(160px, 190px) minmax(0, 1fr); }
   .incident-layout { grid-template-columns: minmax(0, 1.6fr) minmax(250px, 1fr); }
 }
 @media (max-width: 1050px) {

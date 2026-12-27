@@ -28,7 +28,7 @@ spec:
       containers:
         - name: sentinel
           # Build/tag/digest and registry pull authorization require owner review.
-          image: harbor.k8s.ad.aurowise.com/sentinel/sentinel:0.2.14@sha256:1e1b42cde7ccce5fe42c41332798cc589995327a7e011b466d47961a66e2142a
+          image: harbor.k8s.ad.aurowise.com/sentinel/sentinel:0.2.17@sha256:ae1a0ca73a537746da436b83bf00d5b7909b648cbc337d09cf2364ac8b0a310e
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
@@ -38,6 +38,17 @@ spec:
                 name: sentinel-config
             - secretRef:
                 name: sentinel-secrets # Existing Secret, provisioned separately after approval.
+            - secretRef:
+                name: sentinel-jira-credentials
+                optional: true
+            - secretRef:
+                name: sentinel-grok-lab
+                optional: true
+          env:
+            - name: HOME
+              value: /tmp
+            - name: TMPDIR
+              value: /tmp
           resources:
             requests:
               cpu: 250m
@@ -49,6 +60,8 @@ spec:
             - name: database-ca
               mountPath: /etc/sentinel-db
               readOnly: true
+            - name: tmp
+              mountPath: /tmp
           securityContext:
             readOnlyRootFilesystem: true
             allowPrivilegeEscalation: false
@@ -70,6 +83,9 @@ spec:
         - name: database-ca
           configMap:
             name: sentinel-db-ca
+        - name: tmp
+          emptyDir:
+            sizeLimit: 64Mi
 ---
 apiVersion: v1
 kind: Service

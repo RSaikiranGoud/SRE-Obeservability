@@ -106,17 +106,23 @@ class Settings:
     jira_url: str = ""
     jira_email: str = field(default="", repr=False)
     jira_token: str = field(default="", repr=False)
+    jira_cloud_id: str = ""
     jira_project: str = ""
-    jira_issue_type: str = "Bug"
+    jira_issue_type: str = "Task"
     jira_auto_create: bool = False
     jira_auto_resolve: bool = False
+    console_url: str = ""
 
     def __post_init__(self):
         for name in ("prometheus_url", "thanos_url", "alertmanager_url", "litellm_url", "kubernetes_url", "loki_url", "elasticsearch_url", "otlp_url", "tracing_url"):
             object.__setattr__(self, name, validate_url(getattr(self, name), name))
         if self.jira_url:
-            from .jira import validate_site
+            from .jira import validate_cloud_id, validate_site
             object.__setattr__(self, "jira_url", validate_site(self.jira_url))
+            object.__setattr__(self, "jira_cloud_id", validate_cloud_id(self.jira_cloud_id))
+        if self.console_url:
+            from .jira import validate_site
+            object.__setattr__(self, "console_url", validate_site(self.console_url))
         if self.jira_auto_create or self.jira_auto_resolve:
             raise ValueError("automatic Jira ticket creation and resolution stay disabled")
         if self.tracing_provider not in {"jaeger", "tempo"}:

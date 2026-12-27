@@ -7,11 +7,11 @@ image:
   pullSecrets: []
   frontend:
     repository: sentinel-frontend
-    tag: "1.8.10"
+    tag: "1.8.11"
     digest: ""
   backend:
     repository: sentinel
-    tag: "0.2.14"
+    tag: "0.2.17"
     digest: ""
   gateway:
     repository: sentinel-auth-gateway
@@ -81,6 +81,8 @@ postgresql:
 
 secrets:
   existingSecret: sentinel-secrets
+  jiraSecret: sentinel-jira-credentials
+  grokSecret: sentinel-grok-lab
 
 ingress:
   enabled: true

@@ -190,6 +190,16 @@ class CursorIsolationTests(unittest.IsolatedAsyncioTestCase):
             (cwd / "AGENTS.md").write_text("repo", encoding="utf-8")
             self.assertFalse(verify_isolation(options, cwd)["ok"])
 
+    def test_temporary_directory_is_not_treated_as_the_installed_image_root(self):
+        from sentinel.evaluation_cursor import isolation_options, verify_isolation
+
+        with tempfile.TemporaryDirectory() as directory:
+            cwd = Path(directory)
+            options = isolation_options(cwd, "grok-4.7")
+            result = verify_isolation(options, cwd)
+            self.assertTrue(result["ok"], result["reasons"])
+            self.assertNotIn("working directory is inside the Sentinel repository", result["reasons"])
+
 
 class CursorAdapterContractTests(unittest.IsolatedAsyncioTestCase):
     async def test_mocked_sdk_json_uses_existing_diagnosis_grounding_and_grader(self):
